@@ -1,6 +1,6 @@
 import { genId, useEffect, useMemo, useState } from "../lib/runtime.js";
 import { expireDateForDelete, isArchived, signedAmount } from "../lib/dates.js";
-import { fmt, fmtDate, fmtVarRange } from "../lib/format.js";
+import { MINUS, fmt, fmtDate, fmtVarRange } from "../lib/format.js";
 import { DEFAULT_ENTRIES_COLS, ENTRIES_COL_LABELS, WEEKDAYS, eventMatchesSearch, scheduleSentence, useIsCoarsePointer, useIsMobile, useLS } from "../lib/app-data.js";
 import { Card, CatChip, ConfirmDialog, EmptyState, GridPagination, PillToggle, SheetHandle, cumulativeRows, paginateRows, useInfiniteScroll } from "./primitives.js";
 import { ContextMenu, EntryForm, FilterPill } from "./forms.js";
@@ -295,7 +295,7 @@ import type { Entry } from "../types.js";
             className="entries-col-amount cf-text-mono-13"
             style={{ color: archived ? "var(--textLt)" : e.type === "transfer" ? "var(--accent)" : e.type === "income" ? "var(--greenDk)" : "var(--text)", textDecoration: archived ? "line-through" : "none" }}
           >
-            {e.monthlyAmounts ? (signedAmount(e) >= 0 ? "+" : "-") + fmtVarRange(e.monthlyAmounts) : fmt(signedAmount(e), true)}
+            {e.monthlyAmounts ? (signedAmount(e) >= 0 ? "+" : MINUS) + fmtVarRange(e.monthlyAmounts) : fmt(signedAmount(e), true)}
           </td>;
         case "startDate":
           return <td key={col} className="entries-col-date" style={arcMeta}>
@@ -682,7 +682,7 @@ import type { Entry } from "../types.js";
           textDecoration: archived ? "line-through" : "none"
         }}
           >
-            {e.monthlyAmounts ? (isInc ? "+" : "-") + fmtVarRange(e.monthlyAmounts) : fmt(signedAmount(e), true)}
+            {e.monthlyAmounts ? (isInc ? "+" : MINUS) + fmtVarRange(e.monthlyAmounts) : fmt(signedAmount(e), true)}
           </div>
           <button
             onClick={(ev) => {

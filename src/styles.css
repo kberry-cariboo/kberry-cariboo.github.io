@@ -63,7 +63,15 @@
            fills what it's given, with the token left as the reference the
            card layouts are tuned against. */
         :root{--font-ui:'Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
-              --font-mono:'Spline Sans Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+              --font-code:'Spline Sans Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+              /* Figures (review §2.1): the sans face with tabular figures, not
+                 monospace. Columns still align — tnum gives every digit one
+                 width — but a ledger stops reading like a terminal. Every rule
+                 that used the mono face for numbers uses this token, and the
+                 html rule turns tabular figures on app-wide, so a balance in a
+                 tile lines up with the one under it too. Spline Sans Mono stays
+                 only where the text is code-like (the build tag). */
+              --font-mono:var(--font-ui);
               --container-w:1200px;--container-w-mobile:430px;--container-gutter:var(--space-24);
               /* How wide a name-then-value row may run before the pair stops
                  reading as a pair. Charts and tables use --container-w. */
@@ -165,7 +173,18 @@
              also grow starts to look small beside the body text under it.
              Nothing here is fluid — see the clamp() sizes below for the four
              places where that earns its keep. */
-          --fs-3xs:0.6875rem; --fs-2xs:0.75rem; --fs-xs:0.8125rem; --fs-sm:0.875rem; --fs-md:0.9375rem; --fs-lg:1rem; --fs-xl:1.0625rem; --fs-2xl:1.1875rem; --fs-3xl:1.375rem; --fs-4xl:1.625rem; --fs-5xl:1.875rem; --fs-6xl:2.125rem;
+          /* December 2026 (review §2.1): a real scale. Today alone had eight
+             sizes on one screen, one or two pixels apart, so nothing read as
+             more important than its neighbour. The twelve tokens now land on
+             six steps — 12 / 14 / 16 / 20 / 24 / 32 — and every rule keeps its
+             token, so the scale stays one edit to this block:
+               3xs 2xs        12   captions, chips, axis labels
+               xs  sm  md     14   body, table rows, buttons
+               lg  xl         16   card titles, emphasised body
+               2xl 3xl        20   section headings, tile figures
+               4xl            24   page headings
+               5xl 6xl        32   the display figure (balance today) */
+          --fs-3xs:0.75rem; --fs-2xs:0.75rem; --fs-xs:0.875rem; --fs-sm:0.875rem; --fs-md:0.875rem; --fs-lg:1rem; --fs-xl:1rem; --fs-2xl:1.25rem; --fs-3xl:1.25rem; --fs-4xl:1.5rem; --fs-5xl:2rem; --fs-6xl:2rem;
         }
         :root{
           --space-2:0.125rem; --space-4:0.25rem; --space-6:0.375rem; --space-8:0.5rem; --space-10:0.625rem; --space-12:0.75rem; --space-14:0.875rem; --space-16:1rem; --space-18:1.125rem; --space-20:1.25rem; --space-24:1.5rem; --space-28:1.75rem; --space-32:2rem;
@@ -308,6 +327,7 @@
           --shadowMd:0 2px 6px rgba(10,20,16,0.06);
           --shadowLg:0 6px 24px rgba(10,20,16,0.10);
           --shadowXl:0 18px 48px rgba(10,20,16,0.16);
+          --shadowCard:0 1px 2px rgba(10,20,16,0.04),0 6px 20px rgba(10,20,16,0.06);
           --accent:#31607F;
           --accentLt:#E9EFF5;
           --chipKeep:100%;
@@ -350,6 +370,7 @@
             --shadowMd:0 2px 6px rgba(0,0,0,0.45);
             --shadowLg:0 6px 24px rgba(0,0,0,0.5);
             --shadowXl:0 18px 48px rgba(0,0,0,0.6);
+            --shadowCard:0 1px 2px rgba(0,0,0,0.3),0 6px 20px rgba(0,0,0,0.28);
             --accent:#7FA8CB;
             --accentLt:#17232B;
             --chipKeep:60%;
@@ -387,6 +408,7 @@
           --shadowMd:0 2px 6px rgba(0,0,0,0.45);
           --shadowLg:0 6px 24px rgba(0,0,0,0.5);
           --shadowXl:0 18px 48px rgba(0,0,0,0.6);
+          --shadowCard:0 1px 2px rgba(0,0,0,0.3),0 6px 20px rgba(0,0,0,0.28);
           --accent:#7FA8CB;
           --accentLt:#17232B;
           --chipKeep:60%;
@@ -479,10 +501,36 @@
         .helptip-bubble.is-open{opacity:1;visibility:visible;transform:translateY(0);}
 
         /* ── Shared component classes (replaces repeated inline styles) ── */
-        .cf-card{background:var(--bgCard);border-radius:var(--radius-10);border:1px solid var(--border);
+        /* Elevation (review §2.1): one soft shadow and a 16px radius, with the
+           border dropped to a hairline. Border-only cards on the same surface
+           blended into each other; the shadow separates them without adding
+           lines. */
+        .cf-card{background:var(--bgCard);border-radius:var(--radius-16);border:1px solid color-mix(in srgb, var(--border) 60%, transparent);
+          box-shadow:var(--shadowCard);
           padding:var(--space-20) var(--space-24);
           transition:border-color var(--dur-base) var(--ease-default),box-shadow var(--dur-base) var(--ease-out);}
         .cf-card--flush{padding:0;overflow:hidden;}
+        /* ── Command palette (⌘K) ── */
+        .modal-overlay.palette-overlay{align-items:flex-start;justify-content:center;padding-top:12vh;}
+        .palette-card{width:min(640px,calc(100vw - 2rem));background:var(--bgCard);color:var(--text);border-radius:var(--radius-16);
+          box-shadow:var(--shadowXl);overflow:hidden;display:flex;flex-direction:column;max-height:70vh;}
+        .palette-input-row{display:flex;align-items:center;gap:var(--space-10);padding:var(--space-14) var(--space-16);
+          border-bottom:1px solid var(--border);color:var(--textLt);}
+        .palette-input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--text);
+          font:inherit;font-size:var(--fs-lg);}
+        .palette-kbd,.palette-foot kbd{font:inherit;font-size:var(--fs-2xs);color:var(--textMid);border:1px solid var(--border);
+          border-radius:var(--radius-4);padding:0 var(--space-6);background:var(--stripe);}
+        .palette-list{list-style:none;margin:0;padding:var(--space-6);overflow-y:auto;}
+        .palette-group{font-size:var(--fs-2xs);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--textLt);
+          padding:var(--space-10) var(--space-10) var(--space-4);}
+        .palette-opt{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12);min-height:40px;
+          padding:var(--space-8) var(--space-10);border-radius:var(--radius-8);cursor:pointer;font-size:var(--fs-sm);}
+        .palette-opt.is-sel{background:var(--accentLt);color:var(--text);}
+        .palette-opt-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .palette-opt-hint{flex-shrink:0;color:var(--textMid);font-size:var(--fs-2xs);}
+        .palette-empty{padding:var(--space-16);color:var(--textLt);font-size:var(--fs-sm);}
+        .palette-foot{display:flex;gap:var(--space-16);padding:var(--space-8) var(--space-16);border-top:1px solid var(--border);
+          font-size:var(--fs-2xs);color:var(--textLt);}
         .modal-overlay{position:fixed;inset:0;background:var(--scrim-modal);z-index:2000;
           display:flex;align-items:center;justify-content:center;padding:var(--space-16);}
         .skip-link{position:absolute;left:-9999px;top:0;z-index:3000;
@@ -682,7 +730,13 @@
         .form-ok-text{color:var(--greenDk);font-size:var(--fs-xs);margin-bottom:var(--space-10);}
         .tab-bar{display:flex;gap:var(--space-2);font-size:initial;line-height:initial;padding:0 var(--container-gutter);}
         .tab-bar-btn{font-size:var(--fs-sm);font-weight:600;padding:var(--space-12) var(--space-18);border:none;cursor:pointer;
-          background:transparent;transition:color var(--dur-base),border-color var(--dur-base);}
+          background:transparent;transition:color var(--dur-base),border-color var(--dur-base),background var(--dur-base);
+          border-bottom:3px solid transparent;color:var(--on-dark-60);}
+        .tab-bar-btn[aria-current="page"]{border-bottom-color:var(--amber);color:var(--ink-on-accent);}
+        .tab-bar-btn:hover{color:var(--ink-on-accent);}
+        /* The icons, the extra rows and the ⌘K row belong to the sidebar
+           only; the horizontal strip stays words. */
+        .tab-bar-icon,.tab-bar-btn--side,.tab-bar-kbd{display:none;}
         .tab-alert-dot{margin-left:var(--space-6);color:var(--ink-on-accent);border-radius:var(--radius-10);padding:1px var(--space-6);
           font-size:var(--fs-3xs);font-weight:700;}
         .tab-search-dot{margin-left:var(--space-6);display:inline-flex;}
@@ -982,6 +1036,44 @@
         .month-amt-label{font-size:var(--fs-3xs);color:var(--textLt);text-align:center;margin-bottom:var(--space-4);}
         .month-amt-input{font-size:var(--fs-xs);padding:var(--space-6) var(--space-6);border:1px solid var(--border);border-radius:var(--radius-6);background:var(--inputBg);color:var(--text);width:100%;box-sizing:border-box;outline:none;}
         .entry-form-save-btn{padding:var(--space-10) var(--space-24);}
+        /* Entry form v2: type switch, big amount, category picker, schedule chips. */
+        .entry-form-row2--one{grid-template-columns:1fr;}
+        .ef-top{display:flex;gap:var(--space-10);align-items:center;flex-wrap:wrap;margin-bottom:var(--space-14);}
+        .ef-transfer-dir{flex:1 1 200px;width:auto;}
+        .segmented{display:inline-flex;padding:3px;gap:2px;border-radius:var(--radius-10);background:var(--stripe);border:1px solid var(--border);}
+        .segmented-btn{appearance:none;border:0;background:transparent;color:var(--textMid);font:inherit;font-size:var(--fs-sm);font-weight:600;
+          padding:var(--space-8) var(--space-16);border-radius:var(--radius-8);cursor:pointer;min-height:36px;transition:background var(--dur-base),color var(--dur-base),box-shadow var(--dur-base);}
+        .segmented-btn:hover{color:var(--text);}
+        .segmented-btn.is-on{background:var(--bgCard);color:var(--text);box-shadow:var(--shadowSm);}
+        .ef-amount-wrap{position:relative;display:flex;align-items:center;}
+        .ef-amount-sym{position:absolute;left:var(--space-14);font-size:var(--fs-5xl);font-weight:600;color:var(--textLt);pointer-events:none;}
+        .field-input.ef-amount-input{font-size:var(--fs-5xl);font-weight:600;height:auto;padding:var(--space-10) var(--space-14);
+          letter-spacing:-0.01em;}
+        .ef-amount-wrap--income .ef-amount-input{color:var(--greenDk);}
+        .cat-combo{position:relative;}
+        .cat-combo-dot{position:absolute;left:var(--space-12);top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;border:1px solid transparent;pointer-events:none;}
+        .field-input.cat-combo-input{padding-left:calc(var(--space-12) + 18px);padding-right:var(--space-28);}
+        .cat-combo-chevron{position:absolute;right:var(--space-12);top:50%;transform:translateY(-50%);color:var(--textLt);font-size:var(--fs-xs);pointer-events:none;}
+        .cat-combo-list{position:absolute;z-index:50;left:0;right:0;top:calc(100% + 4px);max-height:260px;overflow:auto;margin:0;padding:var(--space-4);list-style:none;
+          background:var(--bgCard);border:1px solid var(--border);border-radius:var(--radius-10);box-shadow:var(--shadowLg);}
+        .cat-combo-opt{position:relative;display:flex;align-items:center;gap:var(--space-8);padding:var(--space-8) var(--space-10) var(--space-8) calc(var(--space-12) + 18px);
+          border-radius:var(--radius-6);cursor:pointer;font-size:var(--fs-sm);color:var(--text);}
+        .cat-combo-opt.is-active{background:var(--stripe);}
+        .cat-combo-opt--after-recent{margin-top:var(--space-4);border-top:1px solid var(--border);border-top-left-radius:0;border-top-right-radius:0;}
+        .cat-combo-dot--opt{left:var(--space-10);}
+        .cat-combo-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .cat-combo-tag{font-size:var(--fs-3xs);color:var(--textLt);}
+        .cat-combo-check{color:var(--primaryInk);font-weight:700;}
+        .cat-combo-empty{padding:var(--space-10);font-size:var(--fs-sm);color:var(--textLt);}
+        .ef-schedule-chips{display:flex;flex-wrap:wrap;gap:var(--space-6);margin-bottom:var(--space-8);}
+        .ef-chip{appearance:none;font:inherit;font-size:var(--fs-sm);font-weight:600;padding:var(--space-6) var(--space-12);min-height:34px;border-radius:999px;
+          border:1px solid var(--border);background:var(--bgCard);color:var(--textMid);cursor:pointer;transition:background var(--dur-base),color var(--dur-base),border-color var(--dur-base);}
+        .ef-chip:hover{border-color:var(--primary);color:var(--text);}
+        .ef-chip.is-on{background:var(--primary);border-color:var(--primary);color:#fff;}
+        .ef-schedule-chips + .recur-summary-chip{display:block;font-family:var(--font-ui);font-size:var(--fs-sm);}
+        .ef-more-btn{appearance:none;margin-right:auto;min-width:44px;min-height:40px;border-radius:var(--radius-8);border:1px solid var(--border);background:transparent;
+          color:var(--textMid);font-size:var(--fs-xl);line-height:1;cursor:pointer;}
+        .ef-more-btn:hover{color:var(--text);border-color:var(--textLt);}
         .ef-save-template-short{display:none;}
         .ef-save-template{font-size:var(--fs-xs);font-weight:600;padding:var(--space-10) var(--space-14);border-radius:var(--radius-8);border:1px dashed var(--border);cursor:pointer;margin-right:auto;background:transparent;color:var(--textMid);display:inline-flex;align-items:center;gap:var(--space-6);}
         .csv-title{font-size:var(--fs-lg);font-weight:700;color:var(--text);}
@@ -1272,7 +1364,7 @@
         .episode-title{flex:1;min-width:0;font-size:var(--fs-lg);font-weight:700;color:var(--text);}
         .episode-days{flex:0 0 auto;font-size:var(--fs-2xs);color:var(--textLt);white-space:nowrap;}
         .episode-low{display:flex;align-items:baseline;gap:var(--space-8);flex-wrap:wrap;}
-        .episode-low-amt{font-family:var(--font-ui);font-variant-numeric:tabular-nums;
+        .episode-low-amt{font-family:var(--font-ui);
           font-size:var(--fs-4xl);font-weight:700;color:var(--amberInk);}
         .episode[data-tone="critical"] .episode-low-amt{color:var(--red);}
         .episode-low-when{font-size:var(--fs-xs);color:var(--textLt);}
@@ -1324,7 +1416,7 @@
         /* Sat as bare mono text against the page, which read as debug output
            left in by accident rather than a deliberate build stamp. Same
            chip treatment the rest of the app uses for small metadata. */
-        .build-version-tag{font-family:var(--font-mono);font-size:var(--fs-2xs);color:var(--textLt);
+        .build-version-tag{font-family:var(--font-code);font-size:var(--fs-2xs);color:var(--textLt);
           background:var(--stripe);border:1px solid var(--border);border-radius:var(--radius-12);
           padding:var(--space-2) var(--space-10);align-self:center;white-space:nowrap;}
         /* In the footer it is on the navy band, where a light chip would read
@@ -1352,6 +1444,12 @@
         .copy-year-btn{font-weight:600;color:var(--primaryInk);background:none;border:1px solid var(--primary);cursor:pointer;white-space:nowrap;}
         .cf-btn--iconrow{display:flex;align-items:center;gap:var(--space-8);}
         .backup-msg{font-size:var(--fs-xs);margin-top:var(--space-10);}
+        .quarantine-card{border-color:var(--red);}
+        .quarantine-lede{font-size:var(--fs-sm);color:var(--textMid);margin:0 0 var(--space-12);}
+        .quarantine-list{list-style:none;margin:0 0 var(--space-12);padding:0;display:grid;gap:var(--space-8);}
+        .quarantine-list li{display:grid;gap:var(--space-2);font-size:var(--fs-sm);padding:var(--space-8) 0;border-top:1px solid var(--border);}
+        .quarantine-list li span{color:var(--textMid);}
+        .quarantine-list .quarantine-at{font-size:var(--fs-2xs);color:var(--textLt);}
         .sync-status-row{display:flex;align-items:center;gap:var(--space-12);padding:var(--space-10) var(--space-14);border-radius:var(--radius-8);}
         .sync-icon{font-size:var(--fs-3xl);}
         .sync-msg{font-size:var(--fs-2xs);}
@@ -1550,7 +1648,7 @@
         .bva-body{display:flex;flex-direction:column;gap:var(--space-10);padding:0 var(--space-24) var(--space-20);}
         .bva-empty-wrap{font-size:var(--fs-sm);color:var(--textLt);text-align:center;padding:var(--space-8) 0;}
         .context-menu-cursor{cursor:context-menu;}
-        .bva-actual-amt{font-weight:600;white-space:nowrap;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;}
+        .bva-actual-amt{font-weight:500;white-space:nowrap;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;}
         .carry-note{font-size:var(--fs-3xs);color:var(--textLt);white-space:nowrap;flex-shrink:0;}
         .over-note{font-size:var(--fs-2xs);white-space:nowrap;flex-shrink:0;}
         /* The other half of .over-note, and the reason it is quiet. An
@@ -1613,6 +1711,7 @@
         .activity-kind--override{color:var(--amberInk);}
         .activity-kind--goal{color:var(--greenDk);}
         .activity-kind--debt{color:var(--red);}
+        .activity-kind--data{color:var(--red);}
         /* What-if: one row per recurring entry, amount and a drop toggle. */
         .scenario-list{max-height:320px;overflow-y:auto;border:1px solid var(--border);
           border-radius:var(--radius-10);}
@@ -1722,6 +1821,12 @@
         .bva-row-open:focus-visible{outline-offset:-2px;}
         .bva-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-4);gap:var(--space-6);flex-wrap:nowrap;min-width:0;}
         .bva-row>.cat-chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        /* The thing first, the number second (review §2.1): scanning Envelopes
+           is scanning for "Food", so the category name is the strongest text
+           on its row and the amount sits a step below it. The name was a 9px
+           chip beside a 16px bold figure. */
+        .bva-cat{font-size:var(--fs-lg);font-weight:600;color:var(--text);flex-shrink:1;min-width:0;}
+        .bva-cat .cat-dot{width:10px;height:10px;}
         /* Wraps at every width, where it used to wrap only on a phone. The
            group carried a third item — the overage — on the rows that were
            over, and a 768px query was enough for that. Every row with a
@@ -1872,8 +1977,19 @@
            scroll. A six-figure balance did exactly that. */
         .glance-tile{background:var(--bgCard);border:1px solid var(--border);border-radius:var(--radius-10);padding:var(--space-10) var(--space-12);min-width:0;}
         .glance-tile-title{font-size:var(--fs-3xs);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--textLt);margin-bottom:var(--space-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-        .glance-value{font-family:var(--font-ui);font-variant-numeric:tabular-nums;font-size:var(--fs-xl);font-weight:700;overflow-wrap:anywhere;}
+        .glance-value{font-family:var(--font-ui);font-size:var(--fs-xl);font-weight:700;overflow-wrap:anywhere;}
         .glance-value-sub{font-size:var(--fs-3xs);font-weight:400;color:var(--textLt);margin-left:var(--space-6);display:inline-block;white-space:nowrap;}
+        /* The hero (review §2.2): Balance today at display size on its own
+           card, with the month's planned net and Reconcile beneath it. */
+        .glance-hero{padding:var(--space-16) var(--space-20);margin-bottom:var(--space-8);border-radius:var(--radius-16);
+          border-color:color-mix(in srgb, var(--border) 60%, transparent);box-shadow:var(--shadowCard);
+          background:linear-gradient(135deg, color-mix(in srgb, var(--primary) 7%, var(--bgCard)), var(--bgCard) 60%);}
+        .glance-hero .glance-hero-value{font-size:var(--fs-6xl);font-weight:700;letter-spacing:-0.01em;line-height:1.1;}
+        .glance-hero-foot{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-4) var(--space-16);margin-top:var(--space-6);}
+        .glance-hero-foot .glance-action{margin-top:0;}
+        .glance-hero-delta{font-size:var(--fs-sm);font-weight:600;color:var(--textMid);}
+        .glance-hero-delta.is-up{color:var(--greenDk);}
+        .glance-hero-delta.is-down{color:var(--red);}
         .ending-soon-row{display:flex;gap:var(--space-10);flex-wrap:wrap;margin-bottom:var(--space-20);}
         /* Drifted bills. Three columns on a desktop — what it is, what it
            should be, and the button — collapsing to a stack on a phone, where
@@ -1916,13 +2032,28 @@
         .upcoming-desktop-desc{font-size:var(--fs-sm);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .upcoming-desktop-amts{display:flex;align-items:center;gap:var(--space-10);flex-shrink:0;}
         .paid-btn{width:22px;height:22px;min-width:22px;border-radius:var(--radius-circle);color:var(--greenDk);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-xs);line-height:1;padding:0;flex-shrink:0;}
+        /* An empty circle alone does not say what it does (review §2.2). With
+           a mouse, hovering a row names the action above its circle; with
+           touch the circle's 44px halo is the affordance and nothing is
+           shown. aria-label already carries the words for a screen reader. */
+        @media (hover:hover) and (pointer:fine){
+          .upcoming-list .paid-btn{position:relative;}
+          .upcoming-list .paid-btn::before{content:"Mark paid";position:absolute;bottom:calc(100% + 6px);left:0;
+            white-space:nowrap;background:var(--navyMid);color:var(--ink-on-accent);font-size:var(--fs-2xs);font-weight:600;
+            padding:var(--space-2) var(--space-8);border-radius:var(--radius-6);pointer-events:none;opacity:0;
+            transition:opacity var(--dur-fast) var(--ease-out);z-index:2;}
+          .upcoming-list .paid-btn[aria-pressed="true"]::before{content:"Mark not paid";}
+          .upcoming-list .paid-btn:hover::before,.upcoming-list .paid-btn:focus-visible::before{opacity:1;}
+        }
         /* overflow-wrap for the same reason .kpi-card .kpi-value has it — the
            annual tiles are the other place a long amount can outgrow its card,
            and they were the pair that never got the treatment. */
-        .kpi-spark-value{font-family:var(--font-ui);font-variant-numeric:tabular-nums;font-size:var(--fs-2xl);font-weight:700;overflow-wrap:anywhere;}
+        .kpi-spark-value{font-family:var(--font-ui);font-size:var(--fs-2xl);font-weight:700;overflow-wrap:anywhere;}
         .kpi-warn-note{font-size:var(--fs-2xs);color:var(--red);margin-top:var(--space-4);}
         .kpi-sub-note{font-size:var(--fs-2xs);color:var(--textLt);margin-top:var(--space-4);}
         .dash-cat-bar-wrap{height:220px;overflow-y:auto;padding-right:var(--space-4);display:flex;flex-direction:column;gap:var(--space-8);margin-top:var(--space-4);}
+        /* More below: the bottom edge fades until the list is scrolled to its end (useMoreBelow). */
+        .scroll-more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent);}
         .dash-cat-table{width:100%;border-collapse:collapse;margin-top:var(--space-4);}
         .dash-cat-table-hdr-row{background:var(--stripe);}
         .dash-cat-th{font-size:var(--fs-3xs);font-weight:700;color:var(--textLt);padding:var(--space-6) var(--space-8);letter-spacing:0.08em;text-transform:uppercase;}
@@ -2132,7 +2263,13 @@
            a control for changing the page, given the position that should
            belong to the page. It sits at the foot now, where you arrive
            having read the thing you might want to change. */
-        .dash-foot{display:flex;align-items:stretch;justify-content:flex-end;gap:var(--space-10);margin:var(--space-4) 0 var(--space-8);}
+        .dash-foot{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:flex-end;gap:var(--space-10);margin:var(--space-4) 0 var(--space-8);}
+        /* The way from Today to the analysis that moved to Reports. It takes
+           the free width so it reads as the next thing, not a setting. */
+        .dash-foot-reports{flex:1 1 14rem;min-width:0;overflow-wrap:anywhere;min-height:44px;padding:var(--space-12) var(--space-16);text-align:left;
+          border:1px solid color-mix(in srgb, var(--border) 60%, transparent);border-radius:var(--radius-16);
+          background:var(--bgCard);box-shadow:var(--shadowCard);color:var(--primaryInk);font:inherit;
+          font-size:var(--fs-sm);font-weight:600;cursor:pointer;}
         .dash-foot-customize{flex:0 0 auto;min-height:44px;padding:var(--space-12) var(--space-16);
           border:1px solid var(--border);border-radius:var(--radius-10);background:transparent;
           color:var(--textMid);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer;
@@ -2219,6 +2356,8 @@
         .runway-note{margin-top:var(--space-8);font-size:var(--fs-sm);color:var(--textMid);}
         .runway-note-warn{color:var(--amberInk);font-weight:600;}
         .runway-note-bad{color:var(--red);font-weight:600;}
+        .runway-note-projected{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-4) var(--space-12);}
+        .runway-note-projected .glance-action{margin-top:0;font-size:var(--fs-sm);}
         /* KPI stat card */
         .kpi-card{background:var(--bgCard);border:1px solid var(--border);border-radius:var(--radius-10);
           padding:var(--space-16) var(--space-20);min-width:0;}
@@ -2235,7 +2374,7 @@
            two numbers. The font is stepped down instead so a six-figure amount
            fits one line in the two-up phone grid, and the break stays
            available only below 360px where nothing fits either way. */
-        .kpi-card .kpi-value{font-family:var(--font-ui);font-variant-numeric:tabular-nums;
+        .kpi-card .kpi-value{font-family:var(--font-ui);
           font-size:var(--fs-3xl);font-weight:700;color:var(--text);line-height:1.15;overflow-wrap:normal;}
         .kpi-card .kpi-sub{font-size:var(--fs-2xs);color:var(--textLt);margin-top:var(--space-4);}
         /* Value + sparkline row inside the annual KPI tiles: wrap instead of
@@ -2521,6 +2660,35 @@
            overshot by 2px and put a sideways scrollbar on Flow and Envelopes.
            rem here too, so the two cannot drift apart again. */
         @media(min-width:1400px){:root{--container-gutter:2.5rem;}}
+        /* ── Desktop sidebar (review §2.6) ───────────────────────────────
+           At 1440px the 1120px content column left 320px empty. From 1400px
+           the primary nav leaves the header and becomes a sidebar on the
+           left: the five places, then Alerts, Settings and Help, and the ⌘K
+           palette at the foot. The header still spans the window (logo, year,
+           search, avatar); main and the footer centre in what is left. */
+        @media(min-width:1400px){
+          :root{--sidebar-w:13.5rem;}
+          .tab-bar-outer .tab-bar{position:fixed;left:0;top:64px;bottom:0;width:var(--sidebar-w);max-width:none;margin:0;
+            flex-direction:column;gap:var(--space-2);padding:var(--space-16) var(--space-12) var(--space-20);
+            background:var(--headerBg);overflow-y:auto;z-index:40;border-top:1px solid var(--on-dark-08);}
+          .tab-bar-outer .tab-bar-btn{display:flex;align-items:center;gap:var(--space-12);text-align:left;width:100%;
+            border-bottom:none;border-left:3px solid transparent;border-radius:var(--radius-8);
+            padding:var(--space-10) var(--space-12);min-height:44px;}
+          .tab-bar-outer .tab-bar-btn[aria-current="page"]{border-left-color:var(--amber);background:var(--on-dark-08);}
+          .tab-bar-outer .tab-bar-btn:hover{background:var(--on-dark-08);}
+          .tab-bar-icon{display:inline-block;flex-shrink:0;}
+          .tab-bar-label{flex:1;min-width:0;}
+          .tab-bar-outer .tab-bar-btn:not(.tab-bar-btn--side)+.tab-bar-btn--side{margin-top:var(--space-12);
+            position:relative;}
+          .tab-bar-outer .tab-bar-btn:not(.tab-bar-btn--side)+.tab-bar-btn--side::before{content:"";position:absolute;
+            left:var(--space-12);right:var(--space-12);top:calc(-1 * var(--space-8));border-top:1px solid var(--on-dark-16);}
+          .tab-bar-palette{margin-top:auto;}
+          .tab-bar-kbd{display:inline-block;font:inherit;font-size:var(--fs-2xs);color:var(--on-dark-60);
+            border:1px solid var(--on-dark-30);border-radius:var(--radius-4);padding:0 var(--space-6);}
+          .app-scroll>main.content-area,.app-scroll>.app-footer{
+            margin-left:max(var(--sidebar-w), calc(var(--sidebar-w) + (100% - var(--sidebar-w) - var(--container-w)) / 2));
+            margin-right:auto;width:min(var(--container-w), calc(100% - var(--sidebar-w)));}
+        }
         @media(max-width:768px){:root{--container-gutter:var(--space-12);}}
         @media(max-width:480px){:root{--container-gutter:var(--space-10);}}
         @media(max-width:640px){
@@ -2569,9 +2737,12 @@
            bar, a table — are deliberately not in this list: there the width
            is carrying data, and Envelopes at 1440px is the proof. */
         @media(min-width:1000px){
-          .set-dir,.set-dir-head,.episode-list,.upcoming-list,.upcoming-header-row,
+          .set-dir,.set-dir-head,.episode-list,
           .alerts-finding,.alerts-group-title,.alerts-head{max-width:var(--measure-rows);
             margin-left:auto;margin-right:auto;}
+          /* Upcoming is read top-down from the card's own heading, so it keeps
+             the same cap but starts at the left edge, under the title. */
+          .upcoming-list,.upcoming-header-row{max-width:var(--measure-rows);}
         }
         @media(max-width:640px){
           .cat-row:has(.settings-input) .settings-input{flex-basis:100%;}
@@ -3031,6 +3202,9 @@
              and they can't: a sub-16px input is an unavoidable zoom on focus.
              The grids drop to 3 and then 2 columns instead. */
           input,select,textarea{font-size:max(1rem, 16px);}
+          /* The amount is the form's headline figure and stays large; it is
+             well over the 16px that stops iOS zooming in. */
+          .field-input.ef-amount-input{font-size:var(--fs-5xl);}
           /* Bottom-sheet modals — slide up from bottom edge, flush with it
              (the desktop overlay padding left a floating 16px gap under the
              sheet's straight bottom corners).
@@ -3654,7 +3828,7 @@
             --border:#E8E4DD;--stripe:#F7F4EF;
             --headerBg:#1C2B3A;--headerText:#ffffff;
             --inputBg:#F7F4EF;--doneBg:#EAFBF3;
-            --shadowSm:none;--shadowMd:none;--shadowLg:none;--shadowXl:none;
+            --shadowSm:none;--shadowMd:none;--shadowLg:none;--shadowXl:none;--shadowCard:none;
             --accent:#2F6FED;--accentLt:#EAF1FE;
             --chipKeep:100%;--primary:#1C2B3A;--coral:#FF8A7A;
           }

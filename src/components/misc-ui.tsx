@@ -1078,7 +1078,7 @@ import type { Account } from "../types.js";
                   type="button"
                   onClick={readReceipt}
                   disabled={scanBusy || isOffline || !aiCanRun(apiKey)}
-                  title={isOffline ? "You're offline — reading a receipt needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → General, or deploy the ai-proxy Edge Function." : void 0}
+                  title={isOffline ? "You're offline — reading a receipt needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0}
                   className="cf-btn cf-btn--secondary cf-btn--tiny"
                 >
                   {scanBusy ? "Reading…" : "✦ Read receipt"}

@@ -63,14 +63,19 @@ import { toast } from "../components/auth-misc.js";
   // style:"currency" puts the sign wherever the locale wants it and would
   // give three different shapes across the app's tiles and tables.
   export function currencySymbol(locale, currency) {
-    try {
-      const parts = new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0);
-      const sym = parts.find((p) => p.type === "currency");
-      if (sym && sym.value) return sym.value;
-    } catch (e) {
-      // An unsupported locale/currency pair, or an engine without
-      // narrowSymbol: fall through to the code itself, which is always
-      // intelligible even if it isn't pretty.
+    // An unknown locale tag used to throw here and leave the currency code as
+    // the symbol ("CAD 1,234.56") while the number itself fell back to the
+    // default locale. Fall back the same way for both. Past that — an
+    // unsupported currency, or an engine without narrowSymbol — the code
+    // itself is always intelligible even if it isn't pretty.
+    for (const loc of [locale, DEFAULT_LOCALE]) {
+      try {
+        const parts = new Intl.NumberFormat(loc, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0);
+        const sym = parts.find((p) => p.type === "currency");
+        if (sym && sym.value) return sym.value;
+      } catch (e) {
+        // try the next
+      }
     }
     return currency + "\u00a0";
   }
@@ -160,12 +165,17 @@ import { toast } from "../components/auth-misc.js";
   // two sites built their own and so didn't follow this function's negative
   // convention (a minus, never parentheses) or the household's currency
   // symbol.
+  // Negatives carry a true minus sign (U+2212), not a hyphen: it is the
+  // width of the plus sign, so signed figures line up in a column of tabular
+  // numbers, and a screen reader says "minus". Exports never go through here
+  // — CSV columns are raw numbers — so nothing downstream parses it.
+  export const MINUS = "\u2212";
   export const fmt = (n, showSign = false) => {
     if (n === void 0 || n === null || isNaN(n)) return "\u2014";
     const d = Math.abs(centsToDollars(n));
     const abs = _money.nf ? _money.nf.format(d) : d.toFixed(2);
     const sym = _money.symbol;
-    if (n < 0) return `-${sym}${abs}`;
+    if (n < 0) return `${MINUS}${sym}${abs}`;
     if (showSign && n > 0) return `+${sym}${abs}`;
     return `${sym}${abs}`;
   };
@@ -175,7 +185,7 @@ import { toast } from "../components/auth-misc.js";
   // needs to agree.)
   export const fmtAxisK = (v) => {
     const d = Math.abs(centsToDollars(v));
-    const sign = (v < 0 ? "-" : "") + _money.symbol;
+    const sign = (v < 0 ? MINUS : "") + _money.symbol;
     // The zero line read "$0k" before — the suffix was unconditional.
     if (d === 0) return _money.symbol + "0";
     return d >= 1e6 ? sign + (d / 1e6).toFixed(1) + "M" : sign + (d / 1e3).toFixed(0) + "k";

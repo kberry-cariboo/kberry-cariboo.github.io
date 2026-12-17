@@ -47,6 +47,7 @@ import { SectionNav } from "./misc-ui.js";
         { steps: [
           ["Open the entry form", "+ Add on any budget view, or + Add Entry on the Entries list. Both open the same form."],
           ["Describe it and enter the amount", "Always a positive number \u2014 choosing Expense is what makes it subtract."],
+          ["Choose a category", "Type a few letters to narrow the list; the three you used last sit at the top. A description you have used before brings its category with it \u2014 Hydro goes back to Utilities without asking."],
           ["Pick the schedule", "Monthly on the 12th, every second Friday, the 1st and the 15th, every Monday and Thursday: all of these are one entry, not twelve."],
           ["Set Ends on if it finishes", "A car loan with nine payments left stops generating occurrences after the last one, and Today flags it as ending soon."],
           ["Save", "The bill appears on every date it falls on, for the whole year, with the running balance adjusted after each one."]
@@ -114,6 +115,7 @@ import { SectionNav } from "./misc-ui.js";
           ["Transfer", "Moves money without counting as income or expense — it changes the running balance and appears in the In or Out column of every grid, but stays out of the income and expense totals and out of Envelopes. When a year has any transfers, Today's monthly summary grows a Transfers column so each row still adds up: income, less expenses, plus transfers, is the surplus — and the surplus is always the movement in the closing balance beside it."]
         ] },
         { sub: "How often it repeats" },
+        { p: "The Repeats chips cover the usual schedules in one tap — Once, Weekly, Every 2 weeks, Monthly, Yearly — and the line under them says what you picked in words, with the next date it lands on. Custom… opens every other schedule below." },
         { defs: [
           ["One-time", "A single date."],
           ["Daily / weekly / monthly / yearly", "Every N days, weeks, months or years. Weekly repeats can name specific weekdays, so “every second Friday” and “every Monday and Thursday” are both one entry."],
@@ -146,7 +148,7 @@ import { SectionNav } from "./misc-ui.js";
         { p: "To record that a bill actually cost something different, open Edit this occurrence and fill in Actual Amount Paid. Leaving it blank means “paid as scheduled”. An actual updates your running balance and Envelopes totals without editing the plan, so next month still shows the amount you expect to pay." },
         { sub: "Getting entries in faster" },
         { defs: [
-          ["Templates", "Save a filled-in entry form as a template from the form itself, then reuse it. Settings → Templates lists what you have saved."],
+          ["Templates", "Save a filled-in entry form as a template from the form's ⋯ menu, then reuse it. Settings → Templates lists what you have saved."],
           ["Duplicate", "Copies an existing entry from the Entries row menu."],
           ["CSV import", "Entries → Import CSV takes a bank export, maps its columns to fields, and adds the rows as one-time entries. You review everything — and can drop likely duplicates — before anything is added."],
           ["Describe it in words", "With AI access configured, type “rent 1650 on the 1st of every month” and the entry form fills itself in for you to check."],
@@ -202,23 +204,25 @@ import { SectionNav } from "./misc-ui.js";
     },
     {
       id: "help-dashboard",
-      title: "Today",
+      title: "Today and Reports",
       blocks: [
-        { p: "Today answers “am I all right?” at a glance, and every number on it is drawn from the same projection as the Flow tab." },
+        { p: "Today answers “am I all right until payday?” at a glance, and every number on it is drawn from the same projection as the Flow tab. The charts and tables that look back over the year are on Reports — the link at the foot of Today, or the Reports tab on a wide screen." },
         { shot: ["dashboard-upcoming", "Upcoming \u2014 next 7. The circle beside each row ticks it off; a ticked row drops out and the next one moves up."] },
         { shot: ["dashboard-kpis", "The year as four numbers, each with a sparkline of its shape across the months."] },
         { defs: [
-          ["Balance today · Next low point · Due rest of month", "The three tiles across the top: where you are now, the lowest balance coming up and how far away it is, and what is still to be paid this month."],
+          ["Balance today", "Where you are now, in large type, with what this month nets on the plan beneath it and a Reconcile link."],
+          ["Safe to spend", "How much could go out today without your balance dipping under your alert threshold before your next income arrives. It is the lowest projected balance between now and payday, less the threshold — so a big bill later in the week counts even though it is not due yet. With no income in the next 60 days, the 60 days are the window. When it reads $0 the tile says how far short you are."],
+          ["Next low point · Due rest of month", "The lowest balance coming up and how far away it is, and what is still to be paid this month."],
           ["Upcoming — next 7", "The next seven things still outstanding, each with the balance it leaves behind, and a circle to tick it off. Seven things rather than seven days: a quiet week would otherwise leave the card nearly empty, and a busy one would hide the tail of it behind a footnote. Ticking one off drops it and brings the next one up, and the heading says how far ahead the seven reach. It reads every budget year, so a run that crosses into January still shows the January half."],
-          ["Annual income, expenses, surplus and lowest balance", "The year as four numbers, each with a sparkline of its shape across the months."],
+          ["Annual income, expenses, surplus and lowest balance", "On Reports: the year as four numbers, each with a sparkline of its shape across the months."],
           ["What changed", "A written comparison of this month against last, generated on demand when AI access is configured."],
           ["Bills that have drifted", "A recurring entry says what you expect to pay; the actuals you record against it say what it really cost. When the recent ones keep landing somewhere else \u2014 far enough out, for long enough, and leaning the same way \u2014 the bill is listed here with the figure it has settled at, and one button updates the entry to it. Updating applies from this month forward, so the months already behind you keep what they actually cost. A bill that simply varies, swinging either side of its planned amount, is not drift and is not listed."],
-          ["Charts", "Running balance, surplus or shortfall by month, income against expenses, top expense categories, income sources, and budget against actual for the year."],
+          ["Charts", "On Reports: running balance, surplus or shortfall by month, income against expenses, top expense categories, income sources, and budget against actual for the year."],
           ["What a category is made of", "On Top Expense Categories, a bar or a pie slice opens the payments behind the total. Each line is one thing you pay for \u2014 a year of groceries is one line saying how many payments, not twenty-six lines \u2014 largest first, and the lines add up to the figure you pressed. A \u25b8 opens the dates inside a line, and a date is tagged Edited where the amount recorded for it differs from the amount the entry plans. A payment that happened once shows its date instead of a count."],
           ["Monthly summary and year-over-year", "The twelve-month table, exportable to CSV or PDF, and a comparison against your other budget years once you have more than one."],
           ["What drove a year-over-year change", "In the Annual Comparison table, the figure in the vs Prior Year column opens. It breaks the change in net surplus into the two sides it came from \u2014 income and expenses \u2014 and then into the biggest movers, largest effect first, with the rest gathered into one \u201cAll other movements\u201d line so the figures still add up to the change exactly; Show all lists every one. A \u25b8 beside a category opens the entries inside it."]
         ] },
-        { p: "Customize (top left) shows, hides and reorders each widget individually. Your layout is part of your data, so it syncs across your devices." },
+        { p: "Customize, at the foot of Today and of Reports, shows, hides and reorders that page's panels. Your layout is part of your data, so it syncs across your devices." },
         { p: "When a projected balance drops below your alert threshold, a banner appears at the top of the Today and Flow tabs; View alerts opens the full list, and Dismiss hides the banner until tomorrow." },
         { p: "The alerts list also carries what changed in your spending: how the month compares with your recent average, and any category spending unlike its own recent self. A category has to be outside the range it has actually occupied over those months before it is mentioned \u2014 a bill that lands twice in some months and three times in others is not news, and neither is an ordinary month that only looks low because one holiday sits in the average behind it. None of this needs AI access." }
       ]
@@ -251,7 +255,7 @@ import { SectionNav } from "./misc-ui.js";
         { p: "The AI features are optional and off until you configure access. They cover the yearly financial assessment, the monthly “what changed” summary, receipt scanning, CSV categorisation and natural-language entry capture." },
         { sub: "Two ways to give the app access" },
         { defs: [
-          ["An API key on this device", "Settings → AI Insights holds an Anthropic API key. It is stored on this device only and is deliberately never synced or shared with household members, because it bills your account — so enter it again on each device you use. Anyone who can run script on the page could read it, as with any browser-side key."],
+          ["An API key on this device", "Settings → AI key holds an Anthropic API key. It is stored on this device only and is deliberately never synced or shared with household members, because it bills your account — so enter it again on each device you use. Anyone who can run script on the page could read it, as with any browser-side key."],
           ["The ai-proxy Edge Function", "Deploying the proxy that ships with the project (see the README) keeps the key on the server, shares it across the whole household, and means no key is held in a browser at all. The app prefers the proxy automatically whenever it is available."]
         ] },
         { p: "Running an AI feature sends the relevant budget data to Anthropic — through your proxy if you have one, straight from your browser if you are using a local key. Nothing is sent until you press the button that does it." },
@@ -291,9 +295,10 @@ import { SectionNav } from "./misc-ui.js";
       id: "help-shortcuts",
       title: "Keyboard shortcuts",
       blocks: [
-        { p: "Shortcuts work whenever you are not typing in a field." },
+        { p: "Shortcuts work whenever you are not typing in a field — except ⌘K, which works anywhere." },
         { keys: [
-          ["1–4", "Switch tabs, in order"],
+          ["⌘K / Ctrl+K", "Command palette: go to any page or Settings page, add an entry, switch year, export a backup, or find an entry by name"],
+          ["1–5", "Switch tabs, in order (5 is Reports)"],
           ["D / B / E / P / A / S", "Today · Flow · Envelopes · Plan · Insights · You"],
           ["F / R", "Flow → Curve · Entries"],
           ["N", "Quick add entry"],

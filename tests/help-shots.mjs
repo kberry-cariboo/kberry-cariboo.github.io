@@ -29,6 +29,14 @@ const help = readFileSync(join(ROOT, 'src/components/help.tsx'), 'utf8');
 const manifestSrc = readFileSync(join(ROOT, 'src/lib/help-shots.ts'), 'utf8');
 const dir = join(ROOT, 'images', 'help');
 
+// The import is "./help-shots.js", and esbuild resolves that to a real .js
+// file before it tries the .ts one. The generator used to write the .js, which
+// has no export, so the next build bundled it and Help crashed on the first
+// screenshot it tried to size.
+check('the manifest is only the .ts file, so the build cannot pick up a stale .js',
+  !existsSync(join(ROOT, 'src/lib/help-shots.js')), 'delete src/lib/help-shots.js');
+check('the manifest exports HELP_SHOTS', /export const HELP_SHOTS/.test(manifestSrc));
+
 // Referenced by the Help page: { shot: ["name", "caption"] }
 const referenced = [...help.matchAll(/\{\s*shot:\s*\[\s*"([^"]+)"\s*,\s*"([^"]*)"/g)]
   .map((m) => ({ name: m[1], caption: m[2] }));

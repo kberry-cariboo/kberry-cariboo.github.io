@@ -100,6 +100,9 @@ const check = (n, ok, d = '') => { results.push({ n, ok }); console.log((ok ? ' 
 // is the cheapest edit that triggers the debounced autosave under test.
 async function open({ payload = PAYLOAD, opts = {}, seed = null, hash = '#/you/threshold' } = {}) {
   const ctx = await browser.newContext({ viewport:{width:1440,height:900} });
+  // The payload is a 2026 household; pin a day inside it so the suite reads
+  // the same in any month of any year.
+  await ctx.clock.setFixedTime(new Date('2026-09-03T12:00:00'));
   const page = await ctx.newPage(); page.setDefaultTimeout(9000);
   await page.addInitScript(mkStub(payload, opts));
   if (seed) await page.addInitScript(`(() => { const s = ${JSON.stringify(seed)}; for (const k of Object.keys(s)) { try { localStorage.setItem(k, s[k]); } catch(e){} } })();`);
@@ -182,7 +185,9 @@ console.log('\n── 5. The load fails ──');
   await page.waitForTimeout(500);
   await page.getByPlaceholder('e.g. Mortgage payment').fill('Made while offline');
   await page.locator('input[inputmode="decimal"]').first().fill('12.34');
-  await page.getByRole('combobox').nth(1).selectOption({ index: 1 }).catch(()=>{});
+  // The category is a searchable combobox; Enter takes the first one listed.
+  await page.locator('#ef-category').click().catch(()=>{});
+  await page.locator('#ef-category').press('Enter').catch(()=>{});
   await page.getByRole('button', { name: /Save Entry/i }).click().catch(()=>{});
   await page.waitForTimeout(800);
   check('an edit made while autosave is off is marked unsaved',
@@ -336,6 +341,31 @@ console.log('\n── 8. The saved payload never carries receipt images ──')
     check('the save quotes the savedAt it loaded with', last.p_expected_saved_at === '2026-08-01T10:00:00Z', String(last.p_expected_saved_at));
     check('and stamps the current schema version', last.p_data.schemaVersion === 10, String(last.p_data.schemaVersion));
   }
+  await ctx.close();
+}
+
+console.log('\n── 10. A broken record from the cloud is set aside, not saved back ──');
+{
+  // Another device (or an old import) saved an entry dated month 25. The data
+  // check has to take it out before anything projects from it, keep it whole
+  // on this device, and send the household back without it.
+  const p = JSON.parse(JSON.stringify(PAYLOAD));
+  p.entries.push(ENTRY('bad', 'Imported coffee', 450, '2026-25-03'));
+  p.entries.push(Object.assign(ENTRY('frac', 'Hydro', 0, '2026-02-12'), { amount: 11050.5 }));
+  const { ctx, page, errs } = await open({ payload: p, hash: '#/you/backup' });
+  await page.waitForTimeout(3500);
+  const e = await ls(page, 'cf_entries');
+  check('the broken entry is out of the list', e.every((x) => x.id !== 'bad'), JSON.stringify(e.map((x) => x.id)));
+  check('a fractional amount is rounded in place', e.some((x) => x.id === 'frac' && x.amount === 11051), JSON.stringify(e.find((x) => x.id === 'frac')));
+  const q = await ls(page, 'cf_quarantine');
+  check('it is kept whole on this device, with the reason', Array.isArray(q) && q.length === 1 && q[0].entry.startDate === '2026-25-03' && /not a real date/.test(q[0].problems[0]), JSON.stringify(q));
+  const act = await ls(page, 'cf_activity');
+  check('the activity log says so', Array.isArray(act) && act.some((a) => a.kind === 'data' && /Imported coffee/.test(a.what)), JSON.stringify(act));
+  const saves = await page.evaluate(() => window.__cf.saves);
+  const last = saves[saves.length - 1];
+  check('the household is saved back without it', !!last && last.p_data.entries.every((x) => x.id !== 'bad') && last.p_data.entries.length === 2, last ? JSON.stringify(last.p_data.entries.map((x) => x.id)) : 'no save');
+  check('Settings → Backup lists it', await page.locator('#sec-quarantine').filter({ hasText: 'Imported coffee' }).count() === 1, 'no set-aside card');
+  check('no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 

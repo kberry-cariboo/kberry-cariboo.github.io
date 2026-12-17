@@ -169,14 +169,26 @@ const year = new Date().getFullYear();
 // entries table wanted a bigint, and cf_apply_household_payload dropped any row
 // whose id didn't parse as a number — without erroring. The entry sat in local
 // state looking saved until the next load replaced it with the server's copy.
+// The category field is a searchable combobox: type, then Enter takes the top
+// match. With no name, Enter takes the first one listed.
+const pickCategory = async (page, name) => {
+  const box = page.locator('#ef-category');
+  await box.click();
+  if (name) await box.fill(name);
+  await box.press('Enter');
+  const got = await box.inputValue();
+  if (name && got !== name) throw new Error(`category picker chose "${got}" for "${name}"`);
+  if (!got) throw new Error('category picker chose nothing');
+};
+
 await page.goto(BASE + '#/budget/entries', { waitUntil: 'load' });
 await page.waitForTimeout(2500);
 await page.getByRole('button', { name: '+ Add Entry' }).first().click();
 await page.getByPlaceholder('e.g. Mortgage payment').waitFor();
 await page.getByPlaceholder('e.g. Mortgage payment').fill('SQL Recurring Entry');
 await page.getByPlaceholder('0.00').first().fill('321.00');
-await page.locator('#ef-category').selectOption({ index: 1 });
-await page.getByRole('switch', { name: 'Repeats' }).click();
+await pickCategory(page);
+await page.getByRole('radio', { name: 'Monthly', exact: true }).click();
 const nudge = page.getByRole('button', { name: 'Remind me later' });
 if (await nudge.count() > 0) await nudge.click().catch(() => {});
 await page.getByRole('button', { name: 'Save Entry' }).scrollIntoViewIfNeeded();
@@ -203,10 +215,10 @@ else pass('it is still there after a refresh');
 await page.getByRole('button', { name: '+ Add Entry' }).first().click();
 await page.getByPlaceholder('e.g. Mortgage payment').waitFor();
 await page.getByPlaceholder('e.g. Mortgage payment').fill('SQL Transfer In');
-await page.locator('#ef-type').selectOption({ value: 'transfer' });
+await page.getByRole('radio', { name: 'Transfer', exact: true }).click();
 await page.getByLabel('Transfer direction').selectOption({ value: 'in' });
 await page.getByPlaceholder('0.00').first().fill('50.00');
-await page.locator('#ef-category').selectOption({ index: 1 });
+await pickCategory(page);
 await page.getByRole('button', { name: 'Save Entry' }).scrollIntoViewIfNeeded();
 await page.getByRole('button', { name: 'Save Entry' }).click();
 await page.waitForTimeout(6000);
@@ -330,7 +342,7 @@ await page.getByRole('button', { name: '+ Add Entry' }).first().click();
 await page.getByPlaceholder('e.g. Mortgage payment').waitFor();
 await page.getByPlaceholder('e.g. Mortgage payment').fill('Local Concurrent Entry');
 await page.getByPlaceholder('0.00').first().fill('12.00');
-await page.locator('#ef-category').selectOption({ index: 1 });
+await pickCategory(page);
 await page.getByRole('button', { name: 'Save Entry' }).scrollIntoViewIfNeeded();
 await page.getByRole('button', { name: 'Save Entry' }).click();
 await page.waitForTimeout(7000);

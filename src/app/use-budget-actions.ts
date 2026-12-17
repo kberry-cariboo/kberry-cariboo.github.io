@@ -119,13 +119,21 @@ import { toast } from "../components/auth-misc.js";
       saveEntryEdit(d.entryId, { ...before, amount: d.suggested });
       toast(`${logDesc(before.desc)} updated to ${fmt(d.suggested)} from this month on.`);
     };
+    // An occurrence id is `${entryId}-${year}-${month}-${day}`, and an entry
+    // id can itself contain dashes, so the date is read off the end and the
+    // rest is the entry. Splitting on "-" and taking the first part named
+    // "an occurrence" in the log for any such entry.
+    const occurrenceOf = (eventId) => {
+      const m = /^(.*)-(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(eventId));
+      const src = m ? entries.find((e) => String(e.id) === m[1]) : null;
+      const when = m ? `${MONTHS[parseInt(m[3], 10)] || "?"} ${m[4]}` : "";
+      return { src, when };
+    };
     const setOverride = (eventId, patch) => {
       // A single date changed. The Audit page has always shown these; the feed
       // shows them alongside everything else, which is how anyone finds out
       // that "the rent looks wrong" was somebody moving one month's payment.
-      const parts = String(eventId).split("-");
-      const src = entries.find((e) => String(e.id) === parts[0]);
-      const when = parts.length >= 3 ? `${MONTHS[parseInt(parts[parts.length - 2], 10)] || "?"} ${parts[parts.length - 1]}` : "";
+      const { src, when } = occurrenceOf(eventId);
       logActivity("override", (patch && patch.skipped ? "Skipped " : "Changed ") + logDesc(src ? src.desc : "an occurrence") + (when ? ` on ${when}` : "") + (patch && patch.amount !== void 0 ? ` \u2014 ${fmt(patch.amount)}` : ""));
       setOverridesByYr((prev) => {
         const yOvs = { ...prev[activeYear] || {} };
@@ -140,9 +148,7 @@ import { toast } from "../components/auth-misc.js";
       });
     };
     const clearOverride = (eventId) => {
-      const parts = String(eventId).split("-");
-      const src = entries.find((e) => String(e.id) === parts[0]);
-      const when = parts.length >= 3 ? `${MONTHS[parseInt(parts[parts.length - 2], 10)] || "?"} ${parts[parts.length - 1]}` : "";
+      const { src, when } = occurrenceOf(eventId);
       logActivity("override", `Reverted ${logDesc(src ? src.desc : "an occurrence")}${when ? ` on ${when}` : ""} to its usual value`);
       setOverridesByYr((prev) => {
         const yOvs = { ...prev[activeYear] || {} };
@@ -176,14 +182,19 @@ import { toast } from "../components/auth-misc.js";
     // entries, no carried-over occurrence edits, no amount pattern. Same
     // routine for both doors now (src/lib/year-copy.js); only the wording
     // differs, and here it has to fit in a toast.
-    const addNextYearInline = () => {
+    // `stay`: add the year without moving to it. Today's year-end prompt uses
+    // that, since jumping the whole app to January of a year that hasn't
+    // started would make "today" on Today mean 1 January.
+    const addNextYearInline = ({ stay = false } = {}) => {
       const y = latestYear + 1;
       if (yearConfigs.find((yc) => yc.year === y)) return;
       const plan = planYearRollforward({ entries, overridesByYr, budgetTargets, fromYear: latestYear, toYear: y, deletedCopyIds });
       applyYearRollforward(plan, y, { setEntries, setOverridesByYr, setBudgetTargets });
       setYearConfigs((prev) => [...prev, { year: y, openingBalance: 0 }].sort((a, b) => a.year - b.year));
-      setActiveYear(y);
-      setBudgetMonth(0);
+      if (!stay) {
+        setActiveYear(y);
+        setBudgetMonth(0);
+      }
       const parts = yearRollforwardParts(plan.counts, latestYear);
       toast(parts.length ? `Year ${y} added — ${parts.join(", ")}.` : `Year ${y} added — recurring entries carry forward automatically.`);
     };

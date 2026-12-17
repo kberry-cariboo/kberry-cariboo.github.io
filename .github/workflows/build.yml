@@ -169,6 +169,38 @@ jobs:
       - name: Check the schedule engine
         run: node tests/dates.mjs
 
+      # Browser-free: the CSV importer's parsers. Bank exports are the one
+      # place outside data enters the budget, and a day-first file used to be
+      # read month-first with no range check (25/03 became January 2028).
+      - name: Check CSV import reads dates and amounts correctly
+        run: node tests/csv-import.mjs
+
+      # Browser-free: the data rules checked on every entries change. A false
+      # alarm takes a real entry out of someone's budget, so the sound cases
+      # are pinned as firmly as the broken ones.
+      - name: Check the data invariants
+        run: node tests/invariants.mjs
+
+      # Browser-free: the hook behind every add, edit, delete/end, undo,
+      # single-date change, mark-paid and next-year roll, run against
+      # in-memory state on a pinned clock.
+      - name: Check the budget actions write what they should
+        run: node tests/budget-actions.mjs
+
+      # Browser-free: money and date display across every locale and
+      # currency Settings offers.
+      - name: Check money and dates display correctly
+        run: node tests/format.mjs
+
+      # Browser-free: the ⌘K palette's matching and ranking.
+      - name: Check the command palette finds what is typed
+        run: node tests/command-palette.mjs
+
+      # Browser-free: the entry form's category picker, schedule chips and
+      # "next" date.
+      - name: Check the entry form's picker and schedule chips
+        run: node tests/entry-form.mjs
+
       # Browser-free: the palette is declared twice — in src/styles.css, which
       # is what the app paints with, and in app-data.js, which chipDot() needs
       # as real colours to compute a readable ink against. Neither can derive
@@ -268,6 +300,12 @@ jobs:
       # after a rename. Browser-free.
       - name: Check the Help screenshots line up
         run: node tests/help-shots.mjs
+
+      # Coverage of src/ by the browser-free suites, held to the floor in
+      # tests/coverage-floor.json. Functions and branches are gated;
+      # scripts/coverage.mjs says why lines are not.
+      - name: Check test coverage has not dropped
+        run: node scripts/coverage.mjs
 
       # schema.sql expects a Supabase project (an auth schema, auth.uid(), the
       # three Supabase roles). On a bare Postgres those have to be created

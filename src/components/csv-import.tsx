@@ -43,21 +43,53 @@ import { toast } from "./auth-misc.js";
     }
     return rows.map((r) => r.map((f) => f.trim()));
   }
-  // Tries the unambiguous ISO/slash forms first, then MM/DD/YYYY (the more
-  // common bank-export convention), then falls back to native Date parsing
-  // for anything else (e.g. "Jan 5, 2026") — this is a best-effort guess the
-  // user reviews in the preview table before anything is imported, not a
-  // silent authority, so an occasional wrong guess is recoverable by editing
-  // the mapped column or fixing the row afterward in Entries.
-  export function parseCsvDate(str) {
+  // Which way round a file's nn/nn/yyyy dates are. Canadian banks export
+  // both: month-first (US style) and day-first. The two can't be told apart
+  // from one ambiguous row, so the order is decided once per file
+  // (detectCsvDateOrder) and the user can override it on the mapping step.
+  export type CsvDateOrder = "mdy" | "dmy";
+  const SLASH_DATE = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/;
+  // A calendar date that exists, as YYYY-MM-DD, or null. Without this check an
+  // impossible month went straight through: "25/03/2026" read month-first
+  // became "2026-25-03", which the schedule engine rolls over into January
+  // 2028, a year the user may not even have.
+  export function csvYmd(y: number, m: number, d: number): string | null {
+    if (!(y >= 1900 && y <= 2200) || !(m >= 1 && m <= 12) || !(d >= 1)) return null;
+    const t = new Date(y, m - 1, d);
+    if (t.getFullYear() !== y || t.getMonth() !== m - 1 || t.getDate() !== d) return null;
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  // Looks at every value in the date column. A first part above 12 can only
+  // be a day, and a second part above 12 only a day too, which settles it.
+  // Returns null when nothing settles it (every value has both parts ≤ 12) or
+  // when the file contradicts itself; the caller then asks.
+  export function detectCsvDateOrder(values: string[]): CsvDateOrder | null {
+    let dmy = false, mdy = false;
+    for (const v of values || []) {
+      const m = (v || "").trim().match(SLASH_DATE);
+      if (!m) continue;
+      if (+m[1] > 12) dmy = true;
+      if (+m[2] > 12) mdy = true;
+    }
+    return dmy && !mdy ? "dmy" : mdy && !dmy ? "mdy" : null;
+  }
+  // Tries the unambiguous ISO form first, then nn/nn/yyyy in the given order,
+  // then native Date parsing for anything else (e.g. "Jan 5, 2026"). Anything
+  // that isn't a real calendar date comes back null, which the preview marks
+  // as an invalid row and never imports.
+  export function parseCsvDate(str, order: CsvDateOrder = "mdy") {
     const s = (str || "").trim();
     if (!s) return null;
-    let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-    if (m) return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
-    m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
-    if (m) return `${m[3]}-${String(m[1]).padStart(2, "0")}-${String(m[2]).padStart(2, "0")}`;
+    let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+    if (m) return csvYmd(+m[1], +m[2], +m[3]);
+    m = s.match(SLASH_DATE);
+    if (m) return order === "dmy" ? csvYmd(+m[3], +m[2], +m[1]) : csvYmd(+m[3], +m[1], +m[2]);
+    // Anything else numeric-looking is a form we don't know the order of;
+    // the native parser would guess month-first, which is how this went
+    // wrong in the first place.
+    if (/^[\d\s/.-]+$/.test(s)) return null;
     const d = new Date(s);
-    if (!isNaN(d.getTime())) return localDateStr(d);
+    if (!isNaN(d.getTime())) return csvYmd(d.getFullYear(), d.getMonth() + 1, d.getDate());
     return null;
   }
   // Strips currency symbols/thousands separators; treats parenthesized
@@ -124,12 +156,20 @@ import { toast } from "./auth-misc.js";
     const [dataRows, setDataRows] = useState([]);
     const [parseErr, setParseErr] = useState("");
     const [dateCol, setDateCol] = useState(-1);
+    // null = decide from the file (detectCsvDateOrder), else the user's choice.
+    const [dateOrderPick, setDateOrderPick] = useState<CsvDateOrder | null>(null);
     const [descCol, setDescCol] = useState(-1);
     const [amountMode, setAmountMode] = useState("single");
     const [amountCol, setAmountCol] = useState(-1);
     const [debitCol, setDebitCol] = useState(-1);
     const [creditCol, setCreditCol] = useState(-1);
     const [flipSign, setFlipSign] = useState(false);
+    // The order the file's dates were detected in (null: can't tell), whether
+    // it has any dd/mm-or-mm/dd dates at all, and the order actually used.
+    const dateValues = useMemo(() => dateCol >= 0 ? dataRows.map((r) => r[dateCol]) : [], [dataRows, dateCol]);
+    const detectedOrder = useMemo(() => detectCsvDateOrder(dateValues), [dateValues]);
+    const hasSlashDates = useMemo(() => dateValues.some((v) => SLASH_DATE.test((v || "").trim())), [dateValues]);
+    const dateOrder: CsvDateOrder = dateOrderPick || detectedOrder || "mdy";
     // Bank exports are overwhelmingly expenses, so default to "Other" (never
     // the raw categories[0] — that's "Income" in the app's own default list,
     // a bad first guess for a pile of card transactions) when it exists,
@@ -162,6 +202,7 @@ import { toast } from "./auth-misc.js";
       setDataRows([]);
       setParseErr("");
       setDateCol(-1);
+      setDateOrderPick(null);
       setDescCol(-1);
       setAmountMode("single");
       setAmountCol(-1);
@@ -251,7 +292,7 @@ import { toast } from "./auth-misc.js";
         return near.find((o) => Math.abs((o.date - t.getTime()) / 864e5) <= OCCURRENCE_DAY_WINDOW) || null;
       };
       return dataRows.map((r, i) => {
-        const date = dateCol >= 0 ? parseCsvDate(r[dateCol]) : null;
+        const date = dateCol >= 0 ? parseCsvDate(r[dateCol], dateOrder) : null;
         const desc = descCol >= 0 ? (r[descCol] || "").trim() : "";
         let rawAmount = null;
         if (amountMode === "single") {
@@ -272,7 +313,7 @@ import { toast } from "./auth-misc.js";
         const duplicateReason = matchedOcc ? `Already scheduled: ${matchedOcc.desc} on ${humanShortDate(localDateStr(matchedOcc.date))}` : matchedEntry ? "Already entered with this date and amount" : "";
         return { i, date, desc, amountCents, type, valid, isDuplicate, duplicateReason };
       });
-    }, [dataRows, dateCol, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, step, existingEntries, scheduledOccurrences]);
+    }, [dataRows, dateCol, dateOrder, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, step, existingEntries, scheduledOccurrences]);
     // All hooks must run before this — React requires the same hooks in the
     // same order on every render, so the early return for a closed modal has
     // to come after every useState/useMemo above, not before.
@@ -430,6 +471,17 @@ import { toast } from "./auth-misc.js";
             <label className="field-label">Date column</label>
             {colOptions(dateCol, setDateCol, "— Select —")}
           </div>
+          {hasSlashDates && <div className="mb-12 csv-date-order">
+            <label className="field-label">Dates are written</label>
+            <PillToggle
+              options={[{ id: "mdy", label: "Month / Day / Year" }, { id: "dmy", label: "Day / Month / Year" }]}
+              value={dateOrder}
+              onChange={setDateOrderPick}
+            />
+            <div className="hint mt-4">
+              {detectedOrder && !dateOrderPick ? `Detected from the file: ${detectedOrder === "dmy" ? "day first" : "month first"}.` : !detectedOrder && !dateOrderPick ? "Every date in this file could be read either way — check this matches your bank before importing." : "Set by you."}
+            </div>
+          </div>}
           <div className="mb-12">
             <label className="field-label">Description column</label>
             {colOptions(descCol, setDescCol, "— Select —")}
@@ -509,7 +561,7 @@ import { toast } from "./auth-misc.js";
             <button
               onClick={autoCategorize}
               disabled={catBusy || isOffline || !aiCanRun(apiKey) || !parsedRows.some((r) => r.valid)}
-              title={isOffline ? "You're offline — categorising needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → General, or deploy the ai-proxy Edge Function." : void 0}
+              title={isOffline ? "You're offline — categorising needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0}
               className="cf-btn cf-btn--secondary"
             >
               {catBusy ? "Categorising…" : "✦ Suggest categories"}

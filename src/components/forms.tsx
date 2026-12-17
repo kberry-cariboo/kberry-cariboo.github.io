@@ -1,12 +1,13 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
-import { parseDate, todayStr } from "../lib/dates.js";
+import { localDateStr, parseDate, todayStr } from "../lib/dates.js";
 import { memberName, moneySymbol } from "../lib/format.js";
 import { HouseholdContext, MONTHS, WEEKDAYS, autoFocusOnDesktop, scheduleSentence } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { FieldError, FieldLabel, SheetHandle, TemplatePicker, Toggle } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
 import { toast } from "./auth-misc.js";
+import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, nextOccurrence, presetOf, presetPatch, rememberCategory } from "./entry-form-parts.js";
   export interface EntryFormProps {
     initial: any;
     onSave: (...args: any[]) => any;
@@ -78,6 +79,13 @@ import { toast } from "./auth-misc.js";
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [showMonthly, setShowMonthly] = useState(!!initial?.monthlyAmounts);
     const set = (patch) => setF((p) => ({ ...p, ...patch }));
+    // "Custom…" stays chosen once picked, even when what it holds happens to
+    // match a preset — otherwise the fields would vanish mid-edit.
+    const [customOpen, setCustomOpen] = useState(false);
+    const [moreMenu, setMoreMenu] = useState<{ x: number; y: number } | null>(null);
+    // Set once the user picks a category, so the remembered category for a
+    // description never overwrites a choice they made.
+    const catTouched = useRef(!!initial);
     const [nlText, setNlText] = useState("");
     const [nlBusy, setNlBusy] = useState(false);
     const [nlErr, setNlErr] = useState("");
@@ -120,11 +128,19 @@ import { toast } from "./auth-misc.js";
           apiKey
         });
         const patch: Record<string, any> = {};
+        // A date the model wrote has to exist: "2026-02-30" matches the
+        // pattern and would roll over into March.
+        const realDate = (v) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return false;
+          const d = parseDate(v);
+          return !!d && localDateStr(d) === v;
+        };
+        let note = "Filled the form in from your description \u2014 check it over before saving.";
         if (data.desc && data.desc.trim()) patch.desc = data.desc.trim();
         if (data.type === "income" || data.type === "expense") patch.type = data.type;
         if (Number.isFinite(data.amount) && data.amount > 0) patch.amount = String(data.amount);
         if (data.category && sortedCats.includes(data.category)) patch.category = data.category;
-        if (/^\d{4}-\d{2}-\d{2}$/.test(data.start_date || "")) patch.startDate = data.start_date;
+        if (realDate(data.start_date)) patch.startDate = data.start_date;
         patch.repeats = !!data.repeats;
         if (patch.repeats) {
           patch.recurUnit = ["day", "week", "month", "year", "semimonth", "monthend", "monthweekday"].includes(data.recur_unit) ? data.recur_unit : "month";
@@ -132,11 +148,21 @@ import { toast } from "./auth-misc.js";
           // recurDays is only meaningful for weekly repeats, and the form's
           // own weekday toggles assume clean 0-6 values.
           patch.recurDays = patch.recurUnit === "week" && Array.isArray(data.recur_days) ? data.recur_days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [];
-          if (/^\d{4}-\d{2}-\d{2}$/.test(data.recur_end || "")) patch.recurEnd = data.recur_end;
+          // The same rule the weekday picker enforces: a schedule every two or
+          // more weeks falls on its start date's weekday only, because the
+          // schedule engine only honours several weekdays on a weekly repeat.
+          // Saving the extra days would quietly drop them.
+          if (patch.recurUnit === "week" && patch.recurEvery > 1 && patch.recurDays.length > 1) {
+            const start = parseDate(patch.startDate || f.startDate);
+            const wd = start ? start.getDay() : patch.recurDays[0];
+            note = `Filled the form in from your description. A schedule every ${patch.recurEvery} weeks can only fall on one weekday, so it's set to ${WEEKDAYS[wd]} \u2014 add a second entry for the other day.`;
+            patch.recurDays = [wd];
+          }
+          if (realDate(data.recur_end)) patch.recurEnd = data.recur_end;
         }
         if (data.notes && data.notes.trim()) patch.notes = data.notes.trim();
         set(patch);
-        setNlNote("Filled the form in from your description — check it over before saving.");
+        setNlNote(note);
       } catch (e) {
         setNlErr(aiErrorMessage(e));
       } finally {
@@ -182,7 +208,9 @@ import { toast } from "./auth-misc.js";
         recurDays: f.recurDays && f.recurDays.length ? f.recurDays : (startWD !== null ? [startWD] : []),
         recurNth: f.recurNth, recurEnd: f.recurEnd, startDate: f.startDate
       });
-      return f.recurEnd ? sentence : sentence + " (ongoing)";
+      const next = nextOccurrence(f, today);
+      const nextTxt = next ? " \u00b7 next " + parseDate(next).toLocaleDateString(void 0, { month: "short", day: "numeric", ...(next.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) }) : " \u00b7 no dates left";
+      return sentence + nextTxt + (f.recurEnd ? "" : " \u00b7 ends never");
     };
     const validate = () => {
       const errs: Record<string, string> = {};
@@ -198,6 +226,7 @@ import { toast } from "./auth-misc.js";
     };
     const handleSave = () => {
       if (!validate()) return;
+      rememberCategory(f.desc, f.category);
       const maDollars = showMonthly ? f.monthlyAmounts || Array(12).fill(parseFloat(f.amount) || 0) : null;
       onSave({
         ...f,
@@ -227,6 +256,21 @@ import { toast } from "./auth-misc.js";
     const inpCls = (hasErr) => "field-input" + (hasErr ? " field-error" : "");
     const lblCls = "field-label";
     const summary = recurSummary();
+    const preset = customOpen ? "custom" : presetOf(f);
+    const choosePreset = (v) => {
+      if (v === "custom") {
+        setCustomOpen(true);
+        if (!f.repeats) set({ repeats: true, recurUnit: f.recurUnit || "month", recurEvery: parseInt(f.recurEvery, 10) || 1 });
+        return;
+      }
+      setCustomOpen(false);
+      const patch = presetPatch(v, startWD);
+      if (patch) {
+        set(patch);
+        if (patch.recurUnit !== "month") setShowMonthly(false);
+      }
+    };
+    const sym = moneySymbol().trim();
     return <>
       {addedBy && addedBy !== "you" && <div className="entry-addedby">{"Added by "}{addedBy}</div>}
       {!initial && <div className="mb-12">
@@ -253,7 +297,7 @@ import { toast } from "./auth-misc.js";
             type="button"
             onClick={fillFromText}
             disabled={nlBusy || !nlText.trim() || isOffline || !aiCanRun(apiKey)}
-            title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → General, or deploy the ai-proxy Edge Function." : void 0}
+            title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0}
             className="cf-btn cf-btn--secondary"
           >
             {nlBusy ? "Reading…" : "✦ Fill in"}
@@ -282,59 +326,43 @@ import { toast } from "./auth-misc.js";
     }}
         />
       </div>}
+      <div className="ef-top">
+        <Segmented
+          label="Type"
+          className="ef-type"
+          value={f.type}
+          options={[{ value: "expense", label: "Expense" }, { value: "income", label: "Income" }, { value: "transfer", label: "Transfer" }]}
+          onChange={(v) => set({ type: v })}
+        />
+        {f.type === "transfer" && !f.toAccountId && <select
+          aria-label="Transfer direction"
+          className={inpCls(false) + " ef-transfer-dir"}
+          value={f.transferDirection}
+          onChange={(e) => set({ transferDirection: e.target.value })}
+        >
+          <option value="out">Money out of this account</option>
+          <option value="in">Money into this account</option>
+        </select>}
+      </div>
       <div className="mb-12">
-        <label className={lblCls} htmlFor="ef-desc">
-          Description
+        <label className={lblCls} htmlFor="ef-amount">
+          Amount
           <span className="required-mark">*</span>
         </label>
-        <input
-          id="ef-desc"
-          autoFocus={autoFocusOnDesktop()}
-          className={inpCls(errors.desc)}
-          value={f.desc}
-          placeholder="e.g. Mortgage payment"
-          onChange={(e) => {
-          set({ desc: e.target.value });
-          if (errors.desc) setErrors((p) => ({ ...p, desc: void 0 }));
-        }}
-        />
-        <FieldError msg={errors.desc} />
-      </div>
-      <div className="entry-form-row2">
-        <div>
-          <label className={lblCls} htmlFor="ef-type">Type</label>
-          <select
-            id="ef-type"
-            className={inpCls(false)}
-            value={f.type}
-            onChange={(e) => set({ type: e.target.value })}
-          >
-            <option value="income">Income</option>
-            <option value="expense">Expense</option>
-            <option value="transfer">Transfer</option>
-          </select>
-          {f.type === "transfer" && !f.toAccountId && <select
-            aria-label="Transfer direction"
-            className={inpCls(false) + " mt-6"}
-            value={f.transferDirection}
-            onChange={(e) => set({ transferDirection: e.target.value })}
-          >
-            <option value="out">Money out of this account</option>
-            <option value="in">Money into this account</option>
-          </select>}
-        </div>
-        <div>
-          <label className={lblCls} htmlFor="ef-amount">
-            {"Amount (" + moneySymbol().trim() + ")"}
-            <span className="required-mark">*</span>
-          </label>
+        <div className={"ef-amount-wrap ef-amount-wrap--" + f.type}>
+          <span className="ef-amount-sym" aria-hidden="true">{sym}</span>
           <input
             id="ef-amount"
             type="number"
             inputMode="decimal"
             step="0.01"
             min="0"
-            className={inpCls(errors.amount)}
+            autoFocus={!initial && autoFocusOnDesktop()}
+            aria-label={"Amount (" + sym + ")"}
+            className={inpCls(errors.amount) + " ef-amount-input"}
+            // Room for the symbol drawn inside the field, sized to it: "$" is
+            // narrow, "CA$" or "kr" is not.
+            style={{ paddingLeft: `calc(var(--space-14) + ${(Array.from(sym).length * 0.62 + 0.3).toFixed(2)}em)` }}
             value={f.amount}
             placeholder="0.00"
             onChange={(e) => {
@@ -342,8 +370,32 @@ import { toast } from "./auth-misc.js";
           if (errors.amount) setErrors((p) => ({ ...p, amount: void 0 }));
         }}
           />
-          <FieldError msg={errors.amount} />
         </div>
+        <FieldError msg={errors.amount} />
+      </div>
+      <div className="mb-12">
+        <label className={lblCls} htmlFor="ef-desc">
+          Description
+          <span className="required-mark">*</span>
+        </label>
+        <input
+          id="ef-desc"
+          className={inpCls(errors.desc)}
+          value={f.desc}
+          placeholder="e.g. Mortgage payment"
+          onChange={(e) => {
+          const desc = e.target.value;
+          // The category this description had last time, until the user
+          // picks one themselves.
+          const remembered = !catTouched.current ? categoryForDescription(desc, categories) : "";
+          set(remembered ? { desc, category: remembered } : { desc });
+          if (errors.desc) setErrors((p) => ({ ...p, desc: void 0 }));
+          if (remembered && errors.category) setErrors((p) => ({ ...p, category: void 0 }));
+        }}
+        />
+        <FieldError msg={errors.desc} />
+      </div>
+      <div className={"entry-form-row2" + (accounts.length > 1 ? "" : " entry-form-row2--one")}>
         {accounts.length > 1 && <div>
           <FieldLabel
             htmlFor="ef-account"
@@ -384,26 +436,24 @@ import { toast } from "./auth-misc.js";
             Category
             <span className="required-mark">*</span>
           </label>
-          <select
+          <CategoryCombobox
             id="ef-category"
             className={inpCls(errors.category)}
+            invalid={!!errors.category}
             value={f.category}
-            onChange={(e) => {
-      set({ category: e.target.value });
-      if (errors.category) setErrors((p) => ({ ...p, category: void 0 }));
-    }}
-          >
-            <option value="">— Select category —</option>
-            {[...categories].sort((a, b) => a.localeCompare(b)).map((c) => <option key={c} value={c}>
-              {c}
-            </option>)}
-          </select>
+            categories={categories}
+            onChange={(c) => {
+          catTouched.current = true;
+          set({ category: c });
+          if (errors.category) setErrors((p) => ({ ...p, category: void 0 }));
+        }}
+          />
           <FieldError msg={errors.category} />
         </div>
       </div>
       <div className="entry-form-date-row">
         <div className="min-w-160">
-          <label className={lblCls} htmlFor="ef-date">Date<span className="required-mark">*</span></label>
+          <label className={lblCls} htmlFor="ef-date">{f.repeats ? "Starts" : "Date"}<span className="required-mark">*</span></label>
           <input
             id="ef-date"
             type="date"
@@ -416,14 +466,39 @@ import { toast } from "./auth-misc.js";
           />
           <FieldError msg={errors.startDate} />
         </div>
-        <div className="repeats-toggle-row">
-          <Toggle value={f.repeats} onChange={(v) => set({ repeats: v })} label="Repeats" />
-          {f.repeats && summary && <span className="recur-summary-chip">{summary}</span>}
+      </div>
+      <div className="mb-12">
+        <div className="field-label" id="ef-schedule-label">Repeats</div>
+        <div role="radiogroup" aria-labelledby="ef-schedule-label" className="ef-schedule-chips" onKeyDown={(e) => {
+          const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+          if (!step) return;
+          e.preventDefault();
+          const i = SCHEDULE_PRESETS.findIndex((o) => o.value === preset);
+          const next = SCHEDULE_PRESETS[(i + step + SCHEDULE_PRESETS.length) % SCHEDULE_PRESETS.length];
+          choosePreset(next.value);
+          const host = e.currentTarget;
+          requestAnimationFrame(() => {
+            const el = host.querySelector(`[data-value="${next.value}"]`) as HTMLElement | null;
+            if (el) el.focus();
+          });
+        }}>
+          {SCHEDULE_PRESETS.map((o) => <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={preset === o.value}
+            data-value={o.value}
+            tabIndex={preset === o.value ? 0 : -1}
+            className={"ef-chip" + (preset === o.value ? " is-on" : "")}
+            onClick={() => choosePreset(o.value)}
+          >
+            {o.label}
+          </button>)}
         </div>
+        {f.repeats && summary && <div className="recur-summary-chip" aria-live="polite">{summary}</div>}
       </div>
       {f.repeats && <div className="recur-panel">
-        <div className="recur-panel-heading">Recurrence Settings</div>
-        <div className="recur-grid-2">
+        {preset === "custom" && <div className="recur-grid-2">
           {f.recurUnit !== "semimonth" && <div>
             <label className={lblCls} htmlFor="ef-recur-every">Every</label>
             <input
@@ -459,8 +534,8 @@ import { toast } from "./auth-misc.js";
               <option value="year">Year(s)</option>
             </select>
           </div>
-        </div>
-        {f.recurUnit === "monthweekday" && <div className="mb-10">
+        </div>}
+        {preset === "custom" && f.recurUnit === "monthweekday" && <div className="mb-10">
           <FieldLabel
             className={lblCls}
             helpLabel="Which weekday"
@@ -494,7 +569,7 @@ import { toast } from "./auth-misc.js";
             </select>
           </div>
         </div>}
-        {f.recurUnit === "week" && <div className="mb-10">
+        {preset === "custom" && f.recurUnit === "week" && <div className="mb-10">
           <FieldLabel
             className={lblCls}
             helpLabel="Weekdays"
@@ -522,7 +597,7 @@ import { toast } from "./auth-misc.js";
     })}
           </div>
         </div>}
-        {f.recurUnit === "semimonth" && <div className="recur-semimonth-desc">
+        {preset === "custom" && f.recurUnit === "semimonth" && <div className="recur-semimonth-desc">
           {"Occurs on day "}
           <strong>{(startD?.getDate()) || 1}</strong>
           {" and day "}
@@ -619,28 +694,39 @@ import { toast } from "./auth-misc.js";
       </div>
       <div className="oem-footer-row">
         {onSaveTemplate && <button
-          onClick={() => {
-      const amt = dollarsToCents(f.amount);
-      onSaveTemplate({
-        desc: f.desc,
-        type: f.type,
-        amount: amt,
-        category: f.category,
-        repeats: f.repeats,
-        recurEvery: parseInt(f.recurEvery) || 1,
-        recurUnit: f.recurUnit,
-        recurDays: f.recurDays || [],
-        notes: f.notes
-      });
-      toast(`Template "${f.desc || "Untitled"}" saved${templates.some((t) => t.desc === f.desc) ? " (replaced existing)" : ""}`);
+          type="button"
+          className="ef-more-btn"
+          aria-label="More actions"
+          aria-haspopup="menu"
+          aria-expanded={!!moreMenu}
+          title="More actions"
+          onClick={(e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      setMoreMenu(moreMenu ? null : { x: r.left, y: r.bottom + 4 });
     }}
-          className="ef-save-template"
-          title="Save as Template"
         >
-          <Icon name="save" size={13} />
-          <span className="ef-save-template-full">Save as Template</span>
-          <span className="ef-save-template-short">Template</span>
+          ⋯
         </button>}
+        {moreMenu && onSaveTemplate && <ContextMenu
+          x={moreMenu.x}
+          y={moreMenu.y}
+          onClose={() => setMoreMenu(null)}
+          items={[{ label: "Save as template", icon: <Icon name="save" size={13} />, action: () => {
+      const amt = dollarsToCents(f.amount);
+        onSaveTemplate({
+          desc: f.desc,
+          type: f.type,
+          amount: amt,
+          category: f.category,
+          repeats: f.repeats,
+          recurEvery: parseInt(f.recurEvery) || 1,
+          recurUnit: f.recurUnit,
+          recurDays: f.recurDays || [],
+          notes: f.notes
+        });
+        toast(`Template "${f.desc || "Untitled"}" saved${templates.some((t) => t.desc === f.desc) ? " (replaced existing)" : ""}`);
+          } }]}
+        />}
         <button className="cf-btn cf-btn--secondary" onClick={onCancel}>Cancel</button>
         <button className="cf-btn cf-btn--primary entry-form-save-btn" onClick={handleSave}>
           Save Entry

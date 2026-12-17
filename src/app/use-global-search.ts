@@ -24,5 +24,9 @@ import { useEffect, useMemo, useRef, useState } from "../lib/runtime.js";
       if (tab === "flow" && flowSub === "entries") return `Search ${activeYear} entries`;
       return `Search ${activeYear}`;
     }, [tab, flowSub, activeYear]);
-  return { globalSearch, setGlobalSearch, searchScopeLabel };
+    // The visible hint, which has to fit the header's search box: "Search
+    // goals and debts" was cut off at "Search goals and de". The full scope
+    // stays the box's accessible name and tooltip.
+    const searchPlaceholder = tab === "plan" ? "Search Plan" : searchScopeLabel;
+  return { globalSearch, setGlobalSearch, searchScopeLabel, searchPlaceholder };
   }

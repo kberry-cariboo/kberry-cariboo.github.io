@@ -53,6 +53,20 @@ import { FIXTURE_YEAR, entries, mkStub, spansYearEnd } from './household-fixture
 const exe = process.env.CHROMIUM_PATH || (readFileSync ? '/opt/pw-browsers/chromium' : null);
 let browser;
 try { browser = await chromium.launch({ executablePath: exe }); } catch { browser = await chromium.launch(); }
+// Every page starts on FAKE_TODAY (below), whoever opens it: ctxPage and the
+// tests that build their own context alike. A test that needs another day
+// calls page.clock.setFixedTime itself, which simply overrides this. The fake
+// clock also fakes `performance`, so a test that reads navigation timing opens
+// its context with newContextRealClock.
+const newContextRealClock = browser.newContext.bind(browser);
+{
+  const newContext = newContextRealClock;
+  browser.newContext = async (...args) => {
+    const ctx = await newContext(...args);
+    await ctx.clock.setFixedTime(FAKE_TODAY);
+    return ctx;
+  };
+}
 const results = [];
 let pageErrors = [];
 
@@ -70,13 +84,19 @@ let pageErrors = [];
 // A test that pins its own clock (see the alerts episode test) overrides this,
 // which is the point: it is asserting fixed strings about a fixed day, so it is
 // not date-dependent and has nothing to contribute to the sweep.
+//
+// Without CF_FAKE_TODAY the suite no longer reads the machine's clock at all:
+// it pins a fixed day inside the fixture year, the same one the layout,
+// focus-ring and settings sweeps use. Reading the real date is what made the
+// suite fail every January (the fixture year had passed) and made individual
+// tests pass in some months and fail in others.
 const FAKE_TODAY = process.env.CF_FAKE_TODAY
   ? new Date(process.env.CF_FAKE_TODAY.includes('T')
       ? process.env.CF_FAKE_TODAY
       : process.env.CF_FAKE_TODAY + 'T12:00:00')
-  : null;
+  : new Date(`${FIXTURE_YEAR}-09-03T12:00:00`);
 if (FAKE_TODAY && isNaN(FAKE_TODAY)) throw new Error('CF_FAKE_TODAY is not a date: ' + process.env.CF_FAKE_TODAY);
-if (FAKE_TODAY) console.log('CF_FAKE_TODAY: every page thinks today is ' + FAKE_TODAY.toDateString() + '\n');
+if (process.env.CF_FAKE_TODAY) console.log('CF_FAKE_TODAY: every page thinks today is ' + FAKE_TODAY.toDateString() + '\n');
 
 // A household has one budget year, and every screen this suite drives reads
 // from it. Once "today" leaves that year there is nothing left to project,
@@ -86,11 +106,11 @@ if (FAKE_TODAY) console.log('CF_FAKE_TODAY: every page thinks today is ' + FAKE_
 // pushed anything, which is a bad hour to spend. Say it once, up front, and
 // name the line to change.
 {
-  const today = FAKE_TODAY || new Date();
+  const today = FAKE_TODAY;
   if (today.getFullYear() !== FIXTURE_YEAR) {
-    console.error(`\nThe fixture household is a ${FIXTURE_YEAR} one, and today is `
+    console.error(`\nThe fixture household is a ${FIXTURE_YEAR} one, and CF_FAKE_TODAY is `
       + `${today.toDateString()}. Nothing this suite drives has data in it.\n\n`
-      + `Roll the household forward: FIXTURE_YEAR in tests/household-fixture.mjs.\n`
+      + `Pick a CF_FAKE_TODAY inside ${FIXTURE_YEAR}, or leave it unset for the pinned default.\n`
       + `Tests that carry their own fixture and pin their own clock (the payday\n`
       + `and statutory-holiday ones, which depend on which weekday a date falls\n`
       + `on) are deliberately not tied to it and do not move.\n`);
@@ -119,7 +139,7 @@ async function ctxPage({ touch = false, dark = false, loggedIn = true, stub = (x
   lastPage = page;
   // setFixedTime rather than install(): it pins Date and leaves the page's own
   // timers running, so nothing that waits on a debounce or a transition hangs.
-  if (FAKE_TODAY) await page.clock.setFixedTime(FAKE_TODAY);
+  await page.clock.setFixedTime(FAKE_TODAY);
   await page.addInitScript(stub(mkStub(dark, loggedIn)));
   await page.addInitScript(`try{localStorage.setItem('cf_darkMode', ${JSON.stringify(JSON.stringify(dark))})}catch(e){}`);
   page.on('pageerror', (e) => pageErrors.push(String(e).slice(0, 200) + '  [' + (page.url().split('#')[1] || page.url()) + ']'));
@@ -153,6 +173,18 @@ async function test(name, fn) {
 const V = { timeout: 6000 };
 
 // ── The app's own in-page self-tests ─────────────────────────────────────────────
+// The category field is a searchable combobox: type, then Enter takes the top
+// match. With no name, Enter takes the first one listed.
+const pickCategory = async (page, name) => {
+  const box = page.locator('#ef-category');
+  await box.click();
+  if (name) await box.fill(name);
+  await box.press('Enter');
+  const got = await box.inputValue();
+  if (name && got !== name) throw new Error(`category picker chose "${got}" for "${name}"`);
+  if (!got) throw new Error('category picker chose nothing');
+};
+
 await test('self-test: the app\'s own in-page check suite passes', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(BASE + '?selftest', { waitUntil: 'load' });
@@ -169,7 +201,12 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
   await page.waitForTimeout(1500);
 
   await test('dashboard: KPI tiles and charts render', async () => {
-    for (const t of ['Balance today', 'Annual Income', 'Running Balance', 'Income vs Expenses', 'Top Expense Categories', 'Budget vs Actual']) {
+    await page.getByText('Balance today', { exact: false }).first().waitFor(V);
+    // The charts are on Reports; the tests that follow in this block read them
+    // there, on the same page.
+    await page.goto(BASE + '#/reports', { waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+    for (const t of ['Annual Income', 'Running Balance', 'Income vs Expenses', 'Top Expense Categories', 'Budget vs Actual']) {
       await page.getByText(t, { exact: false }).first().waitFor(V);
     }
   });
@@ -296,7 +333,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
           if (!scheduled && !/left/.test(t)) bad.push(`${who}: "${t}" — a month with nothing scheduled has money left`);
           const said = cents(t);
           if (Math.abs(said - (target - plan)) > 1) bad.push(`${who}: says ${said}, target ${target} - planned ${plan} = ${target - plan}`);
-          if (/-/.test(t)) bad.push(`${who}: "${t}" — a negative amount left`);
+          if (/[-\u2212]/.test(t)) bad.push(`${who}: "${t}" — a negative amount left`);
           return 'left';
         }
         const said = cents(o.textContent);
@@ -503,7 +540,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
     await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
     await page.getByPlaceholder('e.g. Mortgage payment').fill('QA Regression Entry');
     await page.getByPlaceholder('0.00').first().fill('123.45');
-    await page.locator('#ef-category').selectOption({ label: 'Housing' });
+    await pickCategory(page, 'Housing');
     const nudge = page.getByRole('button', { name: 'Remind me later' });
     if (await nudge.count() > 0) await nudge.click().catch(() => {});
     await page.getByRole('button', { name: 'Save Entry' }).scrollIntoViewIfNeeded();
@@ -511,7 +548,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
     await page.waitForTimeout(600);
     if (await page.getByRole('button', { name: 'Save Entry' }).count() > 0) throw new Error('form did not close (validation?)');
     await page.getByText('QA Regression Entry').first().waitFor(V);
-    await page.getByText('-$123.45', { exact: false }).first().waitFor(V);
+    await page.getByText('\u2212$123.45', { exact: false }).first().waitFor(V);
   });
 
   await test('entries: the search box filters the rows', async () => {
@@ -603,7 +640,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
   });
 
   await test('entries: a transfer nets into the balance and stays out of income totals', async () => {
-    await page.goto(BASE + '#/today', { waitUntil: 'load' });
+    await page.goto(BASE + '#/reports', { waitUntil: 'load' });
     await page.waitForTimeout(800);
     const incomeBefore = await page.locator('.kpi-tile', { hasText: 'Annual Income' }).locator('.kpi-spark-value').innerText();
 
@@ -613,10 +650,10 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
     await page.getByRole('button', { name: '+ Add Entry' }).first().click();
     await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
     await page.getByPlaceholder('e.g. Mortgage payment').fill('QA Transfer In');
-    await page.locator('#ef-type').selectOption({ value: 'transfer' });
+    await page.getByRole('radio', { name: 'Transfer', exact: true }).click();
     await page.getByLabel('Transfer direction').selectOption({ value: 'in' });
     await page.getByPlaceholder('0.00').first().fill('50.00');
-    await page.locator('#ef-category').selectOption({ label: 'Housing' });
+    await pickCategory(page, 'Housing');
     const nudge = page.getByRole('button', { name: 'Remind me later' });
     if (await nudge.count() > 0) await nudge.click().catch(() => {});
     await page.getByRole('button', { name: 'Save Entry' }).scrollIntoViewIfNeeded();
@@ -637,7 +674,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
     const rowText = await row.innerText();
     if (!rowText.includes('+$50.00')) throw new Error('transfer-in row did not show +$50.00: ' + rowText);
 
-    await page.goto(BASE + '#/today', { waitUntil: 'load' });
+    await page.goto(BASE + '#/reports', { waitUntil: 'load' });
     await page.waitForTimeout(800);
     const incomeAfter = await page.locator('.kpi-tile', { hasText: 'Annual Income' }).locator('.kpi-spark-value').innerText();
     if (incomeBefore !== incomeAfter) throw new Error(`transfer leaked into Annual Income: ${incomeBefore} -> ${incomeAfter}`);
@@ -669,8 +706,11 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
       // The centre compose button is an action, not a destination — the phone
       // nav carries it and the desktop tab strip does not, and that is the
       // design rather than a drift between widths.
+      // The sidebar's lower group (Alerts, Settings, Help, the palette) is the
+      // avatar menu's contents given a row each on a wide screen — checked
+      // against the menu below, not against the phone's bar.
       return [...nav.querySelectorAll('button,a')].filter(vis)
-        .filter((b) => !b.classList.contains('bottomnav-compose'))
+        .filter((b) => !b.classList.contains('bottomnav-compose') && !b.classList.contains('tab-bar-btn--side'))
         .map((b) => b.innerText.trim().replace(/^✦\s*/, ''));
     });
     const subs = async (p) => p.evaluate(() => [...document.querySelectorAll('.budget-subtab-pill')]
@@ -687,10 +727,13 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
     await narrow.page.waitForTimeout(900);
     const narrowNav = await names(narrow.page), narrowSubs = await subs(narrow.page);
 
-    if (JSON.stringify(wideNav) !== JSON.stringify(narrowNav)) {
+    // Reports is the one place a phone's four-slot bar has no room for; it is
+    // in the avatar menu instead (checked below). Everything else is the same
+    // list, in the same order, under the same names.
+    if (JSON.stringify(wideNav.filter((n) => n !== 'Reports')) !== JSON.stringify(narrowNav)) {
       throw new Error(`primary nav differs by width:\n  wide:   ${wideNav.join(' / ')}\n  narrow: ${narrowNav.join(' / ')}`);
     }
-    const expected = ['Today', 'Flow', 'Envelopes', 'Plan'];
+    const expected = ['Today', 'Flow', 'Envelopes', 'Plan', 'Reports'];
     if (JSON.stringify(wideNav) !== JSON.stringify(expected)) {
       throw new Error('primary destinations are ' + wideNav.join(' / ') + ', expected ' + expected.join(' / '));
     }
@@ -699,6 +742,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
       await page.waitForTimeout(300);
       const inMenu = await page.evaluate(() => [...document.querySelectorAll('.user-menu-panel button')].map((b) => b.innerText.trim()));
       if (!inMenu.includes('Settings')) throw new Error('Settings is not reachable from the avatar: ' + inMenu.join(' / '));
+      if (!inMenu.includes('Reports')) throw new Error('Reports is not reachable from the avatar: ' + inMenu.join(' / '));
       await page.keyboard.press('Escape');
     }
     // Exact equality, not a subset. Daily used to be hidden on a phone, so the
@@ -759,7 +803,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
     // down, all of them looking for "1,700.00" in a household now writing
     // "1.700,00".
     try {
-      await page.goto(BASE + '#/today', { waitUntil: 'load' });
+      await page.goto(BASE + '#/reports', { waitUntil: 'load' });
       await page.waitForTimeout(900);
         const kpi = await page.locator('.kpi-tile', { hasText: 'Annual Income' }).locator('.kpi-spark-value').innerText();
       // German grouping puts points where en-CA puts commas, and the symbol
@@ -804,17 +848,20 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
   // reconciliation. Nothing measured the projection against reality, and the
   // only correction available rewrote the whole year.
   await test('dashboard: reconciling to the bank adjusts today without touching income or expenses', async () => {
-    await page.goto(BASE + '#/today', { waitUntil: 'load' });
+    await page.goto(BASE + '#/reports', { waitUntil: 'load' });
     await page.waitForTimeout(900);
     const nudge = page.getByRole('button', { name: 'Remind me later' });
     if (await nudge.count() > 0) await nudge.click().catch(() => {});
 
-    const money = (t) => Math.round(parseFloat(String(t).replace(/[^0-9.-]/g, '')) * 100);
+    const money = (t) => Math.round(parseFloat(String(t).replace(/\u2212/g, '-').replace(/[^0-9.-]/g, '')) * 100);
     const tile = (name) => page.locator('.kpi-tile', { hasText: name }).locator('.kpi-spark-value').innerText();
     const balanceText = () => page.locator('.glance-tile', { hasText: 'Balance today' }).locator('.glance-value').innerText();
 
+    // The totals are on Reports; the balance and Reconcile are on Today.
     const incomeBefore = await tile('Annual Income');
     const expenseBefore = await tile('Annual Expenses');
+    await page.goto(BASE + '#/today', { waitUntil: 'load' });
+    await page.waitForTimeout(900);
     const projected = money(await balanceText());
     const target = projected - 27985;
 
@@ -826,6 +873,8 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
 
     const after = money(await balanceText());
     if (after !== target) throw new Error(`balance did not match the bank figure: wanted ${target}, got ${after}`);
+    await page.goto(BASE + '#/reports', { waitUntil: 'load' });
+    await page.waitForTimeout(900);
 
     // The adjustment is a transfer precisely so it stays out of these two —
     // it is not earnings and not spending, and putting it in either would
@@ -924,7 +973,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
   });
 
   await test('dashboard: every monthly summary row reconciles with the balance beside it', async () => {
-    await page.goto(BASE + '#/today', { waitUntil: 'load' });
+    await page.goto(BASE + '#/reports', { waitUntil: 'load' });
     await page.waitForTimeout(900);
     const grid = await page.evaluate(() => {
       const money = (t) => {
@@ -980,7 +1029,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
     // it's exactly Rent's $1,650 — earlier tests in this shared session
     // (B13, B21) add their own one-off "QA ..." entries dated today under
     // the Housing category, so the true total varies with suite order.
-    const parseMoney = (s) => Math.round(parseFloat(s.replace(/[^0-9.-]/g, '')) * 100);
+    const parseMoney = (s) => Math.round(parseFloat(s.replace(/\u2212/g, '-').replace(/[^0-9.-]/g, '')) * 100);
     const dismissBackupNudge = async () => {
       const nudge = page.getByRole('button', { name: 'Remind me later' });
       if (await nudge.count() > 0) await nudge.click().catch(() => {});
@@ -1136,7 +1185,8 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
     await page.goto(BASE + '#/today', { waitUntil: 'load' });
     await page.waitForTimeout(600);
     await page.locator('.user-avatar-btn').click();
-    await page.getByRole('button', { name: 'Help' }).click();
+    // The sidebar has a Help row of its own on a wide screen; this is the menu's.
+    await page.locator('.user-menu-panel').getByRole('button', { name: 'Help' }).click();
     await page.locator('#help-shortcuts').waitFor(V);
     const sections = await page.locator('.help-page .cf-card').count();
     if (sections < 8) throw new Error('help page rendered only ' + sections + ' sections');
@@ -1163,11 +1213,13 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
     await page.evaluate(() => document.querySelectorAll('.tab-bar-btn')[1].click());
     await page.waitForTimeout(500);
     const hash = await page.evaluate(() => location.hash);
-    if (!hash.startsWith('#/flow/list')) throw new Error('hash stuck at "' + hash + '" after switching to Budget');
+    // Flow reopens on whichever of its views was last used, so any #/flow
+    // route is the right answer; #main-content is the bug.
+    if (!hash.startsWith('#/flow/')) throw new Error('hash stuck at "' + hash + '" after switching to Flow');
   });
 
   await test('dashboard: Customize closes on Escape, like every other dialog', async () => {
-    await page.goto(BASE + '#/today', { waitUntil: 'load' });
+    await page.goto(BASE + '#/reports', { waitUntil: 'load' });
     await page.waitForTimeout(800);
     await page.getByRole('button', { name: /Customize/i }).first().click();
     await page.locator('.customize-modal-card').waitFor(V);
@@ -1312,7 +1364,7 @@ await test('dark mode: the active month pill stays visibly styled', async () => 
 
 await test('dark mode: charts render with theme colours', async () => {
   const { ctx, page } = await ctxPage({ dark: true });
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await page.waitForTimeout(1500);
   const n = await page.locator('.cf-card svg').count();
   if (n < 3) throw new Error('expected ≥3 chart svgs, got ' + n);
@@ -1322,7 +1374,7 @@ await test('dark mode: charts render with theme colours', async () => {
 // ── Mobile ───────────────────────────────────────────────────────────────
 {
   const { ctx, page } = await ctxPage({ touch: true });
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await page.waitForTimeout(1500);
 
   await test('mobile: the bottom nav switches tabs', async () => {
@@ -1334,7 +1386,7 @@ await test('dark mode: charts render with theme colours', async () => {
   });
 
   await test('mobile: ledger cards show signed amounts', async () => {
-    await page.getByText('-$1,650.00', { exact: false }).first().waitFor(V);
+    await page.getByText('\u2212$1,650.00', { exact: false }).first().waitFor(V);
   });
 
   await test('mobile: the swipe tip dismisses with "Got it"', async () => {
@@ -2150,7 +2202,7 @@ await test('notices: the screens that compute a finding do not also announce it'
 // table, so one widget read as a label floating over a card.
 await test('monthly summary: its heading and toolbar are inside its card', async () => {
   const { ctx, page } = await ctxPage({ touch: true });
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await page.waitForTimeout(1400);
   const r = await page.evaluate(() => {
     const card = document.querySelector('.summary-card');
@@ -3005,7 +3057,7 @@ await test('every notice comes through one stack, collapsed when there is more t
   const outside = await page.evaluate(() => {
     const m = document.querySelector('main').cloneNode(true);
     m.querySelectorAll('.notice-stack,.upcoming-list').forEach((n) => n.remove());
-    return ((m.innerText || '').match(/-\$14,155\.00/g) || []).length;
+    return ((m.innerText || '').match(/[-\u2212]\$14,155\.00/g) || []).length;
   });
   if (outside !== 1) {
     throw new Error(outside === 0
@@ -3067,8 +3119,9 @@ await test('today is one page, and its panels use the whole phone', async () => 
     const wide = [...page_.querySelectorAll(':scope > .cf-card, :scope > .chart-grid, :scope > .glance-grid, :scope > .kpi-grid-4')];
     return {
       disclosure: !!document.querySelector('.dash-more-btn, .dash-more-body'),
-      // A panel that used to live below the fold, rendered without a tap.
-      tail: !!document.querySelector('.summary-toolbar-row'),
+      // The foot of the page — Reports and Customize — rendered without a
+      // tap. (The monthly summary that used to be checked here is on Reports.)
+      tail: !!document.querySelector('.dash-foot-reports'),
       slop: sc.scrollWidth - sc.clientWidth,
       vw,
       narrow: wide.filter((e) => {
@@ -3126,7 +3179,7 @@ await test('the month strip marks the months that close below the alert threshol
   if (pills.length !== 12) throw new Error(pills.length + ' month pills, expected 12');
   const untitled = pills.filter((p) => !p.title || !/Closing balance/.test(p.title));
   if (untitled.length) throw new Error('no closing balance on ' + untitled.map((p) => p.m).join(','));
-  const cents = (p) => Math.round(parseFloat(p.title.replace(/[^0-9.-]/g, '')) * 100);
+  const cents = (p) => Math.round(parseFloat(p.title.replace(/\u2212/g, '-').replace(/[^0-9.-]/g, '')) * 100);
   // Marked exactly when it closes under the buffer. The active pill is drawn
   // by its own fill, so it is the one legitimate exception.
   for (const p of pills) {
@@ -3439,7 +3492,7 @@ await test('envelopes: adding an expense leaves the budget targets alone', async
   await page.getByRole('button', { name: '+ Add Entry' }).first().click();
   await page.getByPlaceholder('e.g. Mortgage payment').fill('Target check');
   await page.getByPlaceholder('0.00').first().fill('77.00');
-  await page.locator('#ef-category').selectOption({ label: 'Housing' });
+  await pickCategory(page, 'Housing');
   const nudge = page.getByRole('button', { name: 'Remind me later' });
   if (await nudge.count() > 0) await nudge.click().catch(() => {});
   await page.getByRole('button', { name: 'Save Entry' }).click();
@@ -3570,20 +3623,30 @@ await test('dashboard: "My entries" leaves out another member\'s entries, and "A
       `const members = [{ user_id: 'u-demo', full_name: 'Demo User', disabled: false, role: 'owner', joined_at: '${FIXTURE_YEAR}-01-01T00:00:00Z' }, { user_id: 'u-other', full_name: 'Other Member', disabled: false, role: 'member', joined_at: '${FIXTURE_YEAR}-01-02T00:00:00Z' }];`)
     .replace('const monthTargets', "entries.forEach((e) => { if (e.desc === 'Summer vacation') e.userId = 'u-other'; }); const monthTargets");
   const { ctx, page } = await ctxPage({ stub: twoMembers });
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  // Reports, where the year's totals show whose entries are counted. Today
+  // leads with the account balance, which is the household's either way.
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   const all = page.getByRole('button', { name: 'All users' }).or(page.getByRole('radio', { name: 'All users' })).first();
   await all.waitFor(V).catch(() => { throw new Error('a two-member household is not offered the toggle'); });
   const pressed = async (el) => (await el.getAttribute('aria-pressed')) === 'true' || (await el.getAttribute('aria-checked')) === 'true';
   if (!(await pressed(all))) throw new Error('"All users" is not the default');
   const text = () => page.locator('main').innerText();
+  // Let the page finish arriving (the balance counts up to its figure) so the
+  // snapshot is of the settled page, not of a frame of the animation.
+  await page.waitForTimeout(1200);
   const before = await text();
   await page.getByRole('button', { name: 'My entries' }).or(page.getByRole('radio', { name: 'My entries' })).first().click();
   await page.waitForTimeout(500);
   const mine = await text();
   if (mine === before) throw new Error('"My entries" changed nothing — another member\'s $1,800 entry is still counted');
   await all.click();
-  await page.waitForTimeout(500);
-  if ((await text()) !== before) throw new Error('"All users" did not bring back the same picture');
+  await page.waitForTimeout(900);
+  const back = await text();
+  if (back !== before) {
+    const a = before.split('\n'), b = back.split('\n');
+    const i = a.findIndex((l, k) => l !== b[k]);
+    throw new Error('"All users" did not bring back the same picture: "' + a[i] + '" became "' + b[i] + '"');
+  }
   await ctx.close();
 });
 
@@ -3726,7 +3789,7 @@ await test('migration: a pre-v8 dollar-scale cloud payload is upgraded to cents 
   await page.addInitScript(stub);
   await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
   await page.getByText('Old Format Rent', { exact: false }).first().waitFor(V);
-  await page.getByText('-$1,234.56', { exact: false }).first().waitFor(V);
+  await page.getByText('\u2212$1,234.56', { exact: false }).first().waitFor(V);
   const wrongScale = await page.getByText('$123,456', { exact: false }).count();
   if (wrongScale > 0) throw new Error('pre-v8 payload was not upgraded — rendered 100x too large');
   await ctx.close();
@@ -3739,7 +3802,7 @@ await test('help tips: a field explains itself on hover instead of in permanent 
   await page.waitForTimeout(1000);
   await page.getByRole('button', { name: '+ Add Entry' }).first().click();
   await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
-  await page.getByRole('switch', { name: 'Repeats' }).click();
+  await page.getByRole('radio', { name: 'Monthly', exact: true }).click();
   await page.waitForTimeout(300);
 
   const tip = page.getByRole('button', { name: 'Help: Until' });
@@ -4165,7 +4228,7 @@ const addEntryVia = async (page, desc, amount) => {
   await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
   await page.getByPlaceholder('e.g. Mortgage payment').fill(desc);
   await page.getByPlaceholder('0.00').first().fill(amount);
-  await page.locator('#ef-category').selectOption({ label: 'Housing' });
+  await pickCategory(page, 'Housing');
   const nudge = page.getByRole('button', { name: 'Remind me later' });
   if (await nudge.count() > 0) await nudge.click().catch(() => {});
   await page.getByRole('button', { name: 'Save Entry' }).click();
@@ -4936,7 +4999,7 @@ await test('a11y: each view names itself in a heading and in the document title'
 // SVGs wider than 200px with no role, no name and no title element.
 await test('a11y: every chart is either described or hidden, never bare', async () => {
   const { ctx, page } = await ctxPage();
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await page.waitForTimeout(1600);
   const bare = await page.$$eval('svg', (els) => els
     .filter((e) => e.getAttribute('aria-hidden') !== 'true' && e.getAttribute('role') !== 'img')
@@ -4990,7 +5053,7 @@ await test('backup nudge: it sits in the page, not on top of the data', async ()
 // row, leaving 400-500px of empty page below the last.
 await test('wide screens: cards size to their content, and card lists use the width', async () => {
   const { ctx, page } = await ctxPage();
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await page.waitForTimeout(1600);
   const align = await page.locator('.chart-grid').first().evaluate((el) => getComputedStyle(el).alignItems);
   if (align !== 'start') throw new Error(`paired dashboard cards are ${align}, so the shorter one stretches`);
@@ -5050,14 +5113,14 @@ await test('invariant: every printed surplus agrees with the balances printed be
   // the app stores cents, so a penny of drift is a real disagreement, not a
   // rounding artefact to be tolerated with an epsilon.
   const cents = (s) => {
-    const neg = /-/.test(s);
+    const neg = /[-\u2212]/.test(s);
     const n = Math.round(parseFloat((s || '').replace(/[^0-9.]/g, '') || '0') * 100);
     return neg ? -n : n;
   };
   const OPENING = 1250000;
 
   // ── The Dashboard's Monthly Summary ───────────────────────────────────────
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await page.waitForTimeout(1800);
   const table = await page.evaluate(() => {
     const tb = [...document.querySelectorAll('table')].find((t) =>
@@ -5172,7 +5235,7 @@ await test('invariant: every printed surplus agrees with the balances printed be
 // reaches the user, so both halves are asserted here: the fast path, and the
 // update path that keeps it honest.
 await test('service worker: a repeat launch is served from cache, and a deploy still lands', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx = await newContextRealClock({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   await page.addInitScript(mkStub(false, true));
   await page.goto(BASE, { waitUntil: 'load' });
@@ -5365,7 +5428,7 @@ await test('activity: what changed, who changed it, across every kind of change'
   await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
   await page.getByPlaceholder('e.g. Mortgage payment').fill('Window cleaner');
   await page.getByPlaceholder('0.00').first().fill('45');
-  await page.locator('#ef-category').selectOption({ label: 'Housing' });
+  await pickCategory(page, 'Housing');
   await page.getByRole('button', { name: 'Save Entry' }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: 'Save Entry' }).click();
   await page.waitForTimeout(800);
@@ -5521,7 +5584,7 @@ await test('accounts: a transfer moves money between two accounts and nets to no
     amount: 40000, category: 'Savings / RRSP', repeats: true, recurUnit: 'month', recurEvery: 1,
     recurDays: [], recurEnd: '', startDate: '2026-01-20', notes: '',
     accountId: 'acct-main', toAccountId: 'acct-sav' }]);
-  const cents = (s) => { const neg = /-/.test(s); const n = Math.round(parseFloat((s || '').replace(/[^0-9.]/g, '') || '0') * 100); return neg ? -n : n; };
+  const cents = (s) => { const neg = /[-\u2212]/.test(s); const n = Math.round(parseFloat((s || '').replace(/[^0-9.]/g, '') || '0') * 100); return neg ? -n : n; };
   // January, because the Monthly view's "Opening Balance" is the month's, not
   // the year's — by August an account has absorbed seven months of movement
   // and no longer opens on the share it was configured with.
@@ -5611,11 +5674,11 @@ await test('accounts: a credit card is an ordinary account that runs negative', 
   await page.locator('.month-picker button', { hasText: /^Jan$/ }).first().click();
   await page.waitForTimeout(700);
   const opening = (await page.locator('.openbal-row').innerText()).replace(/\s+/g, ' ');
-  if (!/-\$1,200\.00/.test(opening)) throw new Error('the card did not open where it was told to: ' + opening);
+  if (!/[-\u2212]\$1,200\.00/.test(opening)) throw new Error('the card did not open where it was told to: ' + opening);
   // Spending on it takes the balance further below zero, exactly as spending
   // from a chequing account takes it towards zero. Same arithmetic.
   const balances = await page.locator('.budget-col-balance').allInnerTexts();
-  if (!balances.some((b) => /-\$1,[34]\d\d\.00/.test(b))) {
+  if (!balances.some((b) => /[-\u2212]\$1,[34]\d\d\.00/.test(b))) {
     throw new Error('a card purchase did not deepen the balance: ' + balances.join(' | '));
   }
   await ctx.close();
@@ -5696,7 +5759,7 @@ await test('carry-through: adding a year keeps the newest entry fields on the co
   // the carry is per account, not just for the household total.
   await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
   await page.waitForTimeout(1500);
-  const cents = (s2) => { const neg = /-/.test(s2); const n = Math.round(parseFloat((s2 || '').replace(/[^0-9.]/g, '') || '0') * 100); return neg ? -n : n; };
+  const cents = (s2) => { const neg = /[-\u2212]/.test(s2); const n = Math.round(parseFloat((s2 || '').replace(/[^0-9.]/g, '') || '0') * 100); return neg ? -n : n; };
   const at = async (year, acct, month) => {
     await page.getByRole('button', { name: 'Budget year ' + year }).click();
     await page.waitForTimeout(700);
@@ -6161,8 +6224,9 @@ await test('templates: one saved from the entry form is offered on the next entr
   await openAddEntry(page);
   await page.locator('#ef-desc').fill('Template Source');
   await page.locator('#ef-amount').fill('42.50');
-  await page.locator('#ef-category').selectOption({ label: 'Utilities' });
-  await page.locator('.ef-save-template').click();
+  await pickCategory(page, 'Utilities');
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: /Save as template/ }).click();
   await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Save Entry' }).click();
   await page.waitForTimeout(800);
@@ -6236,7 +6300,7 @@ await test('entries: every schedule the form offers saves and reads back', async
   await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
   await settled(page);
   await openAddEntry(page);
-  await page.locator('.modal-card .cf-switch').first().click();
+  await page.getByRole('radio', { name: 'Custom…' }).click();
   await page.waitForTimeout(400);
   const units = await page.locator('#ef-recur-unit').evaluate((el) => [...el.options].map((o) => o.value));
   if (units.length < 5) throw new Error('only ' + units.length + ' schedules offered: ' + units.join(','));
@@ -6247,8 +6311,8 @@ await test('entries: every schedule the form offers saves and reads back', async
     await openAddEntry(page);
     await page.locator('#ef-desc').fill('Sched ' + u);
     await page.locator('#ef-amount').fill('10');
-    await page.locator('#ef-category').selectOption({ label: 'Utilities' });
-    await page.locator('.modal-card .cf-switch').first().click();
+    await pickCategory(page, 'Utilities');
+    await page.getByRole('radio', { name: 'Custom…' }).click();
     await page.waitForTimeout(300);
     await page.locator('#ef-recur-unit').selectOption(u);
     await page.waitForTimeout(300);
@@ -6506,7 +6570,7 @@ await test('entry form: a negative or zero amount is refused', async () => {
     await openAddEntry(page);
     await page.locator('#ef-desc').fill('Bad amount ' + amount);
     await page.locator('#ef-amount').fill(amount);
-    await page.locator('#ef-category').selectOption({ label: 'Housing' });
+    await pickCategory(page, 'Housing');
     await page.getByRole('button', { name: 'Save Entry' }).click();
     await page.waitForTimeout(700);
     if (await countEntries(page) !== before) throw new Error('an amount of ' + amount + ' was accepted');
@@ -6523,7 +6587,7 @@ await test('entries: a description far longer than its column does not push the 
   await openAddEntry(page);
   await page.locator('#ef-desc').fill('X'.repeat(300));
   await page.locator('#ef-amount').fill('12');
-  await page.locator('#ef-category').selectOption({ label: 'Housing' });
+  await pickCategory(page, 'Housing');
   await page.getByRole('button', { name: 'Save Entry' }).click();
   await page.waitForTimeout(900);
   for (const route of ['#/flow/entries', '#/flow/list', '#/today']) {
@@ -6550,7 +6614,7 @@ await test('transfers: the destination list never offers the account the money i
   await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
   await settled(page);
   await openAddEntry(page);
-  await page.locator('#ef-type').selectOption('transfer');
+  await page.getByRole('radio', { name: 'Transfer', exact: true }).click();
   await page.waitForTimeout(500);
   for (const from of ['acct-main', 'acct-sav']) {
     await page.locator('#ef-account').selectOption(from);
@@ -6947,7 +7011,7 @@ await test('dashboard: Upcoming shows the next seven outstanding, whatever the w
   // card rightly can't show them. Follow the sweep's day when the month
   // still fits in the year; otherwise pin a day that does.
   const fits = (d) => { const end = new Date(d); end.setDate(end.getDate() + 26); return d.getFullYear() === FIXTURE_YEAR && end.getFullYear() === FIXTURE_YEAR; };
-  const now = fits(FAKE_TODAY || new Date()) ? (FAKE_TODAY || new Date()) : new Date(`${FIXTURE_YEAR}-06-03T12:00:00`);
+  const now = fits(FAKE_TODAY) ? FAKE_TODAY : new Date(`${FIXTURE_YEAR}-06-03T12:00:00`);
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   // A deliberately lopsided month: two things this week, then a gap, then a
   // cluster. Under the old window the card would have shown the two and
@@ -6986,6 +7050,135 @@ await test('dashboard: Upcoming shows the next seven outstanding, whatever the w
   if (after.length !== 7) throw new Error(`after ticking one off the card shows ${after.length} rows, not seven`);
   if (after.some((r) => /QA ahead 0\b/.test(r))) throw new Error('the row that was ticked off is still on the card');
   if (!after.some((r) => /QA ahead 7\b/.test(r))) throw new Error('ticking one off did not bring the next one up');
+  await ctx.close();
+});
+
+// In December the 90-day look-ahead runs into a year the household may not
+// have added. The strip used to read the active year only, go flat on
+// 1 January and still say "above your threshold the whole way" about days it
+// knew nothing about. It now projects the missing year from the repeating
+// entries, says that it has, and offers to add the year without moving the
+// app to it.
+await test('today: in December the look-ahead projects next year, says so, and can add it', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.clock.setFixedTime(new Date(`${FIXTURE_YEAR}-12-17T12:00:00`));
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  const note = page.locator('.runway-note-projected');
+  if (await note.count() === 0) throw new Error('no note that the days past Dec 31 are projected');
+  if (!(await note.innerText()).includes(`${FIXTURE_YEAR + 1} isn't set up`)) throw new Error('the note does not name the missing year: ' + await note.innerText());
+  // January has to have shape: paydays and bills move the balance. A strip
+  // that only carried 31 December forward would be flat from offset 15 on.
+  const janHeights = await page.locator('.runway-seg').evaluateAll((segs) => segs.slice(16, 60).map((s) => s.style.height));
+  if (new Set(janHeights).size < 3) throw new Error('the strip is flat after New Year: ' + [...new Set(janHeights)].join(','));
+  // Upcoming reaches across the year end as well.
+  if (await page.locator('.upcoming-desktop-row').count() !== 7) throw new Error('Upcoming does not show seven rows in December');
+  await note.getByRole('button', { name: `Add ${FIXTURE_YEAR + 1}` }).click();
+  await page.waitForTimeout(800);
+  const st = await page.evaluate(() => ({ years: JSON.parse(localStorage.getItem('cf_years') || '[]').map((y) => y.year), active: JSON.parse(localStorage.getItem('cf_activeYear') || 'null') }));
+  if (!st.years.includes(FIXTURE_YEAR + 1)) throw new Error('the year was not added: ' + JSON.stringify(st.years));
+  if (st.active !== FIXTURE_YEAR) throw new Error('adding it from Today moved the app to ' + st.active);
+  if (await page.locator('.runway-note-projected').count() !== 0) throw new Error('the projected note is still there once the year exists');
+  await ctx.close();
+});
+
+// "Next low point" is the lowest balance after today. When the balance only
+// rises, that figure is above today's, and a "low point" higher than the
+// balance beside it read as a mistake.
+await test('today: the next low point is never a figure above today\'s balance', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.clock.setFixedTime(new Date(`${FIXTURE_YEAR}-12-17T12:00:00`));
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  const tile = (title) => page.locator('.glance-tile').filter({ has: page.locator('.glance-tile-title', { hasText: title }) }).first();
+  const text = (await tile('Next low point').innerText()).replace(/\s+/g, ' ');
+  const bal = (await tile('Balance today').locator('.glance-value').innerText()).match(/\$[\d,]+\.\d\d/);
+  const low = text.match(/\$[\d,]+\.\d\d/);
+  const num = (m) => Number(m[0].replace(/[$,]/g, ''));
+  if (low && bal && num(low) >= num(bal)) throw new Error(`low point ${low[0]} is not below today's ${bal[0]}`);
+  if (!low && !/No dip/.test(text)) throw new Error('with no dip ahead the tile should say so: ' + text);
+  await ctx.close();
+});
+
+// The 90-day strip drew heights from $0 up, so a household between $40k and
+// $56k got a flat grey block. Heights now span the horizon's own range.
+await test('today: the 90-day strip has visible shape, low point to high', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  const h = await page.locator('.runway-seg').evaluateAll((els) => els.map((e) => parseFloat(e.style.height)));
+  if (h.length < 60) throw new Error('only ' + h.length + ' segments');
+  const min = Math.min(...h), max = Math.max(...h);
+  if (!(min <= 15 && max === 100)) throw new Error(`heights run ${min}%–${max}%, so the strip is flat`);
+  await ctx.close();
+});
+
+// Every AI control without a key pointed to "Settings → General", a page
+// that doesn't exist. The Insights notice is a button: it has to land on the
+// page that takes the key.
+await test('insights: the no-key notice opens Settings → AI key', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/plan/insights', { waitUntil: 'load' });
+  await settled(page);
+  const link = page.locator('.ai-settings-link');
+  if (!/Settings → AI key/.test(await link.innerText())) throw new Error('the link says ' + await link.innerText());
+  await link.click();
+  await page.waitForTimeout(600);
+  if (!page.url().endsWith('#/you/ai')) throw new Error('it opened ' + page.url().split('#')[1]);
+  const general = await page.evaluate(() => document.body.innerText.includes('Settings → General'));
+  if (general) throw new Error('"Settings → General" is still on the page');
+  await ctx.close();
+});
+
+// The schedule engine honours several weekdays only on a weekly repeat, and
+// the form's weekday picker enforces that. The "Describe it" fill didn't:
+// "every 2 weeks on Monday and Thursday" saved both days and produced Mondays
+// only. It now keeps the start date's weekday and says why.
+await test('entries: "Describe it" keeps one weekday on a schedule every 2+ weeks, and says so', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.addInitScript(`try{localStorage.setItem('cf_ai_key', JSON.stringify('sk-test'))}catch(e){}`);
+  const reply = { desc: 'Swim lessons', type: 'expense', amount: 40, start_date: `${FIXTURE_YEAR}-09-07`, repeats: true,
+    recur_every: 2, recur_unit: 'week', recur_days: [1, 4], recur_end: '', notes: '', category: 'Personal' };
+  await page.route('https://api.anthropic.com/v1/messages', (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(reply) }], stop_reason: 'end_turn', usage: {} }),
+  }));
+  await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+  await settled(page);
+  await openAddEntry(page);
+  await page.locator('#entry-nl').fill('swim lessons $40 every 2 weeks on monday and thursday');
+  await page.getByRole('button', { name: /Fill in/ }).click();
+  await page.waitForTimeout(1200);
+  const form = await page.locator('.modal-card').innerText();
+  if (!/can only fall on one weekday/.test(form)) throw new Error('no word that the second weekday was dropped');
+  await page.getByRole('button', { name: 'Save Entry' }).click();
+  await page.waitForTimeout(800);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').find((e) => e.desc === 'Swim lessons'));
+  if (!saved) throw new Error('the entry was not saved');
+  // 7 September is a Monday.
+  if (JSON.stringify(saved.recurDays) !== '[1]' || saved.recurEvery !== 2) throw new Error('saved as ' + JSON.stringify({ days: saved.recurDays, every: saved.recurEvery }));
+  await ctx.close();
+});
+
+// The dashboard's fixed-height lists cut their last visible row in half with
+// nothing else to say the list went on. The bottom edge now fades while
+// there's more below, and stops fading at the end.
+await test('reports: fixed-height dashboard lists fade at the bottom only while more is below', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.clock.setFixedTime(new Date(`${FIXTURE_YEAR}-12-17T12:00:00`));
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
+  await settled(page);
+  for (const sel of ['.bva-rows-wrap', '.dash-cat-bar-wrap']) {
+    const box = page.locator(sel).first();
+    if (await box.count() === 0) throw new Error(sel + ' is not on the page');
+    await box.scrollIntoViewIfNeeded();
+    const over = await box.evaluate((el) => el.scrollHeight > el.clientHeight + 4);
+    if (!over) continue; // nothing hidden, nothing to fade
+    if (!(await box.getAttribute('class')).includes('scroll-more')) throw new Error(sel + ' hides rows with no fade');
+    await box.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await page.waitForTimeout(300);
+    if ((await box.getAttribute('class')).includes('scroll-more')) throw new Error(sel + ' still fades at the end of the list');
+  }
   await ctx.close();
 });
 
@@ -7236,7 +7429,7 @@ await test('dashboard: with nothing recorded against a bill, the drifted panel s
 
 await test('dashboard: each headline number has a sparkline of the twelve months behind it', async () => {
   const { ctx, page } = await ctxPage();
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await settled(page);
   const tiles = page.locator('.kpi-tile');
   const n = await tiles.count();
@@ -7262,11 +7455,11 @@ await test('dashboard: each headline number has a sparkline of the twelve months
 // Customize is how a household decides what Today is. Only its Escape key was
 // tested — not that unticking a panel takes it off the page, and not that the
 // choice survives, which is the part that is a household field and syncs.
-await test('dashboard: unticking a panel in Customize takes it off Today, and re-ticking brings it back', async () => {
+await test('dashboard: unticking a panel in Customize takes it off Reports, and re-ticking brings it back', async () => {
   const { ctx, page } = await ctxPage();
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await settled(page);
-  if (await page.locator('.kpi-tile').count() !== 4) throw new Error('the KPI tiles are not on Today to begin with');
+  if (await page.locator('.kpi-tile').count() !== 4) throw new Error('the KPI tiles are not on Reports to begin with');
   await page.getByRole('button', { name: /Customize/ }).first().click();
   await page.locator('.customize-list').waitFor();
   const row = page.locator('.customize-item', { hasText: 'KPI tiles' }).first();
@@ -7310,7 +7503,9 @@ await test('dashboard: Customize reorders the panels, and the order is what Toda
   await page.getByRole('button', { name: 'Done' }).click();
   await page.waitForTimeout(600);
   const order = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('cf_dash_order')); } catch { return null; } });
-  if (!Array.isArray(order) || order[0] !== 'balanceToday') {
+  // Today leads with Balance today, then Safe to spend: the move puts Safe
+  // to spend first.
+  if (!Array.isArray(order) || order[0] !== 'safeToSpend') {
     throw new Error('cf_dash_order does not lead with the panel that was moved up: ' + JSON.stringify(order && order.slice(0, 3)));
   }
   // Reopening reads the stored order back rather than the default one. (Not a
@@ -7344,11 +7539,11 @@ await test('dashboard: the year-over-year change opens onto the lines that drove
   const { ctx, page } = await ctxPage({
     stub: (t) => spansYearEnd(t.replace('const payload = {', `entries.push(...${skiPass}); const payload = {`))
   });
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await settled(page);
   // fmt() writes negatives as a leading minus, never parentheses, so the
   // stripped string is already signed.
-  const cents = (t) => Math.round(parseFloat(String(t).replace(/[^0-9.-]/g, '')) * 100);
+  const cents = (t) => Math.round(parseFloat(String(t).replace(/\u2212/g, '-').replace(/[^0-9.-]/g, '')) * 100);
 
   const drill = page.locator('.yoy-drill-btn');
   if (await drill.count() !== 1) throw new Error(`two budget years give ${await drill.count()} openable changes, expected 1`);
@@ -7364,7 +7559,7 @@ await test('dashboard: the year-over-year change opens onto the lines that drove
   await page.locator('.yoy-detail-card').waitFor();
 
   const read = () => page.evaluate(() => {
-    const num = (t) => Math.round(parseFloat(String(t).replace(/[^0-9.-]/g, '')) * 100);
+    const num = (t) => Math.round(parseFloat(String(t).replace(/\u2212/g, '-').replace(/[^0-9.-]/g, '')) * 100);
     const effect = (tr) => num(tr.querySelector('td:last-child').innerText);
     const groups = [];
     document.querySelectorAll('.yoy-detail-card tbody tr').forEach((tr) => {
@@ -7443,10 +7638,10 @@ for (const [label, opts] of [['on a phone', { touch: true }], ['on a desktop', {
     const { ctx, page } = await ctxPage(Object.assign({
       stub: (t) => spansYearEnd(t.replace('const payload = {', `entries.push(...${busyYear}); const payload = {`))
     }, opts));
-    await page.goto(BASE + '#/today', { waitUntil: 'load' });
+    await page.goto(BASE + '#/reports', { waitUntil: 'load' });
     await settled(page);
     const drill = page.locator('.yoy-drill-btn').first();
-    const cellTotal = Math.round(parseFloat((await drill.innerText()).replace(/[^0-9.-]/g, '')) * 100);
+    const cellTotal = Math.round(parseFloat((await drill.innerText()).replace(/\u2212/g, '-').replace(/[^0-9.-]/g, '')) * 100);
     await drill.click();
     await page.locator('.yoy-detail-card').waitFor();
 
@@ -7497,7 +7692,7 @@ for (const [label, opts] of [['on a phone', { touch: true }], ['on a desktop', {
     if (cut.length) throw new Error('money is being truncated: ' + cut.join(', '));
 
     const sum = () => page.evaluate(() => {
-      const num = (t) => Math.round(parseFloat(String(t).replace(/[^0-9.-]/g, '')) * 100);
+      const num = (t) => Math.round(parseFloat(String(t).replace(/\u2212/g, '-').replace(/[^0-9.-]/g, '')) * 100);
       const rows = [...document.querySelectorAll('.yoy-detail-card tbody tr:not(.yoyd-child-tr)')];
       return { n: rows.length, total: rows.reduce((a, tr) => a + num(tr.querySelector('td:last-child').innerText), 0) };
     });
@@ -7560,9 +7755,9 @@ for (const [label, opts] of [['on a phone', { touch: true }], ['on a desktop', {
 // description and dates that were renamed — cases the fixture does not have.
 await test('dashboard: a top-expense category opens onto the payments behind it, and they add up', async () => {
   const { ctx, page } = await ctxPage();
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await settled(page);
-  const cents = (t) => Math.round(parseFloat(String(t).replace(/[^0-9.-]/g, '')) * 100);
+  const cents = (t) => Math.round(parseFloat(String(t).replace(/\u2212/g, '-').replace(/[^0-9.-]/g, '')) * 100);
 
   const bars = page.locator('.dash-cat-open');
   if (await bars.count() < 2) throw new Error(`the categories widget offers ${await bars.count()} openable bars`);
@@ -7584,7 +7779,7 @@ await test('dashboard: a top-expense category opens onto the payments behind it,
   }
 
   const read = () => page.evaluate(() => {
-    const num = (t) => Math.round(parseFloat(String(t).replace(/[^0-9.-]/g, '')) * 100);
+    const num = (t) => Math.round(parseFloat(String(t).replace(/\u2212/g, '-').replace(/[^0-9.-]/g, '')) * 100);
     const card = document.querySelector('.catd-card');
     return {
       total: num(card.querySelector('.catd-summary-amt').innerText),
@@ -7728,7 +7923,7 @@ await test('dashboard: the category breakdown fits the sheet on a phone', async 
     touch: true,
     stub: (t) => t.replace('const payload = {', `entries.push(...${longHousing}); const payload = {`)
   });
-  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await settled(page);
   const housing = page.locator('.dash-cat-open').filter({ hasText: 'Housing' }).first();
   if (await housing.count() === 0) throw new Error('the fixture has no Housing bar to open');
@@ -7873,7 +8068,7 @@ await test('a11y: the skip link is first to the keyboard and lands on the main c
   // ignore it by claiming its guard, which then swallowed the *next* real tab
   // change's hash write and left the URL stuck. So: the view does not move, and
   // the next navigation still writes its own route.
-  if (!await page.locator('.kpi-tile').count()) throw new Error('following the skip link navigated away from Today');
+  if (!await page.locator('.glance-hero').count()) throw new Error('following the skip link navigated away from Today');
   await page.getByRole('button', { name: 'Plan', exact: true }).first().click();
   await page.waitForTimeout(700);
   const hash = await page.evaluate(() => location.hash);

@@ -30,12 +30,18 @@ window.Recharts = (function() {
     if (yHi === yLo) return innerH / 2;
     return innerH - ((val - yLo) / (yHi - yLo)) * innerH;
   }
+  let chartSeq = 0;
   // "Nice" axis scale: pick a 1/2/2.5/5×10^n step, snap the domain outward to
   // step multiples, so gridlines land on round values ($5k, $10k) instead of
   // arbitrary equal divisions of the padded extent.
-  function niceScale(dataMin, dataMax, maxTicks = 6) {
-    let lo = Math.min(dataMin, 0);
-    let hi = Math.max(dataMax, 0);
+  // `fit` (YAxis fit): scale to the data's own range instead of always
+  // reaching zero. A balance moving between $40k and $56k drawn from $0 is a
+  // flat line in the top quarter of the chart; fitted, its shape is the
+  // story. Bars never fit — a bar's length is its value, so it must start at
+  // zero.
+  function niceScale(dataMin, dataMax, maxTicks = 6, fit = false) {
+    let lo = fit ? dataMin : Math.min(dataMin, 0);
+    let hi = fit ? dataMax : Math.max(dataMax, 0);
     if (lo === hi) { hi = lo + 1; }
     const rawStep = (hi - lo) / Math.max(maxTicks - 1, 1);
     const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
@@ -151,6 +157,11 @@ window.Recharts = (function() {
     const iW = Math.max(width  - M.left - M.right, 10);
     const iH = Math.max(height - M.top  - M.bottom, 10);
     const [tip, setTip] = useState(null);
+    // A per-instance id for SVG defs (gradients). Taken once from a counter
+    // and kept in a ref, so it is stable across renders.
+    const uidRef = useRef(null);
+    if (uidRef.current === null) uidRef.current = ++chartSeq;
+    const chartUid = uidRef.current;
 
     const barDescs  = arr.filter(c=>c.type===Bar);
     const lineDescs = arr.filter(c=>c.type===Line);
@@ -168,7 +179,8 @@ window.Recharts = (function() {
     ].filter(Boolean);
 
     const [rawLo, rawHi] = getExtent(data, allKeys);
-    const scale          = niceScale(rawLo, rawHi);
+    const fitY           = !!yDesc?.props?.fit && barDescs.length === 0;
+    const scale          = niceScale(rawLo, rawHi, 6, fitY);
     const yLo = scale.lo, yHi = scale.hi;
     const ytValues       = scale.ticks;
     const yFmt           = yDesc?.props?.tickFormatter || defaultFmt;
@@ -177,6 +189,9 @@ window.Recharts = (function() {
     const xMid = i => i * bw + bw / 2;
     const yv   = v => ys(v, yLo, yHi, iH);
     const y0   = yv(0);
+    // Where an area's fill stops: the zero line when it is on the chart, else
+    // the edge of the plot nearest to it (a fitted axis can leave zero off).
+    const yBase = yLo > 0 ? yv(yLo) : yHi < 0 ? yv(yHi) : y0;
 
     // X label density. `interval={0}` hands the choice back to the caller:
     // every row is offered, and the ones it doesn't want labelled carry an
@@ -236,7 +251,7 @@ window.Recharts = (function() {
     // ── Lines / Areas ────────────────────────────────────────────────────────
     function renderLine(desc, filled) {
       const { dataKey, stroke='#8884d8', fill='rgba(136,132,216,0.15)', fillOpacity=1,
-              strokeWidth=2, dot, label, strokeDasharray, endLabel, name } = desc.props;
+              strokeWidth=2, dot, label, strokeDasharray, endLabel, name, gradient } = desc.props;
       const pts = data.map((d, i) => [xMid(i), yv(Number(d[dataKey]) || 0)]);
       if (pts.length < 1) return null;
       const lblFmt = label ? (typeof label==='function' ? label : (label.formatter || (v=>v))) : null;
@@ -246,16 +261,24 @@ window.Recharts = (function() {
       }
       const linePath  = pts.map((p,i) => (i?'L':'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
       const areaPath  = linePath
-        + ' L' + pts[pts.length-1][0].toFixed(1) + ',' + y0.toFixed(1)
-        + ' L' + pts[0][0].toFixed(1) + ',' + y0.toFixed(1) + ' Z';
+        + ' L' + pts[pts.length-1][0].toFixed(1) + ',' + yBase.toFixed(1)
+        + ' L' + pts[0][0].toFixed(1) + ',' + yBase.toFixed(1) + ' Z';
       // A dense series (a daily forecast is ~90 points) reads better as a bare
       // curve; `dot={false}` turns the per-point circles off. The hover columns
       // below still cover the tooltip, so nothing is lost with them.
       const showDots = dot !== false;
+      // Unique per chart instance and series, so two charts on one page never
+      // share (and recolour) each other's gradient.
+      const gradId = 'mrg-' + chartUid + '-' + String(dataKey).replace(/[^a-z0-9_-]/gi, '');
       const dr = (typeof dot === 'object' && dot?.r) ? dot.r : 3;
       const last = pts[pts.length - 1];
       return h(React.Fragment, { key: dataKey },
-        filled && h('path', { d: areaPath, fill, fillOpacity, stroke:'none' }),
+        // `gradient`: the fill fades from the line down to the baseline, so
+        // the area reads as weight under the curve rather than a flat slab.
+        filled && gradient && h('defs', null, h('linearGradient', { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 },
+          h('stop', { offset: '0%', stopColor: fill, stopOpacity: 0.34 }),
+          h('stop', { offset: '100%', stopColor: fill, stopOpacity: 0.02 }))),
+        filled && h('path', { d: areaPath, fill: gradient ? `url(#${gradId})` : fill, fillOpacity: gradient ? 1 : fillOpacity, stroke:'none' }),
         h('path', { d: linePath, fill:'none', stroke, strokeWidth, strokeDasharray }),
         // Direct series label at the line's end — identity survives without the
         // legend (colorblind/print case). Halo keeps it readable over the grid.
@@ -360,6 +383,7 @@ window.Recharts = (function() {
               ? (typeof x === 'number' ? x : data.findIndex(d => d[xKey] === x))
               : -1;
             if (vertical && xi < 0) return null;
+            if (!vertical && ((y||0) < yLo || (y||0) > yHi)) return null;
             const lx = vertical ? xMid(xi) : 0;
             const ly = vertical ? 0 : yv(y||0);
             const cap = label && (typeof label === 'object' ? label.value : label);

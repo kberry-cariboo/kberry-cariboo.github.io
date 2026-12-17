@@ -78,7 +78,7 @@ import { supabaseClient } from "./supabase-config.js";
   export function aiErrorMessage(e) {
     const msg = (e && e.message) || "Unknown error";
     if (e && e.code === "no_transport") {
-      return "No AI access configured. Add an Anthropic API key in Settings → General, or deploy the ai-proxy Edge Function.";
+      return "No AI access configured. Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function.";
     }
     if (e && e.code === "refusal") {
       return "Claude declined to answer this one. Try again, or adjust the data you're sending.";
