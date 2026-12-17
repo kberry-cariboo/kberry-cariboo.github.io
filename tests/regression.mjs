@@ -6356,6 +6356,10 @@ await test('receipts: one attached to an occurrence is flagged in the ledger and
   const withReceipt = (t) => t.replace('overridesByYr: {},',
     `overridesByYr: { ${FIXTURE_YEAR}: { '4-${FIXTURE_YEAR}-8-1': { amount: 165000, attachment: '${PNG}' } } },`);
   const { ctx, page } = await ctxPage({ stub: withReceipt });
+  // The ledger opens on the current month, so pin "today" into the receipt's
+  // month. Read from the real clock, this passed from September and failed
+  // every other month of the year.
+  await page.clock.setFixedTime(new Date(`${FIXTURE_YEAR}-09-10T12:00:00`));
   await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
   await settled(page);
   if (await page.locator('.attach-indicator').count() === 0) throw new Error('a receipt is not indicated in the ledger');
@@ -6938,7 +6942,12 @@ await test('dashboard: a week that straddles New Year shows both halves of it', 
 // and that is what the report was. So: always seven when seven are left, in
 // date order, with anything ticked off absent and the next one moved up.
 await test('dashboard: Upcoming shows the next seven outstanding, whatever the week looks like', async () => {
-  const now = FAKE_TODAY || new Date();
+  // The entries reach 26 days ahead and the household has one budget year,
+  // so from early December on they fall in a year it doesn't have and the
+  // card rightly can't show them. Follow the sweep's day when the month
+  // still fits in the year; otherwise pin a day that does.
+  const fits = (d) => { const end = new Date(d); end.setDate(end.getDate() + 26); return d.getFullYear() === FIXTURE_YEAR && end.getFullYear() === FIXTURE_YEAR; };
+  const now = fits(FAKE_TODAY || new Date()) ? (FAKE_TODAY || new Date()) : new Date(`${FIXTURE_YEAR}-06-03T12:00:00`);
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   // A deliberately lopsided month: two things this week, then a gap, then a
   // cluster. Under the old window the card would have shown the two and
@@ -6953,6 +6962,7 @@ await test('dashboard: Upcoming shows the next seven outstanding, whatever the w
   const lopsided = (t) => t.replace('const payload = {',
     `entries.length = 0; entries.push(...${JSON.stringify(extra)}); const payload = {`);
   const { ctx, page } = await ctxPage({ stub: lopsided });
+  await page.clock.setFixedTime(now);
   await page.goto(BASE + '#/today', { waitUntil: 'load' });
   await settled(page);
   await page.locator('.upcoming-header-row').first().waitFor();
