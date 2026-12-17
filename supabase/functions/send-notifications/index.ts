@@ -19,7 +19,9 @@
 // Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT
 //          (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are injected already)
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import webpush from "npm:web-push@3.6.7";
+// 4.x is ESM-only with named exports and no default export, hence the
+// namespace import.
+import * as webpush from "npm:web-push@4.0.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

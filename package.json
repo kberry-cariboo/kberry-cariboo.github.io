@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node build.js",
     "lint": "eslint \"src/**/*.{ts,tsx}\" src/sw.js build.js",
-    "typecheck": "tsc -p .",
+    "typecheck": "node node_modules/typescript7/bin/tsc -p .",
     "test": "node scripts/test.mjs fast",
     "test:fast": "node scripts/test.mjs fast",
     "test:browser": "node scripts/test.mjs browser",
@@ -24,6 +24,7 @@
     "eslint": "^10.17.0",
     "playwright": "1.63.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.76.0",
+    "typescript7": "npm:typescript@7.0.2"
   }
 }
