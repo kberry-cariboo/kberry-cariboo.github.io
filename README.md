@@ -378,8 +378,8 @@ where those files came from. What's in there now:
 
 | file | package | version |
 | --- | --- | --- |
-| `react-bundle.js` | `react` + `react-dom` | 19.3.0 |
-| `supabase-client.js` | `@supabase/supabase-js` | 2.116.0 |
+| `react-bundle.js` | `react` + `react-dom` | 19.3.1 |
+| `supabase-client.js` | `@supabase/supabase-js` | 2.120.1 |
 | `mini-recharts.js` | — | hand-written, no upstream |
 
 The two packaged bundles are pinned by SHA-256 in `src/vendor/SHA256SUMS`, and
