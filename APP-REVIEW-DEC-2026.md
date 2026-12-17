@@ -84,8 +84,7 @@ need rolling forward at all. A one-line CI check that fails when any test calls
 **Done (v196):** the date order is detected per file. When every date is
 ambiguous, the mapping step shows a "Dates are written" toggle with a warning.
 Impossible dates are rejected and show as "Couldn't parse this row". There are
-33 new parser checks in `tests/csv-import.mjs`. (Remembering the answer per
-bank is not done.)
+33 new parser checks in `tests/csv-import.mjs`. (Remembering the answer per bank was added in v198, §3.)
 
 `parseCsvDate` (`src/components/csv-import.tsx:52`) treats every `nn/nn/yyyy` as
 month/day/year, and never checks that the month and day are in range:
@@ -337,8 +336,8 @@ place.
   an overspend, one coral line: "$60 over plan".
 - **Colour states:** a full green bar for "fully spent as planned" (Housing is
   currently grey), amber when close, coral when over.
-- **Make "tap to see payments" visible** with a chevron (still open).
-- **Move money between envelopes** (still open).
+- **Make "tap to see payments" visible** with a chevron (done, v198).
+- **Move money between envelopes** (done, v198).
 
 ### 2.5 ~~Entry form~~ ✅
 
