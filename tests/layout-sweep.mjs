@@ -211,7 +211,10 @@ const record = (pass, route, kind, items) => {
   if (items.length) findings.push({ pass, route, kind, items });
 };
 
-for (const p of PASSES) {
+// Each pass is its own browser context, and most of a pass is waiting for a
+// route to settle, so the passes run side by side (CF_SWEEP_JOBS at a time,
+// default 4). Findings are reported in pass order regardless.
+async function runPass(p) {
   const ctx = await browser.newContext({
     viewport: { width: p.width, height: p.height },
     hasTouch: !!p.touch, isMobile: !!p.touch,
@@ -250,6 +253,15 @@ for (const p of PASSES) {
     }
   }
   await ctx.close();
+}
+{
+  const jobs = Math.max(1, +(process.env.CF_SWEEP_JOBS || 4));
+  const queue = [...PASSES];
+  await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => {
+    while (queue.length) await runPass(queue.shift());
+  }));
+  const order = new Map(PASSES.map((p, i) => [p.name, i]));
+  findings.sort((a, b) => order.get(a.pass) - order.get(b.pass));
 }
 await browser.close();
 server.close();

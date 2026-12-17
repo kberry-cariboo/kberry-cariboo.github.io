@@ -22,7 +22,17 @@ async function loadPlaywright() {
 const { chromium } = await loadPlaywright();
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 8749;
+// CF_SHARD=k/n runs every n-th test starting at the k-th, so n copies of this
+// file can run side by side (scripts/test.mjs and CI do). Each shard gets its
+// own pair of ports: the app server, and one below it for a fake API.
+const SHARD = (() => {
+  const m = /^(\d+)\/(\d+)$/.exec(process.env.CF_SHARD || '');
+  if (!m) return null;
+  const k = +m[1], n = +m[2];
+  if (!(n >= 1 && k >= 1 && k <= n)) throw new Error('CF_SHARD must look like 2/4, got ' + process.env.CF_SHARD);
+  return { k, n };
+})();
+const PORT = SHARD ? 8760 + 2 * SHARD.k : 8749;
 // The service-worker test needs to watch what actually leaves the server and to
 // stand in a second build, so the server keeps a log and an override table.
 const requestLog = [];
@@ -156,8 +166,16 @@ const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 // one-line fix does not cost a full 160-test pass. No argument runs everything,
 // which is what CI does.
 const ONLY = process.argv[2] || '';
+// A shard is handed whole units: a lone test, or a block of tests that drive
+// one page in turn (sharedUnit … endShared), which only make sense in order.
+let unitIndex = 0;
+let inShared = false;
+const mine = () => { const i = unitIndex++; return !SHARD || i % SHARD.n === SHARD.k - 1; };
+function sharedUnit() { inShared = mine(); return inShared; }
+function endShared() { inShared = false; }
 async function test(name, fn) {
-  if (ONLY && !name.toLowerCase().includes(ONLY.toLowerCase())) return;
+  if (!inShared && !mine()) return;
+  if (ONLY && !ONLY.toLowerCase().split('|').some((o) => name.toLowerCase().includes(o.trim()))) return;
   const errBefore = pageErrors.length;
   try {
     await fn();
@@ -205,7 +223,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
 });
 
 // ── Desktop, light theme ────────────────────────────────────────────────────────
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   const { ctx, page } = await ctxPage();
   await page.goto(BASE + '#/today', { waitUntil: 'load' });
   await page.waitForTimeout(1500);
@@ -1315,6 +1333,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
   });
 
   await ctx.close();
+  endShared();
 }
 
 // ── Desktop, dark theme spot-checks ─────────────────────────────────────────────
@@ -1455,7 +1474,7 @@ await test('dark mode: charts render with theme colours', async () => {
 });
 
 // ── Mobile ───────────────────────────────────────────────────────────────
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   const { ctx, page } = await ctxPage({ touch: true });
   await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await page.waitForTimeout(1500);
@@ -1632,6 +1651,7 @@ await test('dark mode: charts render with theme colours', async () => {
   });
 
   await ctx.close();
+  endShared();
 }
 
 // What a screen reader is handed, which is not the same question as whether
@@ -3628,7 +3648,7 @@ await test('envelopes: "Use the plan as targets" fills the empty months only, an
 // every one of them. Now the load carries a manifest (key + SHA-256), images
 // are fetched once with get_receipt and kept in IndexedDB, and localStorage
 // holds none.
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   const RPNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const RSIG = createHash('sha256').update(Buffer.from(RPNG, 'base64')).digest('hex');
   const OCC = `4-${FIXTURE_YEAR}-8-1`;
@@ -3704,6 +3724,7 @@ await test('envelopes: "Use the plan as targets" fills the empty months only, an
     await ctx.close();
     if (!del.includes(KEY)) throw new Error('removing the receipt never called delete_receipt for it: ' + JSON.stringify(del));
   });
+  endShared();
 }
 
 // The dashboard's "My entries / All users" toggle filtered occurrences by
@@ -3770,7 +3791,7 @@ await test('csp: the page declares a policy, and no screen violates it', async (
 // was no way to delete an account. The rules are the database's
 // (tests/member-lifecycle.sql); these check the controls reach it, and say the
 // right thing before they do.
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   const household = (me, other) => (t) => t
     .replace(/const members = \[[^\n]*\];/, `const members = [{ user_id: 'u-demo', full_name: 'Demo User', disabled: false, role: '${me}', joined_at: '${FIXTURE_YEAR}-01-01T00:00:00Z' }${other ? `, { user_id: 'u-other', full_name: 'Sam', disabled: false, role: '${other}', joined_at: '${FIXTURE_YEAR}-01-02T00:00:00Z' }` : ''}];`)
     .replace("rpc: (name) => name === 'load_household' ? resolved({ data: payload, receipts: [] }) : resolved(null),",
@@ -3826,6 +3847,7 @@ await test('csp: the page declares a policy, and no screen violates it', async (
     if (!(await rpcs(page, 'delete_my_account')).length) throw new Error('delete_my_account was never called');
     await ctx.close();
   });
+  endShared();
 }
 
 // ── Money schema migration (schema v8: dollars -> cents) ────────────────
@@ -4500,7 +4522,7 @@ await test('sync: editing a holiday schedules a save of its own', async () => {
 // differ — the pill at the end of the Budget month picker copied budget targets
 // and nothing else, so December (when a user would most naturally reach for it)
 // was the worst time to use it.
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   const yearState = (page) => page.evaluate(() => {
     const g = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
     const entries = g('cf_entries') || [];
@@ -4645,6 +4667,7 @@ await test('sync: editing a holiday schedules a save of its own', async () => {
     if (s.singles2027.length !== 2) throw new Error('the other copies should still be there: ' + JSON.stringify(s.singles2027));
     await ctx.close();
   });
+  endShared();
 }
 
 // A repeating entry can run across several budget years, so deleting it
@@ -4725,7 +4748,7 @@ await test('entries: deleting a repeating entry that has run ends it yesterday; 
 // field that stops being marked `backup: true` disappears from the file
 // silently, and a restore that quietly keeps the current value looks exactly
 // like a restore that worked.
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   // downloadBlob hands the bytes to an <a download>, which a headless browser
   // will not write anywhere useful — capture the Blob on its way past instead.
   const CAPTURE_DOWNLOADS = `
@@ -4936,6 +4959,7 @@ await test('entries: deleting a repeating entry that has run ends it yesterday; 
     if (after.thresh !== 50000) throw new Error('legacy threshold not converted: ' + after.thresh);
     await ctx.close();
   });
+  endShared();
 }
 
 
@@ -8487,7 +8511,7 @@ for (const r of results) {
   console.log((r.ok ? 'PASS ' : 'FAIL ') + r.name + (r.detail ? '  → ' + r.detail : ''));
   r.ok ? pass++ : fail++;
 }
-console.log(`\n${pass}/${results.length} passed, ${fail} failed` + (ONLY ? ` (filtered on "${ONLY}")` : ''));
+console.log(`\n${pass}/${results.length} passed, ${fail} failed` + (ONLY ? ` (filtered on "${ONLY}")` : '') + (SHARD ? ` (shard ${SHARD.k}/${SHARD.n})` : ''));
 // Repeat the failures under the count: on a full run the PASS lines scroll the
 // interesting ones off the top of a CI log, and "1 failed" on its own says
 // nothing about what broke.

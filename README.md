@@ -105,7 +105,8 @@ npm run build          # index.html + sw.js from src/
 npm run typecheck      # tsc over src/, as CI runs it
 npm run lint           # ESLint (typescript-eslint), as CI runs it
 npm test               # every browser-free suite (seconds)
-npm run test:browser   # the Playwright suites (~30 min)
+npm run test:browser   # the Playwright suites, in parallel (~6 min on 4 cores)
+npm run test:changed   # build, fast suites, then only the browser tests for what you changed
 npm run test:sql       # the SQL suites — CF_TEST_PG=1 and a scratch Postgres, below
 npm run check          # build + typecheck + lint + fast tests: the minimum before a push
 npm run coverage       # coverage of src/ by the fast tests, against tests/coverage-floor.json
@@ -244,10 +245,29 @@ the active-year switch and the phone's type pills — and none had a test. The t
 sweeps disagree about what they find, which is the point of running both.
 
 `node tests/regression.mjs <substring>` runs only the tests whose name contains
-it. The whole suite is a hundred and seventy-four browser tests and about twenty
-minutes, so a one-line fix should not cost a full pass. No argument runs
-everything, which is what CI does, and the count line says when a run was
+it (`a|b` for either). The whole suite is about two hundred and thirty browser
+tests and fifteen minutes in one process, so a one-line fix should not cost a
+full pass. No argument runs everything, and the count line says when a run was
 filtered so a narrowed run cannot be read as a green one.
+
+**Running less, and running it side by side.**
+
+- `CF_SHARD=k/n node tests/regression.mjs` runs every n-th test from the k-th.
+  Tests that drive one page in turn sit inside `if (sharedUnit()) { … endShared(); }`
+  and travel as one unit; a new block like that needs the same wrapper, or its
+  tests are dealt out to different shards and fail on a page they never opened.
+- `npm run test:browser` runs four shards plus the other suites, four at a time
+  (`--jobs=N` to change it, `--jobs=1` for one after another). Each shard has its
+  own ports, so they don't collide.
+- CI does the same across five machines: the four shards, and the sweeps with
+  cloud sync on the fifth. Rebuilding `main` waits for all of them.
+- `npm run test:changed` diffs against `origin/main` (or a base you name),
+  maps each changed file to the test areas that drive it (`AREAS` in
+  `scripts/test-changed.mjs`), and runs those regression tests plus any whose
+  title the diff edits. A file it can't place — `App.tsx`, the stylesheet,
+  shared components, sync — runs the whole browser group. It's a quick check,
+  not a replacement for the full run; when you add a component, add its line
+  to `AREAS`.
 
 Four traps are worth knowing before writing a new test, because each has cost
 an hour:
@@ -275,7 +295,8 @@ an hour:
 `tests/regression.mjs` goes where a test author thought to send it.
 `tests/layout-sweep.mjs` goes everywhere: all thirty-one routes — the seventeen
 Settings pages included — at five widths plus two of them again in dark mode,
-217 screens in about four and a half minutes. On each one it asserts only the
+217 screens in under a minute and a half (the seven passes run side by side;
+`CF_SWEEP_JOBS` sets how many). On each one it asserts only the
 things that have to be true of *every* screen:
 
 - the page does not scroll sideways, and nothing hangs off either edge

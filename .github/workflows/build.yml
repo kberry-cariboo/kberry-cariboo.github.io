@@ -463,50 +463,6 @@ jobs:
             || { echo 'schema.sql installed pgcrypto — this step no longer tests what it says'; exit 1; }
           psql -d cf_no_pgcrypto -v ON_ERROR_STOP=1 -f tests/invite-flow.sql
 
-      # Reloading a household from the cloud: conflicts, offline edits, a
-      # divergence needing the user to choose, receipts. None of it reachable by
-      # clicking, all of it data-loss shaped.
-      - name: Run cloud sync suite
-        run: node tests/cloud-sync.mjs
-
-      - name: Run UI regression suite
-        run: node tests/regression.mjs
-
-      # Every route at every width, checking the handful of things that have to
-      # hold on all of them — no sideways scroll, nothing off the edge or
-      # clipped, every touch target over 44px, no two visible controls with the
-      # same name, no console errors. Four and a half minutes for 210 screens.
-      #
-      # It goes after the named suite because the named suite says *what* broke
-      # and this one says *where*: a stylesheet mistake lights up thirty rows
-      # here and one intelligible failure there. It exists because the suite
-      # above can only go where someone thought to send it — the Alerts centre
-      # shipped 32px tap targets because the touch-target test ran at one width
-      # and never visited that page.
-      - name: Run layout sweep
-        run: node tests/layout-sweep.mjs
-
-      # Tabs to every control on twelve routes in both themes and measures the
-      # ring the cascade actually produced against the surface behind it, at
-      # the 3:1 WCAG asks of a focus indicator. The stylesheet cannot be read
-      # for this: a control is styled in one place and painted onto the navy
-      # header two hundred lines away. It found a help-tip ring at 1.02:1 in
-      # dark mode, the whole header at 1.68:1 in light mode, and a global rule
-      # that squared off every circular button while it held focus.
-      - name: Check the focus ring can be seen
-        run: node tests/focus-ring.mjs
-
-      # Goes to all seventeen settings pages and the six other screens that
-      # offer an add form, and operates what it finds: every switch flipped
-      # and re-checked after a reload, every select moved and re-checked,
-      # every "+ Add" pressed, filled in and checked for the row it should
-      # have made. The layout sweep visits these screens but only measures
-      # whether anything overflows; nothing else presses anything. A settings
-      # toggle that flips on screen and forgets by the next visit looks
-      # entirely correct in a screenshot.
-      - name: Check settings and the add forms actually work
-        run: node tests/settings-sweep.mjs
-
       - name: Check for changes
         id: diff
         run: |
@@ -526,11 +482,107 @@ jobs:
           git diff --stat -- index.html sw.js
           exit 1
 
-      # On pushes to main, commit the freshly-built output back so GitHub Pages
-      # (which serves index.html and sw.js directly from the branch root)
-      # always reflects the current src/.
+  # The browser suites, spread over five machines that run at once: the
+  # regression suite in four shards (CF_SHARD=k/4; tests that drive one page in
+  # turn stay together), and the sweeps plus cloud sync on the fifth. Each
+  # takes about four minutes, against twenty-two one after another.
+  #
+  # - cloud sync: reloading a household from the cloud — conflicts, offline
+  #   edits, a divergence needing the user to choose, receipts.
+  # - layout sweep: every route at seven sizes, checking for sideways scroll,
+  #   things off the edge or clipped, touch targets under 44px, two visible
+  #   controls with one name, and console errors.
+  # - focus ring: tabs to every control on twelve routes in both themes and
+  #   measures the ring against the surface behind it (3:1).
+  # - settings sweep: flips every settings switch and select, re-checks them
+  #   after a reload, and fills in every "+ Add" form.
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["regression 1/4", "regression 2/4", "regression 3/4", "regression 4/4", "sweeps and cloud sync"]
+    name: browser (${{ matrix.part }})
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install the locked dev dependencies
+        run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Build index.html and sw.js
+        run: node build.js
+
+      - name: Install Playwright
+        run: |
+          npm install -g playwright@1.66.0
+          npx playwright@1.66.0 install --with-deps chromium
+
+      - name: Run UI regression suite (shard)
+        if: startsWith(matrix.part, 'regression')
+        run: CF_SHARD="${PART#regression }" node tests/regression.mjs
+        env:
+          PART: ${{ matrix.part }}
+
+      - name: Run cloud sync suite
+        if: matrix.part == 'sweeps and cloud sync'
+        run: node tests/cloud-sync.mjs
+
+      - name: Run layout sweep
+        if: matrix.part == 'sweeps and cloud sync'
+        run: node tests/layout-sweep.mjs
+
+      - name: Check the focus ring can be seen
+        if: matrix.part == 'sweeps and cloud sync'
+        run: node tests/focus-ring.mjs
+
+      - name: Check settings and the add forms actually work
+        if: matrix.part == 'sweeps and cloud sync'
+        run: node tests/settings-sweep.mjs
+
+  # On pushes to main, once every check above has passed, commit the
+  # freshly-built output back so GitHub Pages (which serves index.html and
+  # sw.js directly from the branch root) always reflects the current src/.
+  publish:
+    needs: [build, browser]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install the locked dev dependencies
+        run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Build index.html and sw.js
+        run: node build.js
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if git diff --quiet -- index.html sw.js; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Commit rebuilt index.html and sw.js
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.diff.outputs.changed == 'true'
+        if: steps.diff.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

@@ -15,6 +15,7 @@
     "test:browser": "node scripts/test.mjs browser",
     "test:sql": "node scripts/test.mjs sql",
     "test:all": "node scripts/test.mjs all",
+    "test:changed": "node scripts/test-changed.mjs",
     "coverage": "node scripts/coverage.mjs",
     "check": "npm run build && npm run typecheck && npm run lint && npm run test:fast"
   },
