@@ -9,7 +9,7 @@ import { toast } from "../components/auth-misc.js";
     // share one guard set: never while typing, never under an open modal or
     // panel (the letter shortcuts used to fire behind confirm dialogs).
     useEffect(() => {
-      const TAB_KEYS = { "1": "today", "2": "flow", "3": "envelopes", "4": "plan" };
+      const TAB_KEYS = { "1": "today", "2": "flow", "3": "envelopes", "4": "plan", "5": "reports" };
       const handler = (e) => {
         const tag = (e.target?.tagName || "").toLowerCase();
         const isInput = tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable;

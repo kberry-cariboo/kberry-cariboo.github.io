@@ -1,7 +1,7 @@
 import { createContext, useCallback, useEffect, useState } from "./runtime.js";
 import { DEFAULT_ACCOUNT_ID, DEFAULT_ACCOUNT_NAME, centsToDollars } from "./migrate.js";
 import { parseDate } from "./dates.js";
-import { fmt, roundMoney } from "./format.js";
+import { MINUS, fmt, roundMoney } from "./format.js";
 import { toast } from "../components/auth-misc.js";
 import type { Account, Member } from "../types.js";
   export interface CategoriesContextValue {
@@ -155,6 +155,7 @@ import type { Account, Member } from "../types.js";
     // the shadows are barely there and exist only to lift genuine overlays.
     shadowSm: "0 1px 2px rgba(10,20,16,0.04)",
     shadowMd: "0 2px 6px rgba(10,20,16,0.06)",
+    shadowCard: "0 1px 2px rgba(10,20,16,0.04),0 6px 20px rgba(10,20,16,0.06)",
     shadowLg: "0 6px 24px rgba(10,20,16,0.10)",
     shadowXl: "0 18px 48px rgba(10,20,16,0.16)",
     // Transfers are the only thing this blue marks. It is a state, like the
@@ -203,6 +204,7 @@ import type { Account, Member } from "../types.js";
     doneBg: "#12271E",
     shadowSm: "0 1px 2px rgba(0,0,0,0.35)",
     shadowMd: "0 2px 6px rgba(0,0,0,0.45)",
+    shadowCard: "0 1px 2px rgba(0,0,0,0.3),0 6px 20px rgba(0,0,0,0.28)",
     shadowLg: "0 6px 24px rgba(0,0,0,0.5)",
     shadowXl: "0 18px 48px rgba(0,0,0,0.6)",
     accent: "#7FA8CB",
@@ -364,7 +366,7 @@ import type { Account, Member } from "../types.js";
       ? ` is in line with your ${insight.n}-month average.`
       : ` is ${Math.abs(insight.pct)}% ${above ? "above" : "below"} your ${insight.n}-month average` +
         (showDriver
-          ? ` \u2014 ${above ? "driven by" : "biggest drop:"} ${insight.driver} (${insight.driverDelta > 0 ? "+" : "-"}${fmt(Math.abs(insight.driverDelta))}).`
+          ? ` \u2014 ${above ? "driven by" : "biggest drop:"} ${insight.driver} (${insight.driverDelta > 0 ? "+" : MINUS}${fmt(Math.abs(insight.driverDelta))}).`
           : ".");
     return {
       id: "spending-insight", tone: inline ? "info" : above ? "warn" : "good",
@@ -618,7 +620,7 @@ export const RUNWAY_DAYS = 90;
   // (see ROUTE_FLOW_SUBS): they are lenses rather than tabs because the month,
   // the account, the filters and the search all survive a switch between them,
   // which four separate tabs could never do.
-  export const ROUTE_TABS = ["today", "flow", "envelopes", "plan", "you", "alerts", "help"];
+  export const ROUTE_TABS = ["today", "flow", "envelopes", "plan", "reports", "you", "alerts", "help"];
   // "daily" is still accepted so an old bookmark or a remembered sub-tab
   // resolves rather than silently falling back to Monthly; BudgetView forwards
   // it to calendar, the view that replaced it.
@@ -661,6 +663,7 @@ export const RUNWAY_DAYS = 90;
   export const APP_NAME = "CashFlow Budget";
   export const VIEW_NAMES = {
     today: "Today",
+    reports: "Reports",
     envelopes: "Envelopes",
     you: "You",
     alerts: "Alerts",
@@ -750,7 +753,8 @@ export const RUNWAY_DAYS = 90;
     asset: "Asset",
     year: "Year",
     account: "Account",
-    category: "Category"
+    category: "Category",
+    data: "Data check"
   };
   export function parseTabHash() {
     let raw = "";

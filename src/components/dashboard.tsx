@@ -4,10 +4,10 @@ import { depositShiftNote, getCurrentBalance, getMonthSummaries, monthlyEquivale
 import { findAmountDrift } from "../lib/drift.js";
 import { netWorthSummary } from "../lib/networth.js";
 import { categoryDetail } from "../lib/cat-detail.js";
-import { ExportBar, downloadCSV, fmt, fmtAxisK, printView, roundMoney } from "../lib/format.js";
+import { ExportBar, MINUS, downloadCSV, fmt, fmtAxisK, printView, roundMoney } from "../lib/format.js";
 import { Area, AreaChart, Bar, BarChart, CAT_PALETTE, CartesianGrid, Cell, Legend, Line, LineChart, MONTHS, Pie, PieChart, RUNWAY_DAYS, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, haptic, notifyStorageWriteFailure, railTone, useIsMobile } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
-import { Card, CatChip, CategoryDetailSheet, ChartTip, ChartToggle, HelpTip, LedgerRow, PillToggle, SectionTitle, SheetHandle, Sparkline, getCatColor } from "./primitives.js";
+import { Card, CatChip, CategoryDetailSheet, ChartTip, ChartToggle, HelpTip, LedgerRow, PillToggle, SectionTitle, SheetHandle, Sparkline, getCatColor, useMoreBelow, useTweenedNumber } from "./primitives.js";
 import { Icon, RECONCILE_DESC, ReconcileModal, lastReconciledDate, reconcileCategory } from "./misc-ui.js";
 import { OnboardingWizard } from "./forecast-plan.js";
 import { DASH_AXIS_TICK_X, DASH_AXIS_TICK_Y, projectPayoffBalances } from "./plan-dashboard-shared.js";
@@ -129,7 +129,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         <button
           onClick={run}
           disabled={busy || isOffline || !aiCanRun(apiKey)}
-          title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → General, or deploy the ai-proxy Edge Function." : void 0}
+          title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0}
           className="cf-btn cf-btn--secondary cf-btn--tiny"
         >
           {busy ? "Thinking…" : brief ? "Refresh" : "✦ Summarise"}
@@ -159,12 +159,18 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
     </Card>;
   }
   export interface DashboardViewProps {
+    /** Which page of panels: Today (the default) or Reports. */
+    view?: "today" | "reports";
     apiKey?: string;
     isOffline?: boolean;
     flow: FlowRow[];
     openBal: Cents;
     yearFlows: any;
     viewFlows?: any;
+    /** viewFlows plus years not added yet, projected for looking ahead (useFlows). */
+    forecastFlows?: any;
+    projectedYears?: number[];
+    onAddNextYear?: (() => void) | null;
     yearConfigs: YearConfig[];
     alertThreshold: any;
     activeYear: number;
@@ -189,7 +195,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
     debtData?: Record<string, any>;
     assets?: any[];
   }
-  export function DashboardView({ apiKey = "", isOffline = false, flow, openBal, yearFlows, viewFlows = null, yearConfigs, alertThreshold, activeYear, budgetTargets = {}, categories = [], categoryColors = {}, users = [], sessionUser = null, entries = [], toggleComplete = () => {
+  export function DashboardView({ view = "today", apiKey = "", isOffline = false, flow, openBal, yearFlows, viewFlows = null, yearConfigs, alertThreshold, activeYear, budgetTargets = {}, categories = [], categoryColors = {}, users = [], sessionUser = null, entries = [], toggleComplete = () => {
   }, setYearConfigs = () => {
   }, addEntry = () => {
   }, setTab = () => {
@@ -197,7 +203,18 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
   }, setEntries = () => {
   }, completed = {}, dashHidden = {}, setDashHidden = () => {
   }, dashOrder = [], setDashOrder = () => {
-  }, debtData = {}, assets = [] }: DashboardViewProps) {
+  }, debtData = {}, assets = [], forecastFlows = null, projectedYears = [], onAddNextYear = null }: DashboardViewProps) {
+    // Every event Today can look ahead to, across budget years and into any
+    // year not added yet (projected), in date order. The active year's flow
+    // alone ends on 31 December, which is where the 90-day strip and the low
+    // point used to stop seeing anything.
+    const [catWrapRef, catMore] = useMoreBelow();
+    const [bvaWrapRef, bvaMore] = useMoreBelow();
+    const lookAhead = forecastFlows || viewFlows || { [activeYear]: flow };
+    const aheadEvents = useMemo(
+      () => Object.keys(lookAhead).reduce((acc, y) => acc.concat(lookAhead[y] || []), []).sort((a, b) => a.date - b.date),
+      [lookAhead]
+    );
     const isMobile = useIsMobile();
     const [showCustomize, setShowCustomize] = useState(false);
     // Every other dismissible dialog in the app closes on Escape — the
@@ -554,24 +571,54 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         const isCurrentYear = now.getFullYear() === activeYear;
         const todayM = isCurrentYear ? now.getMonth() : 0, todayD = isCurrentYear ? now.getDate() : 1;
         const balanceNow = getCurrentBalance(flow, openBal, activeYear);
-        const future = flow.filter((ev) => ev.month > todayM || ev.month === todayM && ev.day >= todayD);
+        const from = new Date(activeYear, todayM, todayD);
         let low = null;
-        const end = new Date(activeYear, todayM, todayD);
+        const end = new Date(from);
         end.setDate(end.getDate() + 60);
-        future.forEach((ev) => {
-          const d = new Date(activeYear, ev.month, ev.day);
-          if (d > end) return;
+        // Across the year boundary: a low point on 3 January is still 17 days
+        // away on 17 December.
+        aheadEvents.forEach((ev) => {
+          const d = new Date(ev.date.getFullYear(), ev.date.getMonth(), ev.date.getDate());
+          if (d < from || d > end) return;
           if (low === null || ev.balance < low.balance) low = { balance: ev.balance, month: ev.month, day: ev.day, date: d };
         });
+        // A "low point" above today's balance isn't one: the balance only
+        // rises from here. The tile says so rather than showing a figure
+        // higher than the one beside it under a heading that says low.
+        if (low && low.balance >= balanceNow) low = null;
         const daysToLow = low ? Math.max(0, Math.round((low.date - (new Date(activeYear, todayM, todayD)).getTime()) / 864e5)) : null;
         const due = flow.filter((ev) => ev.type === "expense" && ev.month === todayM && ev.day >= todayD && !completed[ev.id]).reduce((s, ev) => s + ev.amount, 0);
         const dueCount = flow.filter((ev) => ev.type === "expense" && ev.month === todayM && ev.day >= todayD && !completed[ev.id]).length;
-        return { balanceNow, low, daysToLow, due: roundMoney(due), dueCount, month: MONTHS[todayM] };
+        // Safe to spend until payday (review §4.1): the most that could go
+        // out today without the balance dipping under the alert threshold
+        // before the next income lands. It is the lowest projected balance
+        // between now and the day before payday, less the threshold — so a
+        // big bill on the 28th counts even though it is not due yet, and the
+        // threshold stays as the cushion it already is everywhere else.
+        // With no income in the next 60 days, the 60 days are the window.
+        const safeEnd = new Date(from);
+        safeEnd.setDate(safeEnd.getDate() + 60);
+        const payday = aheadEvents.find((ev) => {
+          const d = new Date(ev.date.getFullYear(), ev.date.getMonth(), ev.date.getDate());
+          return ev.type === "income" && d > from && d <= safeEnd && !completed[ev.id];
+        }) || null;
+        const until = payday ? new Date(payday.date.getFullYear(), payday.date.getMonth(), payday.date.getDate()) : safeEnd;
+        let lowBefore = balanceNow;
+        aheadEvents.forEach((ev) => {
+          const d = new Date(ev.date.getFullYear(), ev.date.getMonth(), ev.date.getDate());
+          if (d >= from && d < until && ev.balance < lowBefore) lowBefore = ev.balance;
+        });
+        const safe = { amount: roundMoney(lowBefore - alertThreshold), payday: payday ? until : null, paydayDesc: payday ? payday.desc : null };
+        // What this month nets on the plan, for the line under the balance.
+        const monthNet = isCurrentYear && summaries[todayM] ? summaries[todayM].surplus : null;
+        return { balanceNow, low, daysToLow, due: roundMoney(due), dueCount, month: MONTHS[todayM], safe, monthNet };
       } catch (err) {
         console.error("dashboard glance computation failed, hiding Balance/Due/Low-point tiles", err);
         return null;
       }
-    }, [flow, openBal, activeYear, completed]);
+    }, [flow, openBal, activeYear, completed, aheadEvents, alertThreshold, summaries]);
+    // Eases to a new balance (mark paid, undo) instead of jumping to it.
+    const balanceShown = useTweenedNumber(glance ? glance.balanceNow : NaN);
     // ── The runway ──────────────────────────────────────────────────────
     // The tiles answer "where am I now" and "how bad does it get"; between
     // them sat the question neither could show — *when*. A low point 40 days
@@ -589,9 +636,16 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         // carries the one before it, which is what makes the strip continuous
         // rather than a scatter of the days something happened.
         const closeByOffset = new Map();
-        flow.forEach((ev) => {
-          const off = Math.round(((new Date(activeYear, ev.month, ev.day)).getTime() - start.getTime()) / 864e5);
+        let projectedFrom = null;
+        aheadEvents.forEach((ev) => {
+          const off = Math.round(((new Date(ev.date.getFullYear(), ev.date.getMonth(), ev.date.getDate())).getTime() - start.getTime()) / 864e5);
           if (off >= 0 && off <= RUNWAY_DAYS) closeByOffset.set(off, ev.balance);
+        });
+        // Where the horizon runs into a year the household hasn't added, the
+        // days from its 1 January on are a projection, and the note says so.
+        projectedYears.forEach((y) => {
+          const off = Math.round(((new Date(y, 0, 1)).getTime() - start.getTime()) / 864e5);
+          if (off >= 0 && off <= RUNWAY_DAYS && (projectedFrom === null || off < projectedFrom)) projectedFrom = off;
         });
         let bal = getCurrentBalance(flow, openBal, activeYear);
         const days = [];
@@ -610,43 +664,53 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         // which makes the strip a filled balance line in the same tones. The
         // floor keeps a flat run visible as a line rather than nothing, and a
         // household whose balance never moves gets a full bar instead of NaN.
+        // The range is the horizon's own low to high, not $0 up: a balance
+        // moving between $40k and $56k drawn from zero is a flat block again.
+        // Colour still carries the severity, so nothing is lost by not
+        // showing the distance to zero.
         const hi = days.reduce((m, d) => Math.max(m, d.balance), -Infinity);
-        const lo = Math.min(low.balance, 0);
+        const lo = low.balance;
         const span = hi - lo;
         days.forEach((d) => {
           d.height = span > 0 ? Math.round((12 + 88 * ((d.balance - lo) / span)) * 10) / 10 : 100;
         });
-        return { days, under, negative, low, start, end: days[days.length - 1].date };
+        return { days, under, negative, low, start, end: days[days.length - 1].date, projectedYear: projectedFrom === null ? null : days[projectedFrom].date.getFullYear() };
       } catch (err) {
         console.error("dashboard runway computation failed, hiding the strip", err);
         return null;
       }
-    }, [flow, openBal, activeYear, alertThreshold]);
+    }, [flow, openBal, activeYear, alertThreshold, aheadEvents, projectedYears]);
     // Order is the reading order of Today: what is happening to my money,
     // what do I owe, what changed, then the analysis. Customize reorders it
     // and hides what you do not want — hiding is the only thing that takes a
     // panel off the page, and it is the reader's choice rather than a rule.
+    // Two pages share these panels (review §2.2). Today answers "am I OK
+    // until payday?" — the balance, what is safe to spend, what is coming —
+    // and Reports holds the analysis that used to make Today 2,900px tall in
+    // December. Customize on each page orders and hides that page's panels.
     const DASH_WIDGET_DEFS = [
-      { id: "runway", label: "Runway \u2014 next 90 days", size: "full" },
-      { id: "balanceToday", label: "Balance today", size: "third" },
-      { id: "nextLow", label: "Next low point", size: "third" },
-      { id: "dueMonth", label: "Due rest of month", size: "third" },
-      { id: "upcoming", label: "Upcoming \u2014 next 7", size: "full" },
-      { id: "drift", label: "Bills that have drifted", size: "full" },
-      { id: "endingSoon", label: "Ending-soon chips", size: "full" },
-      { id: "monthlyBrief", label: "What changed this month (AI)", size: "full" },
-      { id: "netWorth", label: "Net worth", size: "third" },
-      { id: "kpis", label: "KPI tiles", size: "full" },
-      { id: "balanceChart", label: "Balance chart", size: "half" },
-      { id: "surplusChart", label: "Monthly surplus chart", size: "half" },
-      { id: "incExpChart", label: "Income vs Expenses chart", size: "wide" },
-      { id: "topCatsChart", label: "Top expense categories", size: "narrow" },
-      { id: "incomeSources", label: "Income sources", size: "half" },
-      { id: "bvaYear", label: "Envelopes (year)", size: "half" },
-      { id: "debtSnap", label: "Debt snapshot", size: "full" },
-      { id: "summary", label: "Monthly summary table", size: "full" },
-      { id: "yoy", label: "Year-over-Year comparison", size: "full" }
+      { id: "balanceToday", label: "Balance today", size: "full", page: "today" },
+      { id: "safeToSpend", label: "Safe to spend", size: "third", page: "today" },
+      { id: "nextLow", label: "Next low point", size: "third", page: "today" },
+      { id: "dueMonth", label: "Due rest of month", size: "third", page: "today" },
+      { id: "runway", label: "Runway \u2014 next 90 days", size: "full", page: "today" },
+      { id: "upcoming", label: "Upcoming \u2014 next 7", size: "full", page: "today" },
+      { id: "drift", label: "Bills that have drifted", size: "full", page: "today" },
+      { id: "endingSoon", label: "Ending-soon chips", size: "full", page: "today" },
+      { id: "monthlyBrief", label: "What changed this month (AI)", size: "full", page: "today" },
+      { id: "netWorth", label: "Net worth", size: "third", page: "today" },
+      { id: "kpis", label: "KPI tiles", size: "full", page: "reports" },
+      { id: "balanceChart", label: "Balance chart", size: "half", page: "reports" },
+      { id: "surplusChart", label: "Monthly surplus chart", size: "half", page: "reports" },
+      { id: "incExpChart", label: "Income vs Expenses chart", size: "wide", page: "reports" },
+      { id: "topCatsChart", label: "Top expense categories", size: "narrow", page: "reports" },
+      { id: "incomeSources", label: "Income sources", size: "half", page: "reports" },
+      { id: "bvaYear", label: "Envelopes (year)", size: "half", page: "reports" },
+      { id: "debtSnap", label: "Debt snapshot", size: "full", page: "reports" },
+      { id: "summary", label: "Monthly summary table", size: "full", page: "reports" },
+      { id: "yoy", label: "Year-over-Year comparison", size: "full", page: "reports" }
     ];
+    const PAGE_IDS = DASH_WIDGET_DEFS.filter((w) => w.page === view).map((w) => w.id);
     const DASH_ORDER_DEFAULT = DASH_WIDGET_DEFS.map((w) => w.id);
     const dashOrderEff = useMemo(() => {
       const stored = Array.isArray(dashOrder) ? dashOrder.filter((id) => DASH_ORDER_DEFAULT.includes(id)) : [];
@@ -656,6 +720,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       });
       return merged;
     }, [dashOrder]);
+    const pageOrder = dashOrderEff.filter((id) => PAGE_IDS.includes(id));
     // Colour is reserved for state. A balance that is simply fine is ordinary
     // text — it only takes a colour when it has something to say (amber under
     // the alert threshold, red overdrawn). Eleven of the fourteen balance
@@ -715,23 +780,61 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
               </span>
               : <span>{"Above your "}{fmt(alertThreshold)}{" threshold the whole way"}</span>}
         </div>
+        {runway.projectedYear !== null && <div className="runway-note runway-note-projected">
+          <span>
+            {`From Jan 1 this is projected from your repeating entries — ${runway.projectedYear} isn't set up yet.`}
+          </span>
+          {onAddNextYear && <button className="glance-action" onClick={() => onAddNextYear()}>
+            {`Add ${runway.projectedYear}`}
+          </button>}
+        </div>}
       </Card>,
-      balanceToday: () => <GlanceTile title="Balance today">
+      // The hero (review §2.2): the one number people open a budget app for,
+      // at display size, with what this month nets on the plan beneath it.
+      balanceToday: () => <div className="glance-tile glance-hero">
+        <div className="glance-tile-title">Balance today</div>
         <div
-          className="glance-value"
+          className="glance-value glance-hero-value"
           style={{
         color: !glance ? "var(--textLt)" : glance.balanceNow < 0 ? "var(--red)" : glance.balanceNow < alertThreshold ? "var(--amberInk)" : "var(--text)"
       }}
         >
-          {glance ? fmt(glance.balanceNow) : "\u2014"}
+          {glance ? fmt(balanceShown) : "\u2014"}
         </div>
-        {glance && addEntry && <button
-          className="glance-action"
-          onClick={() => setShowReconcile(true)}
-          title="Compare this against your real bank balance and record the difference"
+        <div className="glance-hero-foot">
+          {glance && glance.monthNet !== null && <span
+            className={"glance-hero-delta " + (glance.monthNet > 0 ? "is-up" : glance.monthNet < 0 ? "is-down" : "")}
+            title={`What ${glance.month} nets on the plan: every income less every expense scheduled this month`}
+          >
+            {fmt(glance.monthNet, true)}
+            {` in ${glance.month}`}
+          </span>}
+          {glance && addEntry && <button
+            className="glance-action"
+            onClick={() => setShowReconcile(true)}
+            title="Compare this against your real bank balance and record the difference"
+          >
+            Reconcile…
+          </button>}
+        </div>
+      </div>,
+      safeToSpend: () => <GlanceTile title="Safe to spend">
+        {glance ? <div
+          className="glance-value"
+          style={{
+        color: glance.safe.amount < 0 ? "var(--red)" : "var(--text)"
+      }}
+          title={"Your lowest projected balance " + (glance.safe.payday ? "before " + (glance.safe.paydayDesc || "your next income") : "over the next 60 days") + ", less your " + fmt(alertThreshold) + " alert threshold"}
         >
-          Reconcile…
-        </button>}
+          {fmt(Math.max(0, glance.safe.amount))}
+          <span className="glance-value-sub">
+            {glance.safe.amount < 0
+              ? `${fmt(-glance.safe.amount)} short`
+              : glance.safe.payday
+                ? `until ${MONTHS[glance.safe.payday.getMonth()]} ${glance.safe.payday.getDate()}`
+                : "next 60 days"}
+          </span>
+        </div> : <div className="txl">—</div>}
       </GlanceTile>,
       nextLow: () => <GlanceTile title="Next low point">
         {glance && glance.low ? <div
@@ -744,6 +847,9 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
           <span className="glance-value-sub">
             {glance.daysToLow === 0 ? "today" : `in ${glance.daysToLow}d`}
           </span>
+        </div> : glance ? <div className="glance-value c-text">
+          No dip
+          <span className="glance-value-sub">next 60 days</span>
         </div> : <div
         className="txl"
       >
@@ -909,7 +1015,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         // rest of the page is in, and each year's opening balance carries from
         // the last, so a row on 2 January still shows a balance that follows
         // on from 31 December.
-        const byYear = viewFlows || { [activeYear]: flow };
+        const byYear = lookAhead;
         const ahead = Object.keys(byYear).reduce((acc, y) => acc.concat(byYear[y] || []), [])
           .filter((ev) => ev.date >= today && !completed[ev.id])
           .sort((a, b) => a.date - b.date);
@@ -925,7 +1031,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
           // already see; the date they run out to is the thing they cannot.
           // When fewer than seven remain, that is the more useful fact.
           upcoming.length < 7
-            ? `${upcoming.length} left this year`
+            ? `${upcoming.length} still ahead`
             : `through ${lastShown.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
 }
             </span>
@@ -998,7 +1104,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
             color: amtColor
           }}
                 >
-                  {isInc ? "+" : "-"}
+                  {isInc ? "+" : MINUS}
                   {fmt(ev.amount)}
                 </span>
                 <span
@@ -1105,7 +1211,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
                 <Bar dataKey="close" name="Balance" radius={[4, 4, 0, 0]}>
                   {summaries.map((m, i) => <Cell
                     key={i}
-                    fill={m.close < 0 ? "var(--red)" : m.close < alertThreshold ? "var(--amberInk)" : "var(--text)"}
+                    fill={m.close < 0 ? "var(--red)" : m.close < alertThreshold ? "var(--amberInk)" : "var(--primary)"}
                   />)}
                 </Bar>
               </BarChart> : balView === "line" ? <LineChart
@@ -1115,16 +1221,16 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="month" tick={DASH_AXIS_TICK_X} tickMargin={4} />
-                <YAxis tickFormatter={fmtAxisK} tick={DASH_AXIS_TICK_Y} tickMargin={6} width={44} />
+                <YAxis tickFormatter={fmtAxisK} tick={DASH_AXIS_TICK_Y} tickMargin={6} width={44} fit />
                 <Tooltip content={ChartTip} />
                 <ReferenceLine y={0} stroke="var(--red)" strokeDasharray="4 4" />
                 <Line
                   type="monotone"
                   dataKey="close"
                   name="Balance"
-                  stroke="var(--text)"
+                  stroke="var(--primary)"
                   strokeWidth={2.5}
-                  dot={{ r: 4, fill: "var(--text)" }}
+                  dot={{ r: 4, fill: "var(--primary)" }}
                   activeDot={{ r: 6 }}
                 />
               </LineChart> : <AreaChart
@@ -1134,18 +1240,18 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="month" tick={DASH_AXIS_TICK_X} tickMargin={4} />
-                <YAxis tickFormatter={fmtAxisK} tick={DASH_AXIS_TICK_Y} tickMargin={6} width={44} />
+                <YAxis tickFormatter={fmtAxisK} tick={DASH_AXIS_TICK_Y} tickMargin={6} width={44} fit />
                 <Tooltip content={ChartTip} />
                 <ReferenceLine y={0} stroke="var(--red)" strokeDasharray="4 4" />
                 <Area
                   type="monotone"
                   dataKey="close"
                   name="Balance"
-                  stroke="var(--text)"
+                  stroke="var(--primary)"
                   strokeWidth={2.5}
-                  fill="var(--text)"
-                  fillOpacity={0.12}
-                  dot={{ r: 4, fill: "var(--text)" }}
+                  fill="var(--primary)"
+                  gradient
+                  dot={{ r: 4, fill: "var(--primary)" }}
                 />
               </AreaChart>}
             </ResponsiveContainer>
@@ -1310,7 +1416,8 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
             Top Expense Categories
           </SectionTitle>
           {catView === "bar" && <div
-            className="dash-cat-bar-wrap"
+            ref={catWrapRef}
+            className={"dash-cat-bar-wrap" + (catMore ? " scroll-more" : "")}
             tabIndex={0}
             role="group"
             aria-label="Top expense categories, scrollable"
@@ -1533,7 +1640,8 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         const tColor = !tOver ? "var(--greenDk)" : tDiff <= 5000 ? "var(--amberInk)" : "var(--red)";
         return <>
           <div
-            className="bva-rows-wrap"
+            ref={bvaWrapRef}
+            className={"bva-rows-wrap" + (bvaMore ? " scroll-more" : "")}
             tabIndex={0}
             role="group"
             aria-label="Budget vs actual by category, scrollable"
@@ -2339,21 +2447,22 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       >
         <div className="modal-card customize-modal-card" onClick={(e) => e.stopPropagation()}>
           <SheetHandle onDismiss={() => setShowCustomize(false)} />
-          <div className="customize-title">Customize Dashboard</div>
+          <div className="customize-title">{view === "reports" ? "Customize Reports" : "Customize Today"}</div>
           <div className="customize-note">
-            Everything ticked here is on Today, in this order. Untick a panel to take it off the page — nothing is hidden behind a tap.
+            {`Everything ticked here is on ${view === "reports" ? "Reports" : "Today"}, in this order. Untick a panel to take it off the page — nothing is hidden behind a tap.`}
           </div>
           <div className="customize-list">
-            {dashOrderEff.map((id, idx) => {
+            {pageOrder.map((id, idx) => {
           const w = DASH_WIDGET_DEFS.find((x) => x.id === id);
           if (!w) return null;
           const move = (dir) => {
             haptic();
-            const next = [...dashOrderEff];
+            const next = [...pageOrder];
             const j = idx + dir;
             if (j < 0 || j >= next.length) return;
             [next[idx], next[j]] = [next[j], next[idx]];
-            setDashOrder(next);
+            // The other page's order is kept as it was, after this one's.
+            setDashOrder([...next, ...dashOrderEff.filter((x) => !PAGE_IDS.includes(x))]);
           };
           const item = <div
             key={id}
@@ -2381,8 +2490,8 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
             <button
               aria-label="Move down"
               className="wm-arrow"
-              style={{ opacity: idx === dashOrderEff.length - 1 ? 0.3 : 1 }}
-              disabled={idx === dashOrderEff.length - 1}
+              style={{ opacity: idx === pageOrder.length - 1 ? 0.3 : 1 }}
+              disabled={idx === pageOrder.length - 1}
               onClick={() => move(1)}
             >
               ↓
@@ -2401,7 +2510,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
           </div>
         </div>
       </div>}
-      {entries.length === 0 && <OnboardingWizard
+      {view === "today" && entries.length === 0 && <OnboardingWizard
         yearConfigs={yearConfigs}
         setYearConfigs={setYearConfigs}
         addEntry={addEntry}
@@ -2419,8 +2528,8 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
     </div>
 }
       {(() => {
-      const GLANCE_IDS = ["balanceToday", "nextLow", "dueMonth"];
-      const visible = dashOrderEff.filter((id) => !dashHidden[id] && !(GLANCE_IDS.includes(id) && (!glance || entries.length === 0)));
+      const GLANCE_IDS = ["balanceToday", "safeToSpend", "nextLow", "dueMonth"];
+      const visible = pageOrder.filter((id) => !dashHidden[id] && !(GLANCE_IDS.includes(id) && (!glance || entries.length === 0)));
       const sizeOf = (id) => (DASH_WIDGET_DEFS.find((w) => w.id === id) || {}).size || "full";
       // Rows, not widgets: thirds pack three across and halves two, so the
       // pairing has to be decided over the visible list rather than per
@@ -2467,6 +2576,9 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       // The foot of Today is the way to change what is on it — something you
       // reach for having read the page, not before.
       const foot = <div key="dash-foot" className="dash-foot dash-customize-row" data-noprint={true}>
+        {view === "today" && entries.length > 0 && <button className="dash-foot-reports" onClick={() => setTab("reports")}>
+          {`Reports \u2014 charts and ${activeYear} at a glance \u203a`}
+        </button>}
         {entries.length > 0 && <button className="dash-foot-customize" onClick={() => setShowCustomize(true)}>
           ⚙ Customize
         </button>}

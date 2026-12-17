@@ -2,6 +2,8 @@ import { useMemo } from "../lib/runtime.js";
 import { setHolidayRegion, setStoredHolidays } from "../lib/holidays.js";
 import { accountIdOf, buildYearFlows, computeFlow } from "../lib/dates.js";
 import { accountOpenings, useLS } from "../lib/app-data.js";
+// How far ahead Today looks: the 90-day strip, plus a little slack.
+const FORECAST_DAYS = 92;
   // Every running balance the app shows: each budget year's flow (each
   // opening on the last one's close), the what-if scenario over the same
   // entries, and the account-filtered view of both. Moved out of App as is;
@@ -71,21 +73,53 @@ import { accountOpenings, useLS } from "../lib/app-data.js";
     // A filter naming an account that has since been deleted would silently
     // show an empty budget, which reads as data loss. Fall back to combined.
     const activeAccount = accountFilter && accounts.some((a) => a.id === accountFilter) ? accountFilter : "";
-    const accountYearFlows = useMemo(() => {
-      if (!activeAccount) return null;
+    // One account's share of a set of year flows, each year opening on the
+    // last one's close.
+    const accountView = (flowsByYear, years) => {
       const first = sortedConfigs[0];
       const openings = accountOpenings(accounts, first ? first.openingBalance : 0);
       const out = {};
       let carry = openings[activeAccount] || 0;
-      sortedConfigs.forEach((yc) => {
-        const evs = (yearFlows[yc.year] || []).filter((ev) => accountIdOf(ev) === activeAccount);
+      years.forEach((y) => {
+        const evs = (flowsByYear[y] || []).filter((ev) => accountIdOf(ev) === activeAccount);
         const flow = computeFlow(evs, carry);
-        out[yc.year] = flow;
+        out[y] = flow;
         carry = flow.length ? flow[flow.length - 1].balance : carry;
       });
       return out;
+    };
+    const accountYearFlows = useMemo(() => {
+      if (!activeAccount) return null;
+      return accountView(yearFlows, sortedConfigs.map((yc) => yc.year));
+      // accountView closes over accounts, sortedConfigs and activeAccount.
     }, [activeAccount, accounts, sortedConfigs, yearFlows]);
     const viewFlows = accountYearFlows || yearFlows;
+    // ── Looking ahead past the last budget year ──────────────────────────
+    // Today's forward views (the 90-day strip, the next low point, Upcoming)
+    // need the days ahead whatever year they fall in. In December those run
+    // into a year the household may not have added yet, and there the strip
+    // used to go flat while saying "above your threshold the whole way" about
+    // days it knew nothing about. Recurring entries carry into a new year
+    // automatically when it is added, so this projects exactly that: the same
+    // entries expanded into the missing years, for forecasting only. Nothing
+    // is stored, and only the views that look ahead read it; year lists,
+    // comparisons and search stay on the real years. Events in a projected
+    // year carry `projected: true`.
+    const forecast = useMemo(() => {
+      const last = sortedConfigs.length ? sortedConfigs[sortedConfigs.length - 1].year : null;
+      const horizon = new Date();
+      horizon.setDate(horizon.getDate() + FORECAST_DAYS);
+      if (last === null || horizon.getFullYear() <= last) return { flows: viewFlows, projectedYears: [] };
+      const projectedYears = [];
+      for (let y = last + 1; y <= horizon.getFullYear(); y++) projectedYears.push(y);
+      const configs = [...sortedConfigs, ...projectedYears.map((year) => ({ year, openingBalance: 0 }))];
+      const all = buildYearFlows(entries, configs, overridesByYr);
+      projectedYears.forEach((y) => (all[y] || []).forEach((ev) => {
+        ev.projected = true;
+      }));
+      return { flows: activeAccount ? accountView(all, configs.map((yc) => yc.year)) : all, projectedYears };
+      // accountView closes over accounts, sortedConfigs and activeAccount.
+    }, [entries, overridesByYr, sortedConfigs, viewFlows, activeAccount, accounts]);
     const activeFlow = viewFlows[activeYear] || [];
     const activeOpenBal = useMemo(() => {
       if (!activeAccount) return openBalOf(yearFlows);
@@ -96,5 +130,5 @@ import { accountOpenings, useLS } from "../lib/app-data.js";
     }, [activeAccount, accounts, sortedConfigs, activeYear, yearConfigs, yearFlows, viewFlows]);
     const prevYearConfigured = yearConfigs.some((yc) => Number(yc.year) === Number(activeYear) - 1);
     const prevYearFlow = prevYearConfigured ? yearFlows[activeYear - 1] || [] : [];
-  return { yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioActive, scenarioFlows, sortedConfigs, openBalOf, accountFilter, setAccountFilter, activeAccount, accountYearFlows, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow };
+  return { forecastFlows: forecast.flows, projectedYears: forecast.projectedYears, yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioActive, scenarioFlows, sortedConfigs, openBalOf, accountFilter, setAccountFilter, activeAccount, accountYearFlows, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow };
   }

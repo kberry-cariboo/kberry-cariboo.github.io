@@ -1,0 +1,10 @@
+{
+  "src/lib": {
+    "functions": 64.6,
+    "branches": 82.7
+  },
+  "src": {
+    "functions": 64.6,
+    "branches": 83.4
+  }
+}

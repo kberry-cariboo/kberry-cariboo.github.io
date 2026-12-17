@@ -1,3 +1,5 @@
+import { expandEntries, parseDate } from "./dates.js";
+
   // What a recurring bill actually costs, against what the entry still says.
   //
   // The app already records the real figure: "Actual Amount Paid" on an
@@ -72,6 +74,18 @@
     // telling someone to "update" it to the middle of its own swing is noise.
     agreement: 2 / 3,
   };
+  // Whether an ended entry still has an occurrence on or after `from`
+  // (YYYY-MM-DD). Only asked of entries with an end date, so the years to
+  // expand are bounded.
+  function hasOccurrenceFrom(entry, from) {
+    if (entry.recurEnd < from) return false;
+    const fromD = parseDate(from);
+    const endY = Number(String(entry.recurEnd).slice(0, 4));
+    for (let y = fromD.getFullYear(); y <= endY; y++) {
+      if (expandEntries([entry], y, {}).some((ev) => ev.date >= fromD)) return true;
+    }
+    return false;
+  }
   // One entry's finding, or null when it has not drifted. Exposed separately
   // so the reasoning is testable a case at a time.
   export function driftForEntry(entry, overridesByYr, opts: Partial<typeof DRIFT_DEFAULTS> & { asOf?: string } = {}) {
@@ -79,15 +93,19 @@
     // A one-time entry has no plan to drift from, and a zero amount has no
     // percentage to be off by.
     if (!entry || !entry.repeats) return null;
-    // An entry that has already finished cannot be corrected: changing its
-    // amount moves no future occurrence, so reporting it is an instruction the
-    // user cannot usefully follow. This matters more than it sounds, because
+    // An entry that has finished cannot be corrected: changing its amount
+    // moves no future occurrence, so reporting it is an instruction the user
+    // cannot usefully follow. This matters more than it sounds, because
     // accepting a suggestion *creates* such an entry — the edit path splits
-    // the old definition off at the end of last month and starts a new one
-    // carrying the new figure. Without this, the bill you just corrected
-    // would stay on the list, still citing the actuals that are now the
-    // historical entry's own.
-    if (o.asOf && entry.recurEnd && entry.recurEnd < o.asOf) return null;
+    // the old definition off and starts a new one carrying the new figure.
+    // Without this, the bill you just corrected would stay on the list, still
+    // citing the actuals that are now the historical entry's own.
+    //
+    // "Finished" means no occurrence left from today on, not an end date in
+    // the past: the split lands on the new schedule's next occurrence, so on
+    // 3 September a bill due on the 12th ends the old definition on 11
+    // September, after today, with nothing left to charge.
+    if (o.asOf && entry.recurEnd && !hasOccurrenceFrom(entry, o.asOf)) return null;
     const planned = entry.amount;
     if (!Number.isFinite(planned) || planned <= 0) return null;
 

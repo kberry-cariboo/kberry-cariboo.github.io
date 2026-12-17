@@ -1,6 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "../lib/runtime.js";
 import { depositShiftNote, isInflowEvent, signedAmount } from "../lib/dates.js";
-import { fmt, fmtDate } from "../lib/format.js";
+import { MINUS, fmt, fmtDate } from "../lib/format.js";
 import { CAT_PALETTE, CategoriesContext, DEFAULT_ALERT_THRESHOLD, MONTHS, chipDot, haptic, prefersReducedMotion, railTone, useIsCoarsePointer, useRovingTabs, varianceTitle } from "../lib/app-data.js";
 import { ContextMenu } from "./forms.js";
 import { Icon } from "./misc-ui.js";
@@ -422,7 +422,7 @@ import { Icon } from "./misc-ui.js";
           className="cf-menu-item cf-menu-item--compact template-item"
         >
           <span className="fw-600">{t.desc}</span>
-          <span className="template-item-amount">{isInflowEvent(t) ? "+" : "-"}{fmt(t.amount)}</span>
+          <span className="template-item-amount">{isInflowEvent(t) ? "+" : MINUS}{fmt(t.amount)}</span>
         </button>)}
       </div>}
     </div>;
@@ -536,12 +536,17 @@ import { Icon } from "./misc-ui.js";
   // `help` puts a HelpTip beside the heading — the section's explanatory
   // paragraph without the paragraph. (Defined below this line but hoisted, as
   // everything in this bundle's shared scope is.)
+  // The plain text of a heading's children, so its help tip is "Help:
+  // Activity" rather than a bare "Help" — which on a wide screen is also the
+  // sidebar's Help row, two controls with one name.
+  const textOf = (c): string => typeof c === "string" || typeof c === "number" ? String(c).trim()
+    : Array.isArray(c) ? c.map(textOf).filter(Boolean).join(" ") : "";
   export const SectionTitle = ({ children, action, className, help }: SectionTitleProps) => <div
     className={"cf-row-between " + (className || "mb-12")}
   >
     <div className="section-title-wrap">
       <h2 className="cf-section-title-text">{children}</h2>
-      {help && <HelpTip label={typeof children === "string" ? children : ""} text={help} />}
+      {help && <HelpTip label={textOf(children) || "this section"} text={help} />}
     </div>
     {action}
   </div>;
@@ -1128,3 +1133,62 @@ import { Icon } from "./misc-ui.js";
       </div>
     </div>;
   };
+  // A vertical scroll box that says when there's more below. The dashboard's
+  // fixed-height lists (Top expense categories, Budget vs Actual) used to cut
+  // their last visible row in half with nothing else to say the list went
+  // on, which read as a layout bug. Pass the returned ref to the box and add
+  // `scroll-more` to its class while `more` is true: the bottom edge fades
+  // until you reach the end.
+  export function useMoreBelow(): [(el: HTMLElement | null) => void, boolean] {
+    const [el, setEl] = useState(null);
+    const [more, setMore] = useState(false);
+    useEffect(() => {
+      if (!el) return;
+      const update = () => setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+      update();
+      el.addEventListener("scroll", update, { passive: true });
+      window.addEventListener("resize", update);
+      // Rows arrive and change after mount (a year switch, a new target).
+      const mo = typeof MutationObserver !== "undefined" ? new MutationObserver(update) : null;
+      if (mo) mo.observe(el, { childList: true, subtree: true });
+      return () => {
+        el.removeEventListener("scroll", update);
+        window.removeEventListener("resize", update);
+        if (mo) mo.disconnect();
+      };
+    }, [el]);
+    return [setEl, more];
+  }
+  // A figure that eases to its new value over ~150ms instead of jumping
+  // (review §2.1). Marking a bill paid or undoing a delete changes the
+  // balance by a number the eye can miss; the short count says something
+  // happened, and where. The first render shows the value as is, and with
+  // reduced motion asked for it never animates. Cents in, cents out —
+  // rounded, so fmt never sees a fraction of a cent.
+  export function useTweenedNumber(value: number, ms = 150): number {
+    const [shown, setShown] = useState(value);
+    const from = useRef(value);
+    useEffect(() => {
+      if (!Number.isFinite(value)) {
+        setShown(value);
+        return;
+      }
+      const start = Number.isFinite(from.current) ? from.current : value;
+      from.current = value;
+      if (start === value || prefersReducedMotion() || typeof requestAnimationFrame !== "function") {
+        setShown(value);
+        return;
+      }
+      let raf = 0;
+      const t0 = performance.now();
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / ms);
+        const eased = 1 - (1 - k) * (1 - k);
+        setShown(Math.round(start + (value - start) * eased));
+        if (k < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+      return () => cancelAnimationFrame(raf);
+    }, [value, ms]);
+    return shown;
+  }

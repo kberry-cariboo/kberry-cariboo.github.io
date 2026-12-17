@@ -15,11 +15,10 @@
 
 // The one knob. Every date in this household, the budget year it is filed
 // under and the year its targets are keyed by all come off it, so rolling the
-// fixture forward is this line and nothing else. tests/regression.mjs and
-// tests/layout-sweep.mjs both refuse to run when "today" is outside it, with
-// a message that says to change this — a household whose year has passed
-// reports nine failures that all mean "there is no data", and that is a
-// miserable thing to debug from the failures alone.
+// fixture forward is this line and nothing else. It no longer has to roll:
+// every browser suite pins its pages to 3 September of this year rather than
+// reading the machine's clock, so the suite passes the same in any month of
+// any year. A CF_FAKE_TODAY outside this year is refused, with a message.
 //
 // Keep it a year whose *weekdays* the suite has been checked against: several
 // tests assert behaviour that depends on which day of the week a date falls

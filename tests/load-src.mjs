@@ -16,6 +16,8 @@
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { createHash } from 'crypto';
+import { mkdirSync, writeFileSync } from 'fs';
 
 const require = createRequire(import.meta.url);
 const esbuild = require('esbuild');
@@ -39,12 +41,37 @@ const STUBS = () => ({
   CF_VERSION: 'test',
 });
 
-export function loadSrc(files, globals = {}) {
+// Coverage (scripts/coverage.mjs sets CF_COVERAGE): code run through
+// `new Function` has no file, so V8's coverage of it can't be mapped back to
+// src/. In that mode each bundle is written to .coverage/bundles with an
+// inline sourcemap and loaded with require, which V8 and c8 both understand.
+const COVERAGE = !!process.env.CF_COVERAGE;
+const run = (code, names, values) => {
+  if (!COVERAGE) return new Function(...names, code + '\nreturn __src;')(...values);
+  const MAP = /\n\/\/# sourceMappingURL=[^\n]*\s*$/;
+  const map = (code.match(MAP) || [''])[0];
+  const body = code.replace(MAP, '');
+  // The wrapper opens on the bundle's first line, so every mapped line stays
+  // where the sourcemap says it is.
+  const text = `module.exports = function (${names.join(', ')}) {` + body + '\nreturn __src;\n};' + map + '\n';
+  const dir = join(ROOT, '.coverage', 'bundles');
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, createHash('sha1').update(text).digest('hex').slice(0, 16) + '.cjs');
+  writeFileSync(file, text);
+  return require(file)(...values);
+};
+
+// `opts.reactAtLoad`: hand the test's React to the modules while they load,
+// too. For a test that runs a hook itself with a minimal React (useCallback
+// returning its function): the hooks are destructured at load time, so the
+// lenient stand-in would otherwise be the one they keep.
+export function loadSrc(files, globals = {}, opts = {}) {
   const entry = files.map((f) => `export * from ${JSON.stringify(join(ROOT, f))};`).join('\n');
   const res = esbuild.buildSync({
     ...JSX_OPTIONS,
     stdin: { contents: entry, resolveDir: ROOT, sourcefile: 'test-entry.js' },
     bundle: true, format: 'iife', globalName: '__src', write: false, logLevel: 'silent', target: 'es2020',
+    ...(COVERAGE ? { sourcemap: 'inline', sourcesContent: false, sourceRoot: ROOT + '/' } : {}),
   });
   const base = STUBS();
   const scope = Object.assign(base, globals);
@@ -57,7 +84,7 @@ export function loadSrc(files, globals = {}) {
   // React as they load — so loading gets a lenient React, and once loading is
   // done every React.x call goes to the test's. (Hooks destructured at load
   // time keep the lenient versions; the guarantee is for calls made later.)
-  if (globals.React) {
+  if (globals.React && !opts.reactAtLoad) {
     let target = anything();
     scope.React = new Proxy(function () {}, {
       get: (t, k) => target[k],
@@ -65,10 +92,10 @@ export function loadSrc(files, globals = {}) {
       construct: (t, args) => new target(...args),
     });
     const names = Object.keys(scope);
-    const mod = new Function(...names, res.outputFiles[0].text + '\nreturn __src;')(...names.map((k) => scope[k]));
+    const mod = run(res.outputFiles[0].text, names, names.map((k) => scope[k]));
     target = globals.React;
     return mod;
   }
   const names = Object.keys(scope);
-  return new Function(...names, res.outputFiles[0].text + '\nreturn __src;')(...names.map((k) => scope[k]));
+  return run(res.outputFiles[0].text, names, names.map((k) => scope[k]));
 }

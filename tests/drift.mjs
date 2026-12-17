@@ -135,6 +135,20 @@ const actuals = (list, id = 'hydro', year = 2026, field = 'actualAmount') => {
     driftForEntry(ended, actuals([14000, 14200, 13800])) !== null);
 }
 {
+  // Accepting on 3 September a bill due on the 12th: the split ends the old
+  // definition the day before the new one's first date, 11 September, which
+  // is after today but has no occurrence left. It is finished all the same.
+  const split = entry({ startDate: '2026-01-12', recurUnit: 'month', recurEvery: 1, recurEnd: '2026-09-11' });
+  check('quiet: an entry whose end date is ahead but has no date left is finished',
+    driftForEntry(split, actuals([14000, 14200, 13800]), { asOf: '2026-09-03' }) === null);
+  const live = entry({ startDate: '2026-01-12', recurUnit: 'month', recurEvery: 1, recurEnd: '2026-09-12' });
+  check('quiet: ...but one with a date still to come before its end is reported',
+    driftForEntry(live, actuals([14000, 14200, 13800]), { asOf: '2026-09-03' }) !== null);
+  const nextYear = entry({ startDate: '2026-01-12', recurUnit: 'month', recurEvery: 1, recurEnd: '2027-01-20' });
+  check('quiet: an end date in next year is looked for across the year boundary',
+    driftForEntry(nextYear, actuals([14000, 14200, 13800]), { asOf: '2026-12-20' }) !== null);
+}
+{
   // A tenth is the floor, so a mortgage a few dollars out stays quiet.
   const d = driftForEntry(entry({ amount: 165000 }), actuals([166000, 166200, 165900]));
   check('quiet: a 0.6% wobble on a large bill is noise',

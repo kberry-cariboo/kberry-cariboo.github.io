@@ -30,7 +30,7 @@ const CORRECTNESS = {
 export default [
   {
     // A no-`files` ignores block is a global ignore in flat config.
-    ignores: ["src/vendor/**", "src/bootstrap-head.js", "src/bootstrap-tail.js", "src/**/*.d.ts", "index.html"]
+    ignores: ["src/vendor/**", "src/bootstrap-head.js", "src/bootstrap-tail.js", "src/**/*.d.ts", "index.html", ".coverage/**"]
   },
   {
     files: ["src/**/*.ts", "src/**/*.tsx"],

@@ -15,16 +15,24 @@
     "test:browser": "node scripts/test.mjs browser",
     "test:sql": "node scripts/test.mjs sql",
     "test:all": "node scripts/test.mjs all",
+    "coverage": "node scripts/coverage.mjs",
     "check": "npm run build && npm run typecheck && npm run lint && npm run test:fast"
   },
   "devDependencies": {
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "c8": "12.0.0",
     "esbuild": "0.28.2",
     "eslint": "^10.17.0",
     "playwright": "1.66.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "typescript7": "npm:typescript@7.0.2"
+  },
+  "overrides": {
+    "test-exclude": {
+      "glob": "14.0.9",
+      "minimatch": "11.0.14"
+    }
   }
 }

@@ -1,7 +1,7 @@
 import { genId, safeStorage, useCallback, useEffect, useMemo, useRef, useState } from "./lib/runtime.js";
 import { todayStr } from "./lib/dates.js";
 import { getBiometricCredId } from "./lib/biometric.js";
-import { ACTIVITY_LIMIT, sbChangePassword, useHousehold, useHouseholdData, useHouseholdState, useMemberPrefs } from "./lib/household-sync.js";
+import { ACTIVITY_LIMIT, exportHouseholdBackup, sbChangePassword, useHousehold, useHouseholdData, useHouseholdState, useMemberPrefs } from "./lib/household-sync.js";
 import { APP_VERSION, CategoriesContext, DARK, HouseholdContext, LIGHT, LOGO_SRC, YEAR_COLORS, haptic, lowBalanceEpisodes, prefersReducedMotion, useLS, useRovingTabs, viewName } from "./lib/app-data.js";
 import { aiProbeProxy } from "./lib/ai.js";
 import { MobileYearBadge } from "./components/primitives.js";
@@ -29,6 +29,8 @@ import { useThemeAndFormat } from "./app/use-theme-and-format.js";
 import { useGlobalSearch } from "./app/use-global-search.js";
 import { useUndoStack } from "./app/use-undo-stack.js";
 import { useLowBalance } from "./app/use-low-balance.js";
+import { useDataGuard } from "./app/use-data-guard.js";
+import { CommandPalette, YOU_TITLES } from "./components/command-palette.js";
 import { useBudgetActions } from "./app/use-budget-actions.js";
 import { useGoalRollovers } from "./app/use-goal-rollovers.js";
 import { useAppNotices } from "./app/use-app-notices.js";
@@ -186,7 +188,7 @@ import { useAppNotices } from "./app/use-app-notices.js";
     // Not household fields: which month the Budget tab is showing and how its
     // columns are ordered are per-device view preferences.
     const [budgetMonth, setBudgetMonth] = useLS("cf_budgetMonth", (new Date()).getMonth());
-    const { globalSearch, setGlobalSearch, searchScopeLabel } = useGlobalSearch({ tab, flowSub, activeYear, setTab, setFlowSub });
+    const { globalSearch, setGlobalSearch, searchScopeLabel, searchPlaceholder } = useGlobalSearch({ tab, flowSub, activeYear, setTab, setFlowSub });
     const [menuOpen, setMenuOpen] = useState(false);
     const [profileForm, setProfileForm] = useState(null);
     useEffect(() => {
@@ -239,11 +241,27 @@ import { useAppNotices } from "./app/use-app-notices.js";
       return me ? me.role || "member" : null;
     }, [members, sessionUser]);
     const canWrite = myRole !== "viewer";
+    // Every record that reaches the list is read against the data rules
+    // before autosave can send it anywhere (lib/invariants.ts).
+    useDataGuard({ entries, setEntries, logActivity });
+    // Where the command palette sends you. Sub-pages are set before the tab
+    // so the hash the route hook writes names the page, not its default.
+    const paletteGo = useCallback((t, sub) => {
+      if (t === "flow" && sub) setFlowSub(sub);
+      if (t === "plan" && sub) setPlanSub(sub);
+      if (t === "you") setYouSub(sub || null);
+      setTab(t);
+    }, [setTab, setFlowSub, setPlanSub, setYouSub]);
+    const paletteFindEntry = useCallback((desc) => {
+      setFlowSub("entries");
+      setTab("flow");
+      setGlobalSearch(desc);
+    }, [setTab, setFlowSub, setGlobalSearch]);
     const householdCtx = useMemo(() => ({ members, sessionUser, accounts, logActivity, canWrite, myRole }), [members, sessionUser, accounts, logActivity, canWrite, myRole]);
     const { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
     useThemeAndFormat({ darkMode, sessionUser, locale, currency });
     const yearRoving = useRovingTabs(".year-pill-btn");
-    const { yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioFlows, sortedConfigs, setAccountFilter, activeAccount, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow } = useFlows({ entries, yearConfigs, overridesByYr, holidays, holidayRegionCode, accounts, activeYear });
+    const { forecastFlows, projectedYears, yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioFlows, sortedConfigs, setAccountFilter, activeAccount, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow } = useFlows({ entries, yearConfigs, overridesByYr, holidays, holidayRegionCode, accounts, activeYear });
     // Skipped occurrences never appear in activeFlow (expandEntries drops
     // them before they reach it) — this is the one place that reads
     // overridesByYr directly to surface them so a skip can be found and
@@ -318,10 +336,16 @@ import { useAppNotices } from "./app/use-app-notices.js";
     const { appFindings, appNotices } = useAppNotices({ activeFlow, activeYear, debtData, debtExtra, canWrite, showLowBanner, tab, navLowInfo, alertThresh, lowBannerKey, setLowBannerDismissed, setTab, showBackupNudge, dismissBackup, entries, setEntries, yearConfigs, setActiveYear, setYouSub });
     const { notifyEnabled, setNotifyEnabled, notifPerm, notifyHour, setNotifyHour, pushState, enableNotifications, disableNotifications } = useNotifications({ household, yearFlows, completed, alertThresh, activeYear, activeFlow, navLowInfo, todayKey });
     const tabs = [
-      { id: "today", label: "Today" },
-      { id: "flow", label: "Flow" },
-      { id: "envelopes", label: "Envelopes" },
-      { id: "plan", label: "Plan" }
+      { id: "today", label: "Today", icon: "home" },
+      { id: "flow", label: "Flow", icon: "trending-up" },
+      { id: "envelopes", label: "Envelopes", icon: "scale" },
+      { id: "plan", label: "Plan", icon: "target" },
+      { id: "reports", label: "Reports", icon: "chart-grouped" }
+    ];
+    const sideTabs = [
+      { id: "alerts", label: "Alerts", icon: "bell" },
+      { id: "you", label: "Settings", icon: "settings" },
+      { id: "help", label: "Help", icon: "help" }
     ];
     if (authLoading) {
       return null;
@@ -425,7 +449,7 @@ import { useAppNotices } from "./app/use-app-notices.js";
                     // it searches depends on where you are: Plan and Entries filter in
                     // place, everything else lands on the Budget month that matches.
                     aria-label={searchScopeLabel}
-                    placeholder={searchScopeLabel}
+                    placeholder={searchPlaceholder}
                     title={searchScopeLabel}
                     autoComplete="off"
                     value={globalSearch}
@@ -526,6 +550,12 @@ import { useAppNotices } from "./app/use-app-notices.js";
             if (el) el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
           }, 150);
         } }] : [],
+        // The phone's bottom bar has four places and the compose button;
+        // Reports is the fifth place, so on a phone this is where it lives.
+        { label: "Reports", icon: "chart-grouped", action: () => {
+          setMenuOpen(false);
+          setTab("reports");
+        } },
         { label: "Help", icon: "help", action: () => {
           setMenuOpen(false);
           setTab("help");
@@ -678,12 +708,9 @@ import { useAppNotices } from "./app/use-app-notices.js";
                 onClick={() => setTab(t.id)}
                 aria-current={tab === t.id ? "page" : void 0}
                 className="tab-bar-btn"
-                style={{
-      borderBottom: tab === t.id ? "3px solid var(--amber)" : "3px solid transparent",
-      color: tab === t.id ? "#fff" : "rgba(255,255,255,0.55)"
-    }}
               >
-                {t.label}
+                <Icon name={t.icon} size={16} className="tab-bar-icon" />
+                <span className="tab-bar-label">{t.label}</span>
                 {t.id === "today" && activeFlow.filter((ev) => {
       const today = new Date();
       const n = new Date(today);
@@ -698,6 +725,28 @@ import { useAppNotices } from "./app/use-app-notices.js";
                   <Icon name="search" size={11} />
                 </span>}
               </button>)}
+              {// On a wide screen the bar is a sidebar (review §2.6), and the
+      // places that otherwise live behind the header's icons get a row
+      // each. Below that width these stay hidden: the header has them.
+      sideTabs.map((t) => <button
+        key={t.id}
+        onClick={() => setTab(t.id)}
+        aria-current={tab === t.id ? "page" : void 0}
+        className="tab-bar-btn tab-bar-btn--side"
+      >
+        <Icon name={t.icon} size={16} className="tab-bar-icon" />
+        <span className="tab-bar-label">{t.label}</span>
+      </button>)}
+              <button
+                className="tab-bar-btn tab-bar-btn--side tab-bar-palette"
+                onClick={() => window.dispatchEvent(new CustomEvent("cf:palette"))}
+                aria-label="Search and commands"
+                aria-keyshortcuts="Meta+K Control+K"
+              >
+                <Icon name="search" size={16} className="tab-bar-icon" />
+                <span className="tab-bar-label">Search & commands</span>
+                <kbd className="tab-bar-kbd">⌘K</kbd>
+              </button>
             </nav>
           </header>
           {(pullProgress > 0 || pullActive) && <div
@@ -716,11 +765,27 @@ import { useAppNotices } from "./app/use-app-notices.js";
             onCompose={() => window.dispatchEvent(new CustomEvent("cf:quickadd"))}
           />
           <FeedbackToast />
+          <CommandPalette
+            years={sortedConfigs.map((yc) => yc.year)}
+            activeYear={activeYear}
+            entries={entries}
+            youTitles={YOU_TITLES}
+            go={paletteGo}
+            setActiveYear={setActiveYear}
+            addNextYear={canWrite ? () => addNextYearInline({ stay: true }) : void 0}
+            exportBackup={() => exportHouseholdBackup(houseValues)}
+            toggleDark={() => setDarkMode((v) => !v)}
+            findEntry={paletteFindEntry}
+          />
           <main id="main-content" tabIndex={-1} className="cf-page content-area">
             <h1 className="cf-visually-hidden">{viewName(tab, flowSub, planSub)}</h1>
             <NoticeStack notices={appNotices} />
             <ErrorBoundary>
-              {tab === "today" &&<DashboardView
+              {(tab === "today" || tab === "reports") &&<DashboardView
+                // Today and Reports are two pages of one set of panels; the
+                // key keeps their local state (open sheets, toggles) apart.
+                key={tab}
+                view={tab}
                 flow={activeFlow}
                 openBal={activeOpenBal}
                 yearFlows={yearFlows}
@@ -729,6 +794,12 @@ import { useAppNotices } from "./app/use-app-notices.js";
                 // January, and activeFlow is one year, so the January half was simply
                 // not in the array to be found.
                 viewFlows={viewFlows}
+                // viewFlows plus any year inside the next 90 days that hasn't been
+                // added yet, projected from the recurring entries. Only the views
+                // that look ahead (the strip, the low point, Upcoming) read it.
+                forecastFlows={forecastFlows}
+                projectedYears={projectedYears}
+                onAddNextYear={() => addNextYearInline({ stay: true })}
                 yearConfigs={sortedConfigs}
                 alertThreshold={alertThresh}
                 activeYear={activeYear}

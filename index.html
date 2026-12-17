@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-lJc7oPue1vzJz8L4R8FNqJJYZWoH4eylFQyhuUMNZKk=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-fpUNLtNXhqLCn+Kw/qa9r61Re4EIHfQ3dl+IJtVoFHY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-FgAfTGdgYsU+W0abpg5VEOTb6dqV4/ytIL88hgwO4Fs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A"/>
@@ -104,7 +104,15 @@
            fills what it's given, with the token left as the reference the
            card layouts are tuned against. */
         :root{--font-ui:'Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
-              --font-mono:'Spline Sans Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+              --font-code:'Spline Sans Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+              /* Figures (review §2.1): the sans face with tabular figures, not
+                 monospace. Columns still align — tnum gives every digit one
+                 width — but a ledger stops reading like a terminal. Every rule
+                 that used the mono face for numbers uses this token, and the
+                 html rule turns tabular figures on app-wide, so a balance in a
+                 tile lines up with the one under it too. Spline Sans Mono stays
+                 only where the text is code-like (the build tag). */
+              --font-mono:var(--font-ui);
               --container-w:1200px;--container-w-mobile:430px;--container-gutter:var(--space-24);
               /* How wide a name-then-value row may run before the pair stops
                  reading as a pair. Charts and tables use --container-w. */
@@ -206,7 +214,18 @@
              also grow starts to look small beside the body text under it.
              Nothing here is fluid — see the clamp() sizes below for the four
              places where that earns its keep. */
-          --fs-3xs:0.6875rem; --fs-2xs:0.75rem; --fs-xs:0.8125rem; --fs-sm:0.875rem; --fs-md:0.9375rem; --fs-lg:1rem; --fs-xl:1.0625rem; --fs-2xl:1.1875rem; --fs-3xl:1.375rem; --fs-4xl:1.625rem; --fs-5xl:1.875rem; --fs-6xl:2.125rem;
+          /* December 2026 (review §2.1): a real scale. Today alone had eight
+             sizes on one screen, one or two pixels apart, so nothing read as
+             more important than its neighbour. The twelve tokens now land on
+             six steps — 12 / 14 / 16 / 20 / 24 / 32 — and every rule keeps its
+             token, so the scale stays one edit to this block:
+               3xs 2xs        12   captions, chips, axis labels
+               xs  sm  md     14   body, table rows, buttons
+               lg  xl         16   card titles, emphasised body
+               2xl 3xl        20   section headings, tile figures
+               4xl            24   page headings
+               5xl 6xl        32   the display figure (balance today) */
+          --fs-3xs:0.75rem; --fs-2xs:0.75rem; --fs-xs:0.875rem; --fs-sm:0.875rem; --fs-md:0.875rem; --fs-lg:1rem; --fs-xl:1rem; --fs-2xl:1.25rem; --fs-3xl:1.25rem; --fs-4xl:1.5rem; --fs-5xl:2rem; --fs-6xl:2rem;
         }
         :root{
           --space-2:0.125rem; --space-4:0.25rem; --space-6:0.375rem; --space-8:0.5rem; --space-10:0.625rem; --space-12:0.75rem; --space-14:0.875rem; --space-16:1rem; --space-18:1.125rem; --space-20:1.25rem; --space-24:1.5rem; --space-28:1.75rem; --space-32:2rem;
@@ -349,6 +368,7 @@
           --shadowMd:0 2px 6px rgba(10,20,16,0.06);
           --shadowLg:0 6px 24px rgba(10,20,16,0.10);
           --shadowXl:0 18px 48px rgba(10,20,16,0.16);
+          --shadowCard:0 1px 2px rgba(10,20,16,0.04),0 6px 20px rgba(10,20,16,0.06);
           --accent:#31607F;
           --accentLt:#E9EFF5;
           --chipKeep:100%;
@@ -391,6 +411,7 @@
             --shadowMd:0 2px 6px rgba(0,0,0,0.45);
             --shadowLg:0 6px 24px rgba(0,0,0,0.5);
             --shadowXl:0 18px 48px rgba(0,0,0,0.6);
+            --shadowCard:0 1px 2px rgba(0,0,0,0.3),0 6px 20px rgba(0,0,0,0.28);
             --accent:#7FA8CB;
             --accentLt:#17232B;
             --chipKeep:60%;
@@ -428,6 +449,7 @@
           --shadowMd:0 2px 6px rgba(0,0,0,0.45);
           --shadowLg:0 6px 24px rgba(0,0,0,0.5);
           --shadowXl:0 18px 48px rgba(0,0,0,0.6);
+          --shadowCard:0 1px 2px rgba(0,0,0,0.3),0 6px 20px rgba(0,0,0,0.28);
           --accent:#7FA8CB;
           --accentLt:#17232B;
           --chipKeep:60%;
@@ -520,10 +542,36 @@
         .helptip-bubble.is-open{opacity:1;visibility:visible;transform:translateY(0);}
 
         /* ── Shared component classes (replaces repeated inline styles) ── */
-        .cf-card{background:var(--bgCard);border-radius:var(--radius-10);border:1px solid var(--border);
+        /* Elevation (review §2.1): one soft shadow and a 16px radius, with the
+           border dropped to a hairline. Border-only cards on the same surface
+           blended into each other; the shadow separates them without adding
+           lines. */
+        .cf-card{background:var(--bgCard);border-radius:var(--radius-16);border:1px solid color-mix(in srgb, var(--border) 60%, transparent);
+          box-shadow:var(--shadowCard);
           padding:var(--space-20) var(--space-24);
           transition:border-color var(--dur-base) var(--ease-default),box-shadow var(--dur-base) var(--ease-out);}
         .cf-card--flush{padding:0;overflow:hidden;}
+        /* ── Command palette (⌘K) ── */
+        .modal-overlay.palette-overlay{align-items:flex-start;justify-content:center;padding-top:12vh;}
+        .palette-card{width:min(640px,calc(100vw - 2rem));background:var(--bgCard);color:var(--text);border-radius:var(--radius-16);
+          box-shadow:var(--shadowXl);overflow:hidden;display:flex;flex-direction:column;max-height:70vh;}
+        .palette-input-row{display:flex;align-items:center;gap:var(--space-10);padding:var(--space-14) var(--space-16);
+          border-bottom:1px solid var(--border);color:var(--textLt);}
+        .palette-input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--text);
+          font:inherit;font-size:var(--fs-lg);}
+        .palette-kbd,.palette-foot kbd{font:inherit;font-size:var(--fs-2xs);color:var(--textMid);border:1px solid var(--border);
+          border-radius:var(--radius-4);padding:0 var(--space-6);background:var(--stripe);}
+        .palette-list{list-style:none;margin:0;padding:var(--space-6);overflow-y:auto;}
+        .palette-group{font-size:var(--fs-2xs);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--textLt);
+          padding:var(--space-10) var(--space-10) var(--space-4);}
+        .palette-opt{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12);min-height:40px;
+          padding:var(--space-8) var(--space-10);border-radius:var(--radius-8);cursor:pointer;font-size:var(--fs-sm);}
+        .palette-opt.is-sel{background:var(--accentLt);color:var(--text);}
+        .palette-opt-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .palette-opt-hint{flex-shrink:0;color:var(--textMid);font-size:var(--fs-2xs);}
+        .palette-empty{padding:var(--space-16);color:var(--textLt);font-size:var(--fs-sm);}
+        .palette-foot{display:flex;gap:var(--space-16);padding:var(--space-8) var(--space-16);border-top:1px solid var(--border);
+          font-size:var(--fs-2xs);color:var(--textLt);}
         .modal-overlay{position:fixed;inset:0;background:var(--scrim-modal);z-index:2000;
           display:flex;align-items:center;justify-content:center;padding:var(--space-16);}
         .skip-link{position:absolute;left:-9999px;top:0;z-index:3000;
@@ -723,7 +771,13 @@
         .form-ok-text{color:var(--greenDk);font-size:var(--fs-xs);margin-bottom:var(--space-10);}
         .tab-bar{display:flex;gap:var(--space-2);font-size:initial;line-height:initial;padding:0 var(--container-gutter);}
         .tab-bar-btn{font-size:var(--fs-sm);font-weight:600;padding:var(--space-12) var(--space-18);border:none;cursor:pointer;
-          background:transparent;transition:color var(--dur-base),border-color var(--dur-base);}
+          background:transparent;transition:color var(--dur-base),border-color var(--dur-base),background var(--dur-base);
+          border-bottom:3px solid transparent;color:var(--on-dark-60);}
+        .tab-bar-btn[aria-current="page"]{border-bottom-color:var(--amber);color:var(--ink-on-accent);}
+        .tab-bar-btn:hover{color:var(--ink-on-accent);}
+        /* The icons, the extra rows and the ⌘K row belong to the sidebar
+           only; the horizontal strip stays words. */
+        .tab-bar-icon,.tab-bar-btn--side,.tab-bar-kbd{display:none;}
         .tab-alert-dot{margin-left:var(--space-6);color:var(--ink-on-accent);border-radius:var(--radius-10);padding:1px var(--space-6);
           font-size:var(--fs-3xs);font-weight:700;}
         .tab-search-dot{margin-left:var(--space-6);display:inline-flex;}
@@ -1023,6 +1077,44 @@
         .month-amt-label{font-size:var(--fs-3xs);color:var(--textLt);text-align:center;margin-bottom:var(--space-4);}
         .month-amt-input{font-size:var(--fs-xs);padding:var(--space-6) var(--space-6);border:1px solid var(--border);border-radius:var(--radius-6);background:var(--inputBg);color:var(--text);width:100%;box-sizing:border-box;outline:none;}
         .entry-form-save-btn{padding:var(--space-10) var(--space-24);}
+        /* Entry form v2: type switch, big amount, category picker, schedule chips. */
+        .entry-form-row2--one{grid-template-columns:1fr;}
+        .ef-top{display:flex;gap:var(--space-10);align-items:center;flex-wrap:wrap;margin-bottom:var(--space-14);}
+        .ef-transfer-dir{flex:1 1 200px;width:auto;}
+        .segmented{display:inline-flex;padding:3px;gap:2px;border-radius:var(--radius-10);background:var(--stripe);border:1px solid var(--border);}
+        .segmented-btn{appearance:none;border:0;background:transparent;color:var(--textMid);font:inherit;font-size:var(--fs-sm);font-weight:600;
+          padding:var(--space-8) var(--space-16);border-radius:var(--radius-8);cursor:pointer;min-height:36px;transition:background var(--dur-base),color var(--dur-base),box-shadow var(--dur-base);}
+        .segmented-btn:hover{color:var(--text);}
+        .segmented-btn.is-on{background:var(--bgCard);color:var(--text);box-shadow:var(--shadowSm);}
+        .ef-amount-wrap{position:relative;display:flex;align-items:center;}
+        .ef-amount-sym{position:absolute;left:var(--space-14);font-size:var(--fs-5xl);font-weight:600;color:var(--textLt);pointer-events:none;}
+        .field-input.ef-amount-input{font-size:var(--fs-5xl);font-weight:600;height:auto;padding:var(--space-10) var(--space-14);
+          letter-spacing:-0.01em;}
+        .ef-amount-wrap--income .ef-amount-input{color:var(--greenDk);}
+        .cat-combo{position:relative;}
+        .cat-combo-dot{position:absolute;left:var(--space-12);top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;border:1px solid transparent;pointer-events:none;}
+        .field-input.cat-combo-input{padding-left:calc(var(--space-12) + 18px);padding-right:var(--space-28);}
+        .cat-combo-chevron{position:absolute;right:var(--space-12);top:50%;transform:translateY(-50%);color:var(--textLt);font-size:var(--fs-xs);pointer-events:none;}
+        .cat-combo-list{position:absolute;z-index:50;left:0;right:0;top:calc(100% + 4px);max-height:260px;overflow:auto;margin:0;padding:var(--space-4);list-style:none;
+          background:var(--bgCard);border:1px solid var(--border);border-radius:var(--radius-10);box-shadow:var(--shadowLg);}
+        .cat-combo-opt{position:relative;display:flex;align-items:center;gap:var(--space-8);padding:var(--space-8) var(--space-10) var(--space-8) calc(var(--space-12) + 18px);
+          border-radius:var(--radius-6);cursor:pointer;font-size:var(--fs-sm);color:var(--text);}
+        .cat-combo-opt.is-active{background:var(--stripe);}
+        .cat-combo-opt--after-recent{margin-top:var(--space-4);border-top:1px solid var(--border);border-top-left-radius:0;border-top-right-radius:0;}
+        .cat-combo-dot--opt{left:var(--space-10);}
+        .cat-combo-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .cat-combo-tag{font-size:var(--fs-3xs);color:var(--textLt);}
+        .cat-combo-check{color:var(--primaryInk);font-weight:700;}
+        .cat-combo-empty{padding:var(--space-10);font-size:var(--fs-sm);color:var(--textLt);}
+        .ef-schedule-chips{display:flex;flex-wrap:wrap;gap:var(--space-6);margin-bottom:var(--space-8);}
+        .ef-chip{appearance:none;font:inherit;font-size:var(--fs-sm);font-weight:600;padding:var(--space-6) var(--space-12);min-height:34px;border-radius:999px;
+          border:1px solid var(--border);background:var(--bgCard);color:var(--textMid);cursor:pointer;transition:background var(--dur-base),color var(--dur-base),border-color var(--dur-base);}
+        .ef-chip:hover{border-color:var(--primary);color:var(--text);}
+        .ef-chip.is-on{background:var(--primary);border-color:var(--primary);color:#fff;}
+        .ef-schedule-chips + .recur-summary-chip{display:block;font-family:var(--font-ui);font-size:var(--fs-sm);}
+        .ef-more-btn{appearance:none;margin-right:auto;min-width:44px;min-height:40px;border-radius:var(--radius-8);border:1px solid var(--border);background:transparent;
+          color:var(--textMid);font-size:var(--fs-xl);line-height:1;cursor:pointer;}
+        .ef-more-btn:hover{color:var(--text);border-color:var(--textLt);}
         .ef-save-template-short{display:none;}
         .ef-save-template{font-size:var(--fs-xs);font-weight:600;padding:var(--space-10) var(--space-14);border-radius:var(--radius-8);border:1px dashed var(--border);cursor:pointer;margin-right:auto;background:transparent;color:var(--textMid);display:inline-flex;align-items:center;gap:var(--space-6);}
         .csv-title{font-size:var(--fs-lg);font-weight:700;color:var(--text);}
@@ -1313,7 +1405,7 @@
         .episode-title{flex:1;min-width:0;font-size:var(--fs-lg);font-weight:700;color:var(--text);}
         .episode-days{flex:0 0 auto;font-size:var(--fs-2xs);color:var(--textLt);white-space:nowrap;}
         .episode-low{display:flex;align-items:baseline;gap:var(--space-8);flex-wrap:wrap;}
-        .episode-low-amt{font-family:var(--font-ui);font-variant-numeric:tabular-nums;
+        .episode-low-amt{font-family:var(--font-ui);
           font-size:var(--fs-4xl);font-weight:700;color:var(--amberInk);}
         .episode[data-tone="critical"] .episode-low-amt{color:var(--red);}
         .episode-low-when{font-size:var(--fs-xs);color:var(--textLt);}
@@ -1365,7 +1457,7 @@
         /* Sat as bare mono text against the page, which read as debug output
            left in by accident rather than a deliberate build stamp. Same
            chip treatment the rest of the app uses for small metadata. */
-        .build-version-tag{font-family:var(--font-mono);font-size:var(--fs-2xs);color:var(--textLt);
+        .build-version-tag{font-family:var(--font-code);font-size:var(--fs-2xs);color:var(--textLt);
           background:var(--stripe);border:1px solid var(--border);border-radius:var(--radius-12);
           padding:var(--space-2) var(--space-10);align-self:center;white-space:nowrap;}
         /* In the footer it is on the navy band, where a light chip would read
@@ -1393,6 +1485,12 @@
         .copy-year-btn{font-weight:600;color:var(--primaryInk);background:none;border:1px solid var(--primary);cursor:pointer;white-space:nowrap;}
         .cf-btn--iconrow{display:flex;align-items:center;gap:var(--space-8);}
         .backup-msg{font-size:var(--fs-xs);margin-top:var(--space-10);}
+        .quarantine-card{border-color:var(--red);}
+        .quarantine-lede{font-size:var(--fs-sm);color:var(--textMid);margin:0 0 var(--space-12);}
+        .quarantine-list{list-style:none;margin:0 0 var(--space-12);padding:0;display:grid;gap:var(--space-8);}
+        .quarantine-list li{display:grid;gap:var(--space-2);font-size:var(--fs-sm);padding:var(--space-8) 0;border-top:1px solid var(--border);}
+        .quarantine-list li span{color:var(--textMid);}
+        .quarantine-list .quarantine-at{font-size:var(--fs-2xs);color:var(--textLt);}
         .sync-status-row{display:flex;align-items:center;gap:var(--space-12);padding:var(--space-10) var(--space-14);border-radius:var(--radius-8);}
         .sync-icon{font-size:var(--fs-3xl);}
         .sync-msg{font-size:var(--fs-2xs);}
@@ -1591,7 +1689,7 @@
         .bva-body{display:flex;flex-direction:column;gap:var(--space-10);padding:0 var(--space-24) var(--space-20);}
         .bva-empty-wrap{font-size:var(--fs-sm);color:var(--textLt);text-align:center;padding:var(--space-8) 0;}
         .context-menu-cursor{cursor:context-menu;}
-        .bva-actual-amt{font-weight:600;white-space:nowrap;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;}
+        .bva-actual-amt{font-weight:500;white-space:nowrap;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;}
         .carry-note{font-size:var(--fs-3xs);color:var(--textLt);white-space:nowrap;flex-shrink:0;}
         .over-note{font-size:var(--fs-2xs);white-space:nowrap;flex-shrink:0;}
         /* The other half of .over-note, and the reason it is quiet. An
@@ -1654,6 +1752,7 @@
         .activity-kind--override{color:var(--amberInk);}
         .activity-kind--goal{color:var(--greenDk);}
         .activity-kind--debt{color:var(--red);}
+        .activity-kind--data{color:var(--red);}
         /* What-if: one row per recurring entry, amount and a drop toggle. */
         .scenario-list{max-height:320px;overflow-y:auto;border:1px solid var(--border);
           border-radius:var(--radius-10);}
@@ -1763,6 +1862,12 @@
         .bva-row-open:focus-visible{outline-offset:-2px;}
         .bva-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-4);gap:var(--space-6);flex-wrap:nowrap;min-width:0;}
         .bva-row>.cat-chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        /* The thing first, the number second (review §2.1): scanning Envelopes
+           is scanning for "Food", so the category name is the strongest text
+           on its row and the amount sits a step below it. The name was a 9px
+           chip beside a 16px bold figure. */
+        .bva-cat{font-size:var(--fs-lg);font-weight:600;color:var(--text);flex-shrink:1;min-width:0;}
+        .bva-cat .cat-dot{width:10px;height:10px;}
         /* Wraps at every width, where it used to wrap only on a phone. The
            group carried a third item — the overage — on the rows that were
            over, and a 768px query was enough for that. Every row with a
@@ -1913,8 +2018,19 @@
            scroll. A six-figure balance did exactly that. */
         .glance-tile{background:var(--bgCard);border:1px solid var(--border);border-radius:var(--radius-10);padding:var(--space-10) var(--space-12);min-width:0;}
         .glance-tile-title{font-size:var(--fs-3xs);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--textLt);margin-bottom:var(--space-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-        .glance-value{font-family:var(--font-ui);font-variant-numeric:tabular-nums;font-size:var(--fs-xl);font-weight:700;overflow-wrap:anywhere;}
+        .glance-value{font-family:var(--font-ui);font-size:var(--fs-xl);font-weight:700;overflow-wrap:anywhere;}
         .glance-value-sub{font-size:var(--fs-3xs);font-weight:400;color:var(--textLt);margin-left:var(--space-6);display:inline-block;white-space:nowrap;}
+        /* The hero (review §2.2): Balance today at display size on its own
+           card, with the month's planned net and Reconcile beneath it. */
+        .glance-hero{padding:var(--space-16) var(--space-20);margin-bottom:var(--space-8);border-radius:var(--radius-16);
+          border-color:color-mix(in srgb, var(--border) 60%, transparent);box-shadow:var(--shadowCard);
+          background:linear-gradient(135deg, color-mix(in srgb, var(--primary) 7%, var(--bgCard)), var(--bgCard) 60%);}
+        .glance-hero .glance-hero-value{font-size:var(--fs-6xl);font-weight:700;letter-spacing:-0.01em;line-height:1.1;}
+        .glance-hero-foot{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-4) var(--space-16);margin-top:var(--space-6);}
+        .glance-hero-foot .glance-action{margin-top:0;}
+        .glance-hero-delta{font-size:var(--fs-sm);font-weight:600;color:var(--textMid);}
+        .glance-hero-delta.is-up{color:var(--greenDk);}
+        .glance-hero-delta.is-down{color:var(--red);}
         .ending-soon-row{display:flex;gap:var(--space-10);flex-wrap:wrap;margin-bottom:var(--space-20);}
         /* Drifted bills. Three columns on a desktop — what it is, what it
            should be, and the button — collapsing to a stack on a phone, where
@@ -1957,13 +2073,28 @@
         .upcoming-desktop-desc{font-size:var(--fs-sm);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .upcoming-desktop-amts{display:flex;align-items:center;gap:var(--space-10);flex-shrink:0;}
         .paid-btn{width:22px;height:22px;min-width:22px;border-radius:var(--radius-circle);color:var(--greenDk);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-xs);line-height:1;padding:0;flex-shrink:0;}
+        /* An empty circle alone does not say what it does (review §2.2). With
+           a mouse, hovering a row names the action above its circle; with
+           touch the circle's 44px halo is the affordance and nothing is
+           shown. aria-label already carries the words for a screen reader. */
+        @media (hover:hover) and (pointer:fine){
+          .upcoming-list .paid-btn{position:relative;}
+          .upcoming-list .paid-btn::before{content:"Mark paid";position:absolute;bottom:calc(100% + 6px);left:0;
+            white-space:nowrap;background:var(--navyMid);color:var(--ink-on-accent);font-size:var(--fs-2xs);font-weight:600;
+            padding:var(--space-2) var(--space-8);border-radius:var(--radius-6);pointer-events:none;opacity:0;
+            transition:opacity var(--dur-fast) var(--ease-out);z-index:2;}
+          .upcoming-list .paid-btn[aria-pressed="true"]::before{content:"Mark not paid";}
+          .upcoming-list .paid-btn:hover::before,.upcoming-list .paid-btn:focus-visible::before{opacity:1;}
+        }
         /* overflow-wrap for the same reason .kpi-card .kpi-value has it — the
            annual tiles are the other place a long amount can outgrow its card,
            and they were the pair that never got the treatment. */
-        .kpi-spark-value{font-family:var(--font-ui);font-variant-numeric:tabular-nums;font-size:var(--fs-2xl);font-weight:700;overflow-wrap:anywhere;}
+        .kpi-spark-value{font-family:var(--font-ui);font-size:var(--fs-2xl);font-weight:700;overflow-wrap:anywhere;}
         .kpi-warn-note{font-size:var(--fs-2xs);color:var(--red);margin-top:var(--space-4);}
         .kpi-sub-note{font-size:var(--fs-2xs);color:var(--textLt);margin-top:var(--space-4);}
         .dash-cat-bar-wrap{height:220px;overflow-y:auto;padding-right:var(--space-4);display:flex;flex-direction:column;gap:var(--space-8);margin-top:var(--space-4);}
+        /* More below: the bottom edge fades until the list is scrolled to its end (useMoreBelow). */
+        .scroll-more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent);}
         .dash-cat-table{width:100%;border-collapse:collapse;margin-top:var(--space-4);}
         .dash-cat-table-hdr-row{background:var(--stripe);}
         .dash-cat-th{font-size:var(--fs-3xs);font-weight:700;color:var(--textLt);padding:var(--space-6) var(--space-8);letter-spacing:0.08em;text-transform:uppercase;}
@@ -2173,7 +2304,13 @@
            a control for changing the page, given the position that should
            belong to the page. It sits at the foot now, where you arrive
            having read the thing you might want to change. */
-        .dash-foot{display:flex;align-items:stretch;justify-content:flex-end;gap:var(--space-10);margin:var(--space-4) 0 var(--space-8);}
+        .dash-foot{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:flex-end;gap:var(--space-10);margin:var(--space-4) 0 var(--space-8);}
+        /* The way from Today to the analysis that moved to Reports. It takes
+           the free width so it reads as the next thing, not a setting. */
+        .dash-foot-reports{flex:1 1 14rem;min-width:0;overflow-wrap:anywhere;min-height:44px;padding:var(--space-12) var(--space-16);text-align:left;
+          border:1px solid color-mix(in srgb, var(--border) 60%, transparent);border-radius:var(--radius-16);
+          background:var(--bgCard);box-shadow:var(--shadowCard);color:var(--primaryInk);font:inherit;
+          font-size:var(--fs-sm);font-weight:600;cursor:pointer;}
         .dash-foot-customize{flex:0 0 auto;min-height:44px;padding:var(--space-12) var(--space-16);
           border:1px solid var(--border);border-radius:var(--radius-10);background:transparent;
           color:var(--textMid);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer;
@@ -2260,6 +2397,8 @@
         .runway-note{margin-top:var(--space-8);font-size:var(--fs-sm);color:var(--textMid);}
         .runway-note-warn{color:var(--amberInk);font-weight:600;}
         .runway-note-bad{color:var(--red);font-weight:600;}
+        .runway-note-projected{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-4) var(--space-12);}
+        .runway-note-projected .glance-action{margin-top:0;font-size:var(--fs-sm);}
         /* KPI stat card */
         .kpi-card{background:var(--bgCard);border:1px solid var(--border);border-radius:var(--radius-10);
           padding:var(--space-16) var(--space-20);min-width:0;}
@@ -2276,7 +2415,7 @@
            two numbers. The font is stepped down instead so a six-figure amount
            fits one line in the two-up phone grid, and the break stays
            available only below 360px where nothing fits either way. */
-        .kpi-card .kpi-value{font-family:var(--font-ui);font-variant-numeric:tabular-nums;
+        .kpi-card .kpi-value{font-family:var(--font-ui);
           font-size:var(--fs-3xl);font-weight:700;color:var(--text);line-height:1.15;overflow-wrap:normal;}
         .kpi-card .kpi-sub{font-size:var(--fs-2xs);color:var(--textLt);margin-top:var(--space-4);}
         /* Value + sparkline row inside the annual KPI tiles: wrap instead of
@@ -2562,6 +2701,35 @@
            overshot by 2px and put a sideways scrollbar on Flow and Envelopes.
            rem here too, so the two cannot drift apart again. */
         @media(min-width:1400px){:root{--container-gutter:2.5rem;}}
+        /* ── Desktop sidebar (review §2.6) ───────────────────────────────
+           At 1440px the 1120px content column left 320px empty. From 1400px
+           the primary nav leaves the header and becomes a sidebar on the
+           left: the five places, then Alerts, Settings and Help, and the ⌘K
+           palette at the foot. The header still spans the window (logo, year,
+           search, avatar); main and the footer centre in what is left. */
+        @media(min-width:1400px){
+          :root{--sidebar-w:13.5rem;}
+          .tab-bar-outer .tab-bar{position:fixed;left:0;top:64px;bottom:0;width:var(--sidebar-w);max-width:none;margin:0;
+            flex-direction:column;gap:var(--space-2);padding:var(--space-16) var(--space-12) var(--space-20);
+            background:var(--headerBg);overflow-y:auto;z-index:40;border-top:1px solid var(--on-dark-08);}
+          .tab-bar-outer .tab-bar-btn{display:flex;align-items:center;gap:var(--space-12);text-align:left;width:100%;
+            border-bottom:none;border-left:3px solid transparent;border-radius:var(--radius-8);
+            padding:var(--space-10) var(--space-12);min-height:44px;}
+          .tab-bar-outer .tab-bar-btn[aria-current="page"]{border-left-color:var(--amber);background:var(--on-dark-08);}
+          .tab-bar-outer .tab-bar-btn:hover{background:var(--on-dark-08);}
+          .tab-bar-icon{display:inline-block;flex-shrink:0;}
+          .tab-bar-label{flex:1;min-width:0;}
+          .tab-bar-outer .tab-bar-btn:not(.tab-bar-btn--side)+.tab-bar-btn--side{margin-top:var(--space-12);
+            position:relative;}
+          .tab-bar-outer .tab-bar-btn:not(.tab-bar-btn--side)+.tab-bar-btn--side::before{content:"";position:absolute;
+            left:var(--space-12);right:var(--space-12);top:calc(-1 * var(--space-8));border-top:1px solid var(--on-dark-16);}
+          .tab-bar-palette{margin-top:auto;}
+          .tab-bar-kbd{display:inline-block;font:inherit;font-size:var(--fs-2xs);color:var(--on-dark-60);
+            border:1px solid var(--on-dark-30);border-radius:var(--radius-4);padding:0 var(--space-6);}
+          .app-scroll>main.content-area,.app-scroll>.app-footer{
+            margin-left:max(var(--sidebar-w), calc(var(--sidebar-w) + (100% - var(--sidebar-w) - var(--container-w)) / 2));
+            margin-right:auto;width:min(var(--container-w), calc(100% - var(--sidebar-w)));}
+        }
         @media(max-width:768px){:root{--container-gutter:var(--space-12);}}
         @media(max-width:480px){:root{--container-gutter:var(--space-10);}}
         @media(max-width:640px){
@@ -2610,9 +2778,12 @@
            bar, a table — are deliberately not in this list: there the width
            is carrying data, and Envelopes at 1440px is the proof. */
         @media(min-width:1000px){
-          .set-dir,.set-dir-head,.episode-list,.upcoming-list,.upcoming-header-row,
+          .set-dir,.set-dir-head,.episode-list,
           .alerts-finding,.alerts-group-title,.alerts-head{max-width:var(--measure-rows);
             margin-left:auto;margin-right:auto;}
+          /* Upcoming is read top-down from the card's own heading, so it keeps
+             the same cap but starts at the left edge, under the title. */
+          .upcoming-list,.upcoming-header-row{max-width:var(--measure-rows);}
         }
         @media(max-width:640px){
           .cat-row:has(.settings-input) .settings-input{flex-basis:100%;}
@@ -3072,6 +3243,9 @@
              and they can't: a sub-16px input is an unavoidable zoom on focus.
              The grids drop to 3 and then 2 columns instead. */
           input,select,textarea{font-size:max(1rem, 16px);}
+          /* The amount is the form's headline figure and stays large; it is
+             well over the 16px that stops iOS zooming in. */
+          .field-input.ef-amount-input{font-size:var(--fs-5xl);}
           /* Bottom-sheet modals — slide up from bottom edge, flush with it
              (the desktop overlay padding left a floating 16px gap under the
              sheet's straight bottom corners).
@@ -3695,7 +3869,7 @@
             --border:#E8E4DD;--stripe:#F7F4EF;
             --headerBg:#1C2B3A;--headerText:#ffffff;
             --inputBg:#F7F4EF;--doneBg:#EAFBF3;
-            --shadowSm:none;--shadowMd:none;--shadowLg:none;--shadowXl:none;
+            --shadowSm:none;--shadowMd:none;--shadowLg:none;--shadowXl:none;--shadowCard:none;
             --accent:#2F6FED;--accentLt:#EAF1FE;
             --chipKeep:100%;--primary:#1C2B3A;--coral:#FF8A7A;
           }
@@ -3812,12 +3986,18 @@ react-dom/cjs/react-dom-client.production.js:
     if (yHi === yLo) return innerH / 2;
     return innerH - ((val - yLo) / (yHi - yLo)) * innerH;
   }
+  let chartSeq = 0;
   // "Nice" axis scale: pick a 1/2/2.5/5×10^n step, snap the domain outward to
   // step multiples, so gridlines land on round values ($5k, $10k) instead of
   // arbitrary equal divisions of the padded extent.
-  function niceScale(dataMin, dataMax, maxTicks = 6) {
-    let lo = Math.min(dataMin, 0);
-    let hi = Math.max(dataMax, 0);
+  // `fit` (YAxis fit): scale to the data's own range instead of always
+  // reaching zero. A balance moving between $40k and $56k drawn from $0 is a
+  // flat line in the top quarter of the chart; fitted, its shape is the
+  // story. Bars never fit — a bar's length is its value, so it must start at
+  // zero.
+  function niceScale(dataMin, dataMax, maxTicks = 6, fit = false) {
+    let lo = fit ? dataMin : Math.min(dataMin, 0);
+    let hi = fit ? dataMax : Math.max(dataMax, 0);
     if (lo === hi) { hi = lo + 1; }
     const rawStep = (hi - lo) / Math.max(maxTicks - 1, 1);
     const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
@@ -3933,6 +4113,11 @@ react-dom/cjs/react-dom-client.production.js:
     const iW = Math.max(width  - M.left - M.right, 10);
     const iH = Math.max(height - M.top  - M.bottom, 10);
     const [tip, setTip] = useState(null);
+    // A per-instance id for SVG defs (gradients). Taken once from a counter
+    // and kept in a ref, so it is stable across renders.
+    const uidRef = useRef(null);
+    if (uidRef.current === null) uidRef.current = ++chartSeq;
+    const chartUid = uidRef.current;
 
     const barDescs  = arr.filter(c=>c.type===Bar);
     const lineDescs = arr.filter(c=>c.type===Line);
@@ -3950,7 +4135,8 @@ react-dom/cjs/react-dom-client.production.js:
     ].filter(Boolean);
 
     const [rawLo, rawHi] = getExtent(data, allKeys);
-    const scale          = niceScale(rawLo, rawHi);
+    const fitY           = !!yDesc?.props?.fit && barDescs.length === 0;
+    const scale          = niceScale(rawLo, rawHi, 6, fitY);
     const yLo = scale.lo, yHi = scale.hi;
     const ytValues       = scale.ticks;
     const yFmt           = yDesc?.props?.tickFormatter || defaultFmt;
@@ -3959,6 +4145,9 @@ react-dom/cjs/react-dom-client.production.js:
     const xMid = i => i * bw + bw / 2;
     const yv   = v => ys(v, yLo, yHi, iH);
     const y0   = yv(0);
+    // Where an area's fill stops: the zero line when it is on the chart, else
+    // the edge of the plot nearest to it (a fitted axis can leave zero off).
+    const yBase = yLo > 0 ? yv(yLo) : yHi < 0 ? yv(yHi) : y0;
 
     // X label density. `interval={0}` hands the choice back to the caller:
     // every row is offered, and the ones it doesn't want labelled carry an
@@ -4018,7 +4207,7 @@ react-dom/cjs/react-dom-client.production.js:
     // ── Lines / Areas ────────────────────────────────────────────────────────
     function renderLine(desc, filled) {
       const { dataKey, stroke='#8884d8', fill='rgba(136,132,216,0.15)', fillOpacity=1,
-              strokeWidth=2, dot, label, strokeDasharray, endLabel, name } = desc.props;
+              strokeWidth=2, dot, label, strokeDasharray, endLabel, name, gradient } = desc.props;
       const pts = data.map((d, i) => [xMid(i), yv(Number(d[dataKey]) || 0)]);
       if (pts.length < 1) return null;
       const lblFmt = label ? (typeof label==='function' ? label : (label.formatter || (v=>v))) : null;
@@ -4028,16 +4217,24 @@ react-dom/cjs/react-dom-client.production.js:
       }
       const linePath  = pts.map((p,i) => (i?'L':'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
       const areaPath  = linePath
-        + ' L' + pts[pts.length-1][0].toFixed(1) + ',' + y0.toFixed(1)
-        + ' L' + pts[0][0].toFixed(1) + ',' + y0.toFixed(1) + ' Z';
+        + ' L' + pts[pts.length-1][0].toFixed(1) + ',' + yBase.toFixed(1)
+        + ' L' + pts[0][0].toFixed(1) + ',' + yBase.toFixed(1) + ' Z';
       // A dense series (a daily forecast is ~90 points) reads better as a bare
       // curve; `dot={false}` turns the per-point circles off. The hover columns
       // below still cover the tooltip, so nothing is lost with them.
       const showDots = dot !== false;
+      // Unique per chart instance and series, so two charts on one page never
+      // share (and recolour) each other's gradient.
+      const gradId = 'mrg-' + chartUid + '-' + String(dataKey).replace(/[^a-z0-9_-]/gi, '');
       const dr = (typeof dot === 'object' && dot?.r) ? dot.r : 3;
       const last = pts[pts.length - 1];
       return h(React.Fragment, { key: dataKey },
-        filled && h('path', { d: areaPath, fill, fillOpacity, stroke:'none' }),
+        // `gradient`: the fill fades from the line down to the baseline, so
+        // the area reads as weight under the curve rather than a flat slab.
+        filled && gradient && h('defs', null, h('linearGradient', { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 },
+          h('stop', { offset: '0%', stopColor: fill, stopOpacity: 0.34 }),
+          h('stop', { offset: '100%', stopColor: fill, stopOpacity: 0.02 }))),
+        filled && h('path', { d: areaPath, fill: gradient ? `url(#${gradId})` : fill, fillOpacity: gradient ? 1 : fillOpacity, stroke:'none' }),
         h('path', { d: linePath, fill:'none', stroke, strokeWidth, strokeDasharray }),
         // Direct series label at the line's end — identity survives without the
         // legend (colorblind/print case). Halo keeps it readable over the grid.
@@ -4142,6 +4339,7 @@ react-dom/cjs/react-dom-client.production.js:
               ? (typeof x === 'number' ? x : data.findIndex(d => d[xKey] === x))
               : -1;
             if (vertical && xi < 0) return null;
+            if (!vertical && ((y||0) < yLo || (y||0) > yHi)) return null;
             const lx = vertical ? xMid(xi) : 0;
             const ly = vertical ? 0 : yv(y||0);
             const cap = label && (typeof label === 'object' ? label.value : label);
@@ -4392,7 +4590,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v195';
+const CF_VERSION='v197';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -6422,7 +6620,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function aiErrorMessage(e) {
     const msg = e && e.message || "Unknown error";
     if (e && e.code === "no_transport") {
-      return "No AI access configured. Add an Anthropic API key in Settings → General, or deploy the ai-proxy Edge Function.";
+      return "No AI access configured. Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function.";
     }
     if (e && e.code === "refusal") {
       return "Claude declined to answer this one. Try again, or adjust the data you're sending.";
@@ -6551,6 +6749,265 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     return { ...aiReadResponse(await res.json(), schema), via: "direct" };
   }
 
+  // src/components/entry-form-parts.tsx
+  var RECENT_CATS_KEY = "cf_recent_cats";
+  var CAT_BY_DESC_KEY = "cf_cat_by_desc";
+  var MAX_DESC_MEMORY = 300;
+  var readJson = (key, fallback) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || "null");
+      return v == null ? fallback : v;
+    } catch {
+      return fallback;
+    }
+  };
+  var descKey = (desc) => String(desc || "").trim().toLowerCase().replace(/\s+/g, " ");
+  function readRecentCategories() {
+    const v = readJson(RECENT_CATS_KEY, []);
+    return Array.isArray(v) ? v.filter((c) => typeof c === "string") : [];
+  }
+  function categoryForDescription(desc, categories) {
+    const k = descKey(desc);
+    if (!k) return "";
+    const map = readJson(CAT_BY_DESC_KEY, {});
+    const c = map && typeof map === "object" ? map[k] : "";
+    return typeof c === "string" && categories.includes(c) ? c : "";
+  }
+  function rememberCategory(desc, category) {
+    if (!category) return;
+    try {
+      const recent = [category, ...readRecentCategories().filter((c) => c !== category)].slice(0, 6);
+      localStorage.setItem(RECENT_CATS_KEY, JSON.stringify(recent));
+      const k = descKey(desc);
+      if (!k) return;
+      const map = readJson(CAT_BY_DESC_KEY, {});
+      const next = map && typeof map === "object" && !Array.isArray(map) ? { ...map } : {};
+      delete next[k];
+      next[k] = category;
+      const keys = Object.keys(next);
+      for (let i = 0; i < keys.length - MAX_DESC_MEMORY; i++) delete next[keys[i]];
+      localStorage.setItem(CAT_BY_DESC_KEY, JSON.stringify(next));
+    } catch {
+    }
+  }
+  function rankCategories(categories, query, recent = []) {
+    const all = [...new Set(categories)].sort((a, b) => a.localeCompare(b));
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      const top = recent.filter((c) => all.includes(c)).slice(0, 3);
+      return [...top.map((name) => ({ name, recent: true })), ...all.filter((c) => !top.includes(c)).map((name) => ({ name, recent: false }))];
+    }
+    const score = (c) => {
+      const l = c.toLowerCase();
+      if (l.startsWith(q)) return 0;
+      if (l.split(/[\s/&,-]+/).some((w) => w.startsWith(q))) return 1;
+      return l.includes(q) ? 2 : -1;
+    };
+    return all.map((name) => ({ name, s: score(name) })).filter((x) => x.s >= 0).sort((a, b) => a.s - b.s || a.name.localeCompare(b.name)).map(({ name }) => ({ name, recent: false }));
+  }
+  function CategoryCombobox({ id, value, categories, onChange, invalid = false, className = "" }) {
+    const { categories: ctxCats, categoryColors } = useContext(CategoriesContext);
+    const colorOf = (c) => getCatColor(c, ctxCats && ctxCats.length ? ctxCats : categories, categoryColors || {});
+    const [open2, setOpen] = useState(false);
+    const [query, setQuery] = useState(null);
+    const [active, setActive] = useState(0);
+    const recent = useMemo(() => readRecentCategories(), [open2]);
+    const options = rankCategories(categories, query || "", recent);
+    const listRef = useRef(null);
+    const listId = id + "-list";
+    useEffect(() => {
+      setActive(0);
+    }, [query]);
+    useEffect(() => {
+      const el = listRef.current && listRef.current.querySelector(`[data-idx="${active}"]`);
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+    }, [active, open2]);
+    const pick = (name) => {
+      onChange(name);
+      setQuery(null);
+      setOpen(false);
+    };
+    const settle = () => {
+      if (query != null) {
+        const exact = categories.find((c) => c.toLowerCase() === query.trim().toLowerCase());
+        if (exact) onChange(exact);
+      }
+      setQuery(null);
+      setOpen(false);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (!open2) setOpen(true);
+        else setActive((a) => Math.min(a + 1, options.length - 1));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActive((a) => Math.max(a - 1, 0));
+      } else if (e.key === "Enter") {
+        if (open2 && options[active]) {
+          e.preventDefault();
+          pick(options[active].name);
+        }
+      } else if (e.key === "Escape") {
+        if (open2) {
+          e.preventDefault();
+          e.stopPropagation();
+          setQuery(null);
+          setOpen(false);
+        }
+      } else if (e.key === "Tab") {
+        if (open2 && query && options[0]) pick(options[active] ? options[active].name : options[0].name);
+        else settle();
+      }
+    };
+    const shown = query != null ? query : value;
+    const activeId = open2 && options[active] ? `${id}-opt-${active}` : void 0;
+    const firstPlain = options.findIndex((o) => !o.recent);
+    return /* @__PURE__ */ React.createElement("div", { className: "cat-combo" + (open2 ? " cat-combo--open" : "") }, /* @__PURE__ */ React.createElement(
+      "span",
+      {
+        className: "cat-combo-dot",
+        "aria-hidden": "true",
+        style: { background: value ? colorOf(value) : "transparent", borderColor: value ? "transparent" : "var(--border)" }
+      }
+    ), /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        id,
+        role: "combobox",
+        "aria-expanded": open2,
+        "aria-controls": listId,
+        "aria-autocomplete": "list",
+        "aria-activedescendant": activeId,
+        "aria-invalid": invalid || void 0,
+        autoComplete: "off",
+        spellCheck: false,
+        className: className + " cat-combo-input",
+        placeholder: "Search categories",
+        value: shown,
+        onFocus: () => setOpen(true),
+        onClick: () => setOpen(true),
+        onBlur: settle,
+        onChange: (e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        },
+        onKeyDown
+      }
+    ), /* @__PURE__ */ React.createElement("span", { className: "cat-combo-chevron", "aria-hidden": "true" }, "▾"), open2 && /* @__PURE__ */ React.createElement("ul", { id: listId, role: "listbox", "aria-label": "Categories", className: "cat-combo-list", ref: listRef }, options.length === 0 && /* @__PURE__ */ React.createElement("li", { className: "cat-combo-empty", role: "presentation" }, "No category matches “", query, "”"), options.map((o, i) => /* @__PURE__ */ React.createElement(
+      "li",
+      {
+        key: o.name,
+        id: `${id}-opt-${i}`,
+        "data-idx": i,
+        role: "option",
+        "aria-selected": o.name === value,
+        className: "cat-combo-opt" + (i === active ? " is-active" : "") + (i === firstPlain && firstPlain > 0 ? " cat-combo-opt--after-recent" : ""),
+        onMouseDown: (e) => e.preventDefault(),
+        onMouseEnter: () => setActive(i),
+        onClick: () => pick(o.name)
+      },
+      /* @__PURE__ */ React.createElement("span", { className: "cat-combo-dot cat-combo-dot--opt", "aria-hidden": "true", style: { background: colorOf(o.name) } }),
+      /* @__PURE__ */ React.createElement("span", { className: "cat-combo-name" }, o.name),
+      o.recent && /* @__PURE__ */ React.createElement("span", { className: "cat-combo-tag" }, "Recent"),
+      o.name === value && /* @__PURE__ */ React.createElement("span", { className: "cat-combo-check", "aria-hidden": "true" }, "✓")
+    ))));
+  }
+  function Segmented({ label, value, options, onChange, className = "" }) {
+    const ref = useRef(null);
+    const onKeyDown = (e) => {
+      const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const i = Math.max(0, options.findIndex((o) => o.value === value));
+      const next = options[(i + step + options.length) % options.length];
+      onChange(next.value);
+      requestAnimationFrame(() => {
+        const el = ref.current && ref.current.querySelector(`[data-value="${next.value}"]`);
+        if (el) el.focus();
+      });
+    };
+    const hasValue = options.some((o) => o.value === value);
+    return /* @__PURE__ */ React.createElement("div", { ref, role: "radiogroup", "aria-label": label, className: "segmented " + className, onKeyDown }, options.map((o, i) => {
+      const on = o.value === value;
+      return /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          key: o.value,
+          type: "button",
+          role: "radio",
+          "aria-checked": on,
+          "data-value": o.value,
+          tabIndex: on || !hasValue && i === 0 ? 0 : -1,
+          className: "segmented-btn" + (on ? " is-on" : ""),
+          onClick: () => onChange(o.value)
+        },
+        o.label
+      );
+    }));
+  }
+  var SCHEDULE_PRESETS = [
+    { value: "once", label: "Once" },
+    { value: "weekly", label: "Weekly" },
+    { value: "biweekly", label: "Every 2 weeks" },
+    { value: "monthly", label: "Monthly" },
+    { value: "yearly", label: "Yearly" },
+    { value: "custom", label: "Custom…" }
+  ];
+  function presetOf(f) {
+    if (!f.repeats) return "once";
+    const n = parseInt(f.recurEvery, 10) || 1;
+    const extraDays = Array.isArray(f.recurDays) && f.recurDays.length > 1;
+    if (f.recurUnit === "week" && n === 1 && !extraDays) return "weekly";
+    if (f.recurUnit === "week" && n === 2) return "biweekly";
+    if (f.recurUnit === "month" && n === 1) return "monthly";
+    if (f.recurUnit === "year" && n === 1) return "yearly";
+    return "custom";
+  }
+  function presetPatch(preset, startWD) {
+    const days = startWD !== null ? [startWD] : [];
+    switch (preset) {
+      case "once":
+        return { repeats: false };
+      case "weekly":
+        return { repeats: true, recurUnit: "week", recurEvery: 1, recurDays: days };
+      case "biweekly":
+        return { repeats: true, recurUnit: "week", recurEvery: 2, recurDays: days };
+      case "monthly":
+        return { repeats: true, recurUnit: "month", recurEvery: 1, recurDays: [] };
+      case "yearly":
+        return { repeats: true, recurUnit: "year", recurEvery: 1, recurDays: [] };
+      default:
+        return null;
+    }
+  }
+  function nextOccurrence(f, from) {
+    if (!f || !f.startDate) return "";
+    if (!f.repeats) return f.startDate >= from ? f.startDate : "";
+    const y = parseInt(from.slice(0, 4), 10);
+    const probe = {
+      id: "next",
+      desc: "",
+      type: "expense",
+      amount: 0,
+      category: "",
+      notes: "",
+      startDate: f.startDate,
+      repeats: true,
+      recurUnit: f.recurUnit,
+      recurEvery: parseInt(f.recurEvery, 10) || 1,
+      recurDays: f.recurDays || [],
+      recurNth: f.recurNth,
+      recurEnd: f.recurEnd || "",
+      monthlyAmounts: null
+    };
+    for (const year of [y, y + 1, y + 2]) {
+      const evs = expandEntries([probe], year).map((ev) => localDateStr(ev.date)).filter((d) => d >= from).sort();
+      if (evs.length) return evs[0];
+    }
+    return "";
+  }
+
   // src/components/forms.tsx
   function EntryForm({ initial, onSave, onCancel, categories, templates = [], onSaveTemplate = null, apiKey = "", isOffline = false }) {
     const { accounts: formAccounts } = useContext(HouseholdContext);
@@ -6610,6 +7067,9 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     const [errors, setErrors] = useState({});
     const [showMonthly, setShowMonthly] = useState(!!initial?.monthlyAmounts);
     const set = (patch) => setF((p) => ({ ...p, ...patch }));
+    const [customOpen, setCustomOpen] = useState(false);
+    const [moreMenu, setMoreMenu] = useState(null);
+    const catTouched = useRef(!!initial);
     const [nlText, setNlText] = useState("");
     const [nlBusy, setNlBusy] = useState(false);
     const [nlErr, setNlErr] = useState("");
@@ -6650,21 +7110,33 @@ ${text}` }],
           apiKey
         });
         const patch = {};
+        const realDate = (v) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return false;
+          const d = parseDate(v);
+          return !!d && localDateStr(d) === v;
+        };
+        let note = "Filled the form in from your description — check it over before saving.";
         if (data.desc && data.desc.trim()) patch.desc = data.desc.trim();
         if (data.type === "income" || data.type === "expense") patch.type = data.type;
         if (Number.isFinite(data.amount) && data.amount > 0) patch.amount = String(data.amount);
         if (data.category && sortedCats.includes(data.category)) patch.category = data.category;
-        if (/^\d{4}-\d{2}-\d{2}$/.test(data.start_date || "")) patch.startDate = data.start_date;
+        if (realDate(data.start_date)) patch.startDate = data.start_date;
         patch.repeats = !!data.repeats;
         if (patch.repeats) {
           patch.recurUnit = ["day", "week", "month", "year", "semimonth", "monthend", "monthweekday"].includes(data.recur_unit) ? data.recur_unit : "month";
           patch.recurEvery = Number.isInteger(data.recur_every) && data.recur_every > 0 ? data.recur_every : 1;
           patch.recurDays = patch.recurUnit === "week" && Array.isArray(data.recur_days) ? data.recur_days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [];
-          if (/^\d{4}-\d{2}-\d{2}$/.test(data.recur_end || "")) patch.recurEnd = data.recur_end;
+          if (patch.recurUnit === "week" && patch.recurEvery > 1 && patch.recurDays.length > 1) {
+            const start = parseDate(patch.startDate || f.startDate);
+            const wd = start ? start.getDay() : patch.recurDays[0];
+            note = `Filled the form in from your description. A schedule every ${patch.recurEvery} weeks can only fall on one weekday, so it's set to ${WEEKDAYS[wd]} — add a second entry for the other day.`;
+            patch.recurDays = [wd];
+          }
+          if (realDate(data.recur_end)) patch.recurEnd = data.recur_end;
         }
         if (data.notes && data.notes.trim()) patch.notes = data.notes.trim();
         set(patch);
-        setNlNote("Filled the form in from your description — check it over before saving.");
+        setNlNote(note);
       } catch (e) {
         setNlErr(aiErrorMessage(e));
       } finally {
@@ -6708,7 +7180,9 @@ ${text}` }],
         recurEnd: f.recurEnd,
         startDate: f.startDate
       });
-      return f.recurEnd ? sentence : sentence + " (ongoing)";
+      const next = nextOccurrence(f, today);
+      const nextTxt = next ? " · next " + parseDate(next).toLocaleDateString(void 0, { month: "short", day: "numeric", ...next.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {} }) : " · no dates left";
+      return sentence + nextTxt + (f.recurEnd ? "" : " · ends never");
     };
     const validate = () => {
       const errs = {};
@@ -6724,6 +7198,7 @@ ${text}` }],
     };
     const handleSave = () => {
       if (!validate()) return;
+      rememberCategory(f.desc, f.category);
       const maDollars = showMonthly ? f.monthlyAmounts || Array(12).fill(parseFloat(f.amount) || 0) : null;
       onSave({
         ...f,
@@ -6749,6 +7224,21 @@ ${text}` }],
     const inpCls = (hasErr) => "field-input" + (hasErr ? " field-error" : "");
     const lblCls = "field-label";
     const summary = recurSummary();
+    const preset = customOpen ? "custom" : presetOf(f);
+    const choosePreset = (v) => {
+      if (v === "custom") {
+        setCustomOpen(true);
+        if (!f.repeats) set({ repeats: true, recurUnit: f.recurUnit || "month", recurEvery: parseInt(f.recurEvery, 10) || 1 });
+        return;
+      }
+      setCustomOpen(false);
+      const patch = presetPatch(v, startWD);
+      if (patch) {
+        set(patch);
+        if (patch.recurUnit !== "month") setShowMonthly(false);
+      }
+    };
+    const sym = moneySymbol().trim();
     return /* @__PURE__ */ React.createElement(React.Fragment, null, addedBy && addedBy !== "you" && /* @__PURE__ */ React.createElement("div", { className: "entry-addedby" }, "Added by ", addedBy), !initial && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "entry-nl" }, "Describe it (optional)"), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, /* @__PURE__ */ React.createElement(
       "input",
       {
@@ -6772,7 +7262,7 @@ ${text}` }],
         type: "button",
         onClick: fillFromText,
         disabled: nlBusy || !nlText.trim() || isOffline || !aiCanRun(apiKey),
-        title: isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → General, or deploy the ai-proxy Edge Function." : void 0,
+        title: isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0,
         className: "cf-btn cf-btn--secondary"
       },
       nlBusy ? "Reading…" : "✦ Fill in"
@@ -6795,41 +7285,26 @@ ${text}` }],
           }));
         }
       }
-    )), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-desc" }, "Description", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
-      "input",
+    )), /* @__PURE__ */ React.createElement("div", { className: "ef-top" }, /* @__PURE__ */ React.createElement(
+      Segmented,
       {
-        id: "ef-desc",
-        autoFocus: autoFocusOnDesktop(),
-        className: inpCls(errors.desc),
-        value: f.desc,
-        placeholder: "e.g. Mortgage payment",
-        onChange: (e) => {
-          set({ desc: e.target.value });
-          if (errors.desc) setErrors((p) => ({ ...p, desc: void 0 }));
-        }
-      }
-    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.desc })), /* @__PURE__ */ React.createElement("div", { className: "entry-form-row2" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-type" }, "Type"), /* @__PURE__ */ React.createElement(
-      "select",
-      {
-        id: "ef-type",
-        className: inpCls(false),
+        label: "Type",
+        className: "ef-type",
         value: f.type,
-        onChange: (e) => set({ type: e.target.value })
-      },
-      /* @__PURE__ */ React.createElement("option", { value: "income" }, "Income"),
-      /* @__PURE__ */ React.createElement("option", { value: "expense" }, "Expense"),
-      /* @__PURE__ */ React.createElement("option", { value: "transfer" }, "Transfer")
+        options: [{ value: "expense", label: "Expense" }, { value: "income", label: "Income" }, { value: "transfer", label: "Transfer" }],
+        onChange: (v) => set({ type: v })
+      }
     ), f.type === "transfer" && !f.toAccountId && /* @__PURE__ */ React.createElement(
       "select",
       {
         "aria-label": "Transfer direction",
-        className: inpCls(false) + " mt-6",
+        className: inpCls(false) + " ef-transfer-dir",
         value: f.transferDirection,
         onChange: (e) => set({ transferDirection: e.target.value })
       },
       /* @__PURE__ */ React.createElement("option", { value: "out" }, "Money out of this account"),
       /* @__PURE__ */ React.createElement("option", { value: "in" }, "Money into this account")
-    )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-amount" }, "Amount (" + moneySymbol().trim() + ")", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
+    )), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-amount" }, "Amount", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement("div", { className: "ef-amount-wrap ef-amount-wrap--" + f.type }, /* @__PURE__ */ React.createElement("span", { className: "ef-amount-sym", "aria-hidden": "true" }, sym), /* @__PURE__ */ React.createElement(
       "input",
       {
         id: "ef-amount",
@@ -6837,7 +7312,10 @@ ${text}` }],
         inputMode: "decimal",
         step: "0.01",
         min: "0",
-        className: inpCls(errors.amount),
+        autoFocus: !initial && autoFocusOnDesktop(),
+        "aria-label": "Amount (" + sym + ")",
+        className: inpCls(errors.amount) + " ef-amount-input",
+        style: { paddingLeft: `calc(var(--space-14) + ${(Array.from(sym).length * 0.62 + 0.3).toFixed(2)}em)` },
         value: f.amount,
         placeholder: "0.00",
         onChange: (e) => {
@@ -6845,7 +7323,22 @@ ${text}` }],
           if (errors.amount) setErrors((p) => ({ ...p, amount: void 0 }));
         }
       }
-    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.amount })), accounts.length > 1 && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+    )), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.amount })), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-desc" }, "Description", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        id: "ef-desc",
+        className: inpCls(errors.desc),
+        value: f.desc,
+        placeholder: "e.g. Mortgage payment",
+        onChange: (e) => {
+          const desc = e.target.value;
+          const remembered = !catTouched.current ? categoryForDescription(desc, categories) : "";
+          set(remembered ? { desc, category: remembered } : { desc });
+          if (errors.desc) setErrors((p) => ({ ...p, desc: void 0 }));
+          if (remembered && errors.category) setErrors((p) => ({ ...p, category: void 0 }));
+        }
+      }
+    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.desc })), /* @__PURE__ */ React.createElement("div", { className: "entry-form-row2" + (accounts.length > 1 ? "" : " entry-form-row2--one") }, accounts.length > 1 && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
       FieldLabel,
       {
         htmlFor: "ef-account",
@@ -6881,19 +7374,20 @@ ${text}` }],
         a.name
       ))
     ))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-category" }, "Category", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
-      "select",
+      CategoryCombobox,
       {
         id: "ef-category",
         className: inpCls(errors.category),
+        invalid: !!errors.category,
         value: f.category,
-        onChange: (e) => {
-          set({ category: e.target.value });
+        categories,
+        onChange: (c) => {
+          catTouched.current = true;
+          set({ category: c });
           if (errors.category) setErrors((p) => ({ ...p, category: void 0 }));
         }
-      },
-      /* @__PURE__ */ React.createElement("option", { value: "" }, "— Select category —"),
-      [...categories].sort((a, b) => a.localeCompare(b)).map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, c))
-    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.category }))), /* @__PURE__ */ React.createElement("div", { className: "entry-form-date-row" }, /* @__PURE__ */ React.createElement("div", { className: "min-w-160" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-date" }, "Date", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
+      }
+    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.category }))), /* @__PURE__ */ React.createElement("div", { className: "entry-form-date-row" }, /* @__PURE__ */ React.createElement("div", { className: "min-w-160" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-date" }, f.repeats ? "Starts" : "Date", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
       "input",
       {
         id: "ef-date",
@@ -6905,7 +7399,32 @@ ${text}` }],
           if (errors.startDate) setErrors((p) => ({ ...p, startDate: void 0 }));
         }
       }
-    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.startDate })), /* @__PURE__ */ React.createElement("div", { className: "repeats-toggle-row" }, /* @__PURE__ */ React.createElement(Toggle, { value: f.repeats, onChange: (v) => set({ repeats: v }), label: "Repeats" }), f.repeats && summary && /* @__PURE__ */ React.createElement("span", { className: "recur-summary-chip" }, summary))), f.repeats && /* @__PURE__ */ React.createElement("div", { className: "recur-panel" }, /* @__PURE__ */ React.createElement("div", { className: "recur-panel-heading" }, "Recurrence Settings"), /* @__PURE__ */ React.createElement("div", { className: "recur-grid-2" }, f.recurUnit !== "semimonth" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-recur-every" }, "Every"), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.startDate }))), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("div", { className: "field-label", id: "ef-schedule-label" }, "Repeats"), /* @__PURE__ */ React.createElement("div", { role: "radiogroup", "aria-labelledby": "ef-schedule-label", className: "ef-schedule-chips", onKeyDown: (e) => {
+      const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const i = SCHEDULE_PRESETS.findIndex((o) => o.value === preset);
+      const next = SCHEDULE_PRESETS[(i + step + SCHEDULE_PRESETS.length) % SCHEDULE_PRESETS.length];
+      choosePreset(next.value);
+      const host = e.currentTarget;
+      requestAnimationFrame(() => {
+        const el = host.querySelector(`[data-value="${next.value}"]`);
+        if (el) el.focus();
+      });
+    } }, SCHEDULE_PRESETS.map((o) => /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        key: o.value,
+        type: "button",
+        role: "radio",
+        "aria-checked": preset === o.value,
+        "data-value": o.value,
+        tabIndex: preset === o.value ? 0 : -1,
+        className: "ef-chip" + (preset === o.value ? " is-on" : ""),
+        onClick: () => choosePreset(o.value)
+      },
+      o.label
+    ))), f.repeats && summary && /* @__PURE__ */ React.createElement("div", { className: "recur-summary-chip", "aria-live": "polite" }, summary)), f.repeats && /* @__PURE__ */ React.createElement("div", { className: "recur-panel" }, preset === "custom" && /* @__PURE__ */ React.createElement("div", { className: "recur-grid-2" }, f.recurUnit !== "semimonth" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-recur-every" }, "Every"), /* @__PURE__ */ React.createElement(
       "input",
       {
         id: "ef-recur-every",
@@ -6937,7 +7456,7 @@ ${text}` }],
       /* @__PURE__ */ React.createElement("option", { value: "monthend" }, "Monthly — last day"),
       /* @__PURE__ */ React.createElement("option", { value: "monthweekday" }, "Monthly — nth weekday"),
       /* @__PURE__ */ React.createElement("option", { value: "year" }, "Year(s)")
-    ))), f.recurUnit === "monthweekday" && /* @__PURE__ */ React.createElement("div", { className: "mb-10" }, /* @__PURE__ */ React.createElement(
+    ))), preset === "custom" && f.recurUnit === "monthweekday" && /* @__PURE__ */ React.createElement("div", { className: "mb-10" }, /* @__PURE__ */ React.createElement(
       FieldLabel,
       {
         className: lblCls,
@@ -6972,7 +7491,7 @@ ${text}` }],
         onChange: (e) => set({ recurDays: [parseInt(e.target.value, 10)] })
       },
       WEEKDAYS.map((wd, i) => /* @__PURE__ */ React.createElement("option", { key: wd, value: String(i) }, wd))
-    ))), f.recurUnit === "week" && /* @__PURE__ */ React.createElement("div", { className: "mb-10" }, /* @__PURE__ */ React.createElement(
+    ))), preset === "custom" && f.recurUnit === "week" && /* @__PURE__ */ React.createElement("div", { className: "mb-10" }, /* @__PURE__ */ React.createElement(
       FieldLabel,
       {
         className: lblCls,
@@ -6998,7 +7517,7 @@ ${text}` }],
         },
         wd.slice(0, 2)
       );
-    }))), f.recurUnit === "semimonth" && /* @__PURE__ */ React.createElement("div", { className: "recur-semimonth-desc" }, "Occurs on day ", /* @__PURE__ */ React.createElement("strong", null, startD?.getDate() || 1), " and day ", /* @__PURE__ */ React.createElement("strong", null, Math.min((startD?.getDate() || 1) + 14, 28)), " of each month."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+    }))), preset === "custom" && f.recurUnit === "semimonth" && /* @__PURE__ */ React.createElement("div", { className: "recur-semimonth-desc" }, "Occurs on day ", /* @__PURE__ */ React.createElement("strong", null, startD?.getDate() || 1), " and day ", /* @__PURE__ */ React.createElement("strong", null, Math.min((startD?.getDate() || 1) + 14, 28)), " of each month."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
       FieldLabel,
       {
         className: lblCls,
@@ -7086,7 +7605,25 @@ ${text}` }],
     )), /* @__PURE__ */ React.createElement("div", { className: "oem-footer-row" }, onSaveTemplate && /* @__PURE__ */ React.createElement(
       "button",
       {
-        onClick: () => {
+        type: "button",
+        className: "ef-more-btn",
+        "aria-label": "More actions",
+        "aria-haspopup": "menu",
+        "aria-expanded": !!moreMenu,
+        title: "More actions",
+        onClick: (e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setMoreMenu(moreMenu ? null : { x: r.left, y: r.bottom + 4 });
+        }
+      },
+      "⋯"
+    ), moreMenu && onSaveTemplate && /* @__PURE__ */ React.createElement(
+      ContextMenu,
+      {
+        x: moreMenu.x,
+        y: moreMenu.y,
+        onClose: () => setMoreMenu(null),
+        items: [{ label: "Save as template", icon: /* @__PURE__ */ React.createElement(Icon, { name: "save", size: 13 }), action: () => {
           const amt = dollarsToCents(f.amount);
           onSaveTemplate({
             desc: f.desc,
@@ -7100,13 +7637,8 @@ ${text}` }],
             notes: f.notes
           });
           toast(`Template "${f.desc || "Untitled"}" saved${templates.some((t) => t.desc === f.desc) ? " (replaced existing)" : ""}`);
-        },
-        className: "ef-save-template",
-        title: "Save as Template"
-      },
-      /* @__PURE__ */ React.createElement(Icon, { name: "save", size: 13 }),
-      /* @__PURE__ */ React.createElement("span", { className: "ef-save-template-full" }, "Save as Template"),
-      /* @__PURE__ */ React.createElement("span", { className: "ef-save-template-short" }, "Template")
+        } }]
+      }
     ), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: onCancel }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary entry-form-save-btn", onClick: handleSave }, "Save Entry")));
   }
   function AddEntryModal({ show, onClose, onSave, categories, templates = [], setTemplates = null, apiKey = "", isOffline = false }) {
@@ -7654,7 +8186,7 @@ ${text}` }],
         className: "cf-menu-item cf-menu-item--compact template-item"
       },
       /* @__PURE__ */ React.createElement("span", { className: "fw-600" }, t.desc),
-      /* @__PURE__ */ React.createElement("span", { className: "template-item-amount" }, isInflowEvent(t) ? "+" : "-", fmt(t.amount))
+      /* @__PURE__ */ React.createElement("span", { className: "template-item-amount" }, isInflowEvent(t) ? "+" : MINUS, fmt(t.amount))
     ))));
   }
   var SheetHandle = ({ onDismiss }) => {
@@ -7731,12 +8263,13 @@ ${text}` }],
     },
     children
   );
+  var textOf = (c) => typeof c === "string" || typeof c === "number" ? String(c).trim() : Array.isArray(c) ? c.map(textOf).filter(Boolean).join(" ") : "";
   var SectionTitle = ({ children, action, className, help }) => /* @__PURE__ */ React.createElement(
     "div",
     {
       className: "cf-row-between " + (className || "mb-12")
     },
-    /* @__PURE__ */ React.createElement("div", { className: "section-title-wrap" }, /* @__PURE__ */ React.createElement("h2", { className: "cf-section-title-text" }, children), help && /* @__PURE__ */ React.createElement(HelpTip, { label: typeof children === "string" ? children : "", text: help })),
+    /* @__PURE__ */ React.createElement("div", { className: "section-title-wrap" }, /* @__PURE__ */ React.createElement("h2", { className: "cf-section-title-text" }, children), help && /* @__PURE__ */ React.createElement(HelpTip, { label: textOf(children) || "this section", text: help })),
     action
   );
   var EmptyState = ({ icon, message, actionLabel, onAction }) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "empty-state-icon" }, icon), /* @__PURE__ */ React.createElement("div", { className: "mb-14" }, message), actionLabel && /* @__PURE__ */ React.createElement("button", { onClick: onAction, className: "cf-btn cf-btn--primary cf-btn--action" }, actionLabel));
@@ -8117,6 +8650,52 @@ ${text}` }],
       )
     );
   };
+  function useMoreBelow() {
+    const [el, setEl] = useState(null);
+    const [more, setMore] = useState(false);
+    useEffect(() => {
+      if (!el) return;
+      const update = () => setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+      update();
+      el.addEventListener("scroll", update, { passive: true });
+      window.addEventListener("resize", update);
+      const mo = typeof MutationObserver !== "undefined" ? new MutationObserver(update) : null;
+      if (mo) mo.observe(el, { childList: true, subtree: true });
+      return () => {
+        el.removeEventListener("scroll", update);
+        window.removeEventListener("resize", update);
+        if (mo) mo.disconnect();
+      };
+    }, [el]);
+    return [setEl, more];
+  }
+  function useTweenedNumber(value, ms = 150) {
+    const [shown, setShown] = useState(value);
+    const from = useRef(value);
+    useEffect(() => {
+      if (!Number.isFinite(value)) {
+        setShown(value);
+        return;
+      }
+      const start = Number.isFinite(from.current) ? from.current : value;
+      from.current = value;
+      if (start === value || prefersReducedMotion() || typeof requestAnimationFrame !== "function") {
+        setShown(value);
+        return;
+      }
+      let raf = 0;
+      const t0 = performance.now();
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / ms);
+        const eased = 1 - (1 - k) * (1 - k);
+        setShown(Math.round(start + (value - start) * eased));
+        if (k < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+      return () => cancelAnimationFrame(raf);
+    }, [value, ms]);
+    return shown;
+  }
 
   // src/components/csv-import.tsx
   function parseCSV(text) {
@@ -8151,15 +8730,33 @@ ${text}` }],
     }
     return rows.map((r) => r.map((f) => f.trim()));
   }
-  function parseCsvDate(str) {
+  var SLASH_DATE = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/;
+  function csvYmd(y, m, d) {
+    if (!(y >= 1900 && y <= 2200) || !(m >= 1 && m <= 12) || !(d >= 1)) return null;
+    const t = new Date(y, m - 1, d);
+    if (t.getFullYear() !== y || t.getMonth() !== m - 1 || t.getDate() !== d) return null;
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  function detectCsvDateOrder(values) {
+    let dmy = false, mdy = false;
+    for (const v of values || []) {
+      const m = (v || "").trim().match(SLASH_DATE);
+      if (!m) continue;
+      if (+m[1] > 12) dmy = true;
+      if (+m[2] > 12) mdy = true;
+    }
+    return dmy && !mdy ? "dmy" : mdy && !dmy ? "mdy" : null;
+  }
+  function parseCsvDate(str, order = "mdy") {
     const s = (str || "").trim();
     if (!s) return null;
-    let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-    if (m) return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
-    m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
-    if (m) return `${m[3]}-${String(m[1]).padStart(2, "0")}-${String(m[2]).padStart(2, "0")}`;
+    let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+    if (m) return csvYmd(+m[1], +m[2], +m[3]);
+    m = s.match(SLASH_DATE);
+    if (m) return order === "dmy" ? csvYmd(+m[3], +m[2], +m[1]) : csvYmd(+m[3], +m[1], +m[2]);
+    if (/^[\d\s/.-]+$/.test(s)) return null;
     const d = new Date(s);
-    if (!isNaN(d.getTime())) return localDateStr(d);
+    if (!isNaN(d.getTime())) return csvYmd(d.getFullYear(), d.getMonth() + 1, d.getDate());
     return null;
   }
   function parseCsvAmount(str) {
@@ -8205,12 +8802,17 @@ ${text}` }],
     const [dataRows, setDataRows] = useState([]);
     const [parseErr, setParseErr] = useState("");
     const [dateCol, setDateCol] = useState(-1);
+    const [dateOrderPick, setDateOrderPick] = useState(null);
     const [descCol, setDescCol] = useState(-1);
     const [amountMode, setAmountMode] = useState("single");
     const [amountCol, setAmountCol] = useState(-1);
     const [debitCol, setDebitCol] = useState(-1);
     const [creditCol, setCreditCol] = useState(-1);
     const [flipSign, setFlipSign] = useState(false);
+    const dateValues = useMemo(() => dateCol >= 0 ? dataRows.map((r) => r[dateCol]) : [], [dataRows, dateCol]);
+    const detectedOrder = useMemo(() => detectCsvDateOrder(dateValues), [dateValues]);
+    const hasSlashDates = useMemo(() => dateValues.some((v) => SLASH_DATE.test((v || "").trim())), [dateValues]);
+    const dateOrder = dateOrderPick || detectedOrder || "mdy";
     const [category, setCategory] = useState(() => {
       if (categories.includes("Other")) return "Other";
       const sorted = [...categories].sort((a, b) => a.localeCompare(b));
@@ -8231,6 +8833,7 @@ ${text}` }],
       setDataRows([]);
       setParseErr("");
       setDateCol(-1);
+      setDateOrderPick(null);
       setDescCol(-1);
       setAmountMode("single");
       setAmountCol(-1);
@@ -8301,7 +8904,7 @@ ${text}` }],
         return near.find((o) => Math.abs((o.date - t.getTime()) / 864e5) <= OCCURRENCE_DAY_WINDOW) || null;
       };
       return dataRows.map((r, i) => {
-        const date = dateCol >= 0 ? parseCsvDate(r[dateCol]) : null;
+        const date = dateCol >= 0 ? parseCsvDate(r[dateCol], dateOrder) : null;
         const desc = descCol >= 0 ? (r[descCol] || "").trim() : "";
         let rawAmount = null;
         if (amountMode === "single") {
@@ -8322,7 +8925,7 @@ ${text}` }],
         const duplicateReason = matchedOcc ? `Already scheduled: ${matchedOcc.desc} on ${humanShortDate(localDateStr(matchedOcc.date))}` : matchedEntry ? "Already entered with this date and amount" : "";
         return { i, date, desc, amountCents, type, valid, isDuplicate, duplicateReason };
       });
-    }, [dataRows, dateCol, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, step, existingEntries, scheduledOccurrences]);
+    }, [dataRows, dateCol, dateOrder, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, step, existingEntries, scheduledOccurrences]);
     if (!show) return null;
     const dupSuppressed = (r) => skipDuplicates && r.isDuplicate && !keptDuplicates.has(r.i);
     const willImport = (r) => r.valid && !excludedRows.has(r.i) && !dupSuppressed(r);
@@ -8448,7 +9051,14 @@ ${list}` }],
         className: "hidden",
         onChange: (e) => handleFile(e.target.files[0])
       }
-    )), parseErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text mt-8" }, parseErr)), step === "map" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "txl mb-14" }, fileName, " — ", dataRows.length, " row", dataRows.length !== 1 ? "s" : "", ". Confirm which columns to use:"), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label" }, "Date column"), colOptions(dateCol, setDateCol, "— Select —")), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label" }, "Description column"), colOptions(descCol, setDescCol, "— Select —")), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement(
+    )), parseErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text mt-8" }, parseErr)), step === "map" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "txl mb-14" }, fileName, " — ", dataRows.length, " row", dataRows.length !== 1 ? "s" : "", ". Confirm which columns to use:"), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label" }, "Date column"), colOptions(dateCol, setDateCol, "— Select —")), hasSlashDates && /* @__PURE__ */ React.createElement("div", { className: "mb-12 csv-date-order" }, /* @__PURE__ */ React.createElement("label", { className: "field-label" }, "Dates are written"), /* @__PURE__ */ React.createElement(
+      PillToggle,
+      {
+        options: [{ id: "mdy", label: "Month / Day / Year" }, { id: "dmy", label: "Day / Month / Year" }],
+        value: dateOrder,
+        onChange: setDateOrderPick
+      }
+    ), /* @__PURE__ */ React.createElement("div", { className: "hint mt-4" }, detectedOrder && !dateOrderPick ? `Detected from the file: ${detectedOrder === "dmy" ? "day first" : "month first"}.` : !detectedOrder && !dateOrderPick ? "Every date in this file could be read either way — check this matches your bank before importing." : "Set by you.")), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label" }, "Description column"), colOptions(descCol, setDescCol, "— Select —")), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement(
       PillToggle,
       {
         options: [{ id: "single", label: "One amount column" }, { id: "split", label: "Separate debit / credit" }],
@@ -8490,7 +9100,7 @@ ${list}` }],
       {
         onClick: autoCategorize,
         disabled: catBusy || isOffline || !aiCanRun(apiKey) || !parsedRows.some((r) => r.valid),
-        title: isOffline ? "You're offline — categorising needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → General, or deploy the ai-proxy Edge Function." : void 0,
+        title: isOffline ? "You're offline — categorising needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0,
         className: "cf-btn cf-btn--secondary"
       },
       catBusy ? "Categorising…" : "✦ Suggest categories"
@@ -8769,7 +9379,7 @@ ${list}` }],
               className: "entries-col-amount cf-text-mono-13",
               style: { color: archived ? "var(--textLt)" : e.type === "transfer" ? "var(--accent)" : e.type === "income" ? "var(--greenDk)" : "var(--text)", textDecoration: archived ? "line-through" : "none" }
             },
-            e.monthlyAmounts ? (signedAmount(e) >= 0 ? "+" : "-") + fmtVarRange(e.monthlyAmounts) : fmt(signedAmount(e), true)
+            e.monthlyAmounts ? (signedAmount(e) >= 0 ? "+" : MINUS) + fmtVarRange(e.monthlyAmounts) : fmt(signedAmount(e), true)
           );
         case "startDate":
           return /* @__PURE__ */ React.createElement("td", { key: col, className: "entries-col-date", style: arcMeta }, e.startDate ? fmtDate(e.startDate, null) : "—");
@@ -9103,7 +9713,7 @@ ${list}` }],
             textDecoration: archived ? "line-through" : "none"
           }
         },
-        e.monthlyAmounts ? (isInc ? "+" : "-") + fmtVarRange(e.monthlyAmounts) : fmt(signedAmount(e), true)
+        e.monthlyAmounts ? (isInc ? "+" : MINUS) + fmtVarRange(e.monthlyAmounts) : fmt(signedAmount(e), true)
       ), /* @__PURE__ */ React.createElement(
         "button",
         {
@@ -10563,7 +11173,7 @@ ${list}` }],
                   category: cat,
                   categories,
                   categoryColors,
-                  style: { fontSize: 9, flexShrink: 1, minWidth: 0 }
+                  className: "bva-cat"
                 }
               ),
               /* @__PURE__ */ React.createElement("div", { className: "bva-amounts" }, /* @__PURE__ */ React.createElement(
@@ -10850,7 +11460,7 @@ ${list}` }],
           category: e.category,
           categories,
           categoryColors,
-          style: { fontSize: 9, flexShrink: 0 }
+          style: { flexShrink: 0 }
         }
       ), /* @__PURE__ */ React.createElement("span", { className: "cf-row cf-gap-6 shrink-0" }, /* @__PURE__ */ React.createElement("span", { className: "dollar-sm" }, moneySymbol()), /* @__PURE__ */ React.createElement(
         "input",
@@ -10910,7 +11520,7 @@ ${list}` }],
           tickMargin: 4
         }
       ),
-      /* @__PURE__ */ React.createElement(YAxis, { tickFormatter: fmtAxisK, tick: DASH_AXIS_TICK_Y, tickMargin: 6, width: 44 }),
+      /* @__PURE__ */ React.createElement(YAxis, { tickFormatter: fmtAxisK, tick: DASH_AXIS_TICK_Y, tickMargin: 6, width: 44, fit: true }),
       /* @__PURE__ */ React.createElement(Tooltip, { content: ChartTip }),
       /* @__PURE__ */ React.createElement(ReferenceLine, { y: 0, stroke: "var(--red)", strokeDasharray: "4 4" }),
       // The threshold the danger banner is counting against, drawn where the
@@ -10939,10 +11549,10 @@ ${list}` }],
           type: "monotone",
           dataKey: "balance",
           name: scenarioEvents ? "As it stands" : "Balance",
-          stroke: "var(--text)",
+          stroke: "var(--primary)",
           strokeWidth: 2,
-          fill: "var(--text)",
-          fillOpacity: 0.1,
+          fill: "var(--primary)",
+          gradient: true,
           dot: false
         }
       ),
@@ -11387,7 +11997,7 @@ ${list}` }],
     })();
     const runAssessment = async () => {
       if (!aiCanRun(apiKey)) {
-        setErr("No API key configured. Please add your Anthropic API key in Settings → General.");
+        setErr("No API key configured. Please add your Anthropic API key in Settings → AI key.");
         return;
       }
       setLoading(true);
@@ -11614,7 +12224,10 @@ Fill every field of the response schema. Rules:
       // describing something the reader is already looking at, and it
       // costs three lines above it on a phone.
       !report && /* @__PURE__ */ React.createElement("div", { className: "ai-subtitle" }, "Claude reviews your ", activeYear, " budget data and provides personalised suggestions on spending, debt, cash flow and financial health.")
-    ), lastRun && /* @__PURE__ */ React.createElement("div", { className: "ai-lastrun" }, "Last run: ", lastRun.toLocaleTimeString())), blockedReason && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm", "data-tone": "warn", role: "status" }, /* @__PURE__ */ React.createElement("span", { className: "notice-icon", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement(Icon, { name: isOffline ? "alert-triangle" : "key", size: 16 })), /* @__PURE__ */ React.createElement("div", { className: "txm notice-msg" }, blockedReason, !canRun && !isOffline && /* @__PURE__ */ React.createElement(React.Fragment, null, " Add your Anthropic API key in", " ", /* @__PURE__ */ React.createElement("button", { onClick: () => setTab("you"), className: "ai-settings-link" }, "Settings → General"), ", or deploy the ai-proxy Edge Function so this household shares one server-side key."))), canRun && /* @__PURE__ */ React.createElement("div", { className: "ai-disclaimer-row" }, /* @__PURE__ */ React.createElement("span", { className: "ai-disclaimer-icon" }, /* @__PURE__ */ React.createElement(Icon, { name: "key", size: 12 })), /* @__PURE__ */ React.createElement("span", null, proxyReady ? "Running this sends your budget data to Claude through your project's ai-proxy function. Your API key stays on the server." : "Running this sends your budget data and API key straight to Anthropic from this browser.")), /* @__PURE__ */ React.createElement("div", { className: "ai-actionrow" }, /* @__PURE__ */ React.createElement(
+    ), lastRun && /* @__PURE__ */ React.createElement("div", { className: "ai-lastrun" }, "Last run: ", lastRun.toLocaleTimeString())), blockedReason && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm", "data-tone": "warn", role: "status" }, /* @__PURE__ */ React.createElement("span", { className: "notice-icon", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement(Icon, { name: isOffline ? "alert-triangle" : "key", size: 16 })), /* @__PURE__ */ React.createElement("div", { className: "txm notice-msg" }, blockedReason, !canRun && !isOffline && /* @__PURE__ */ React.createElement(React.Fragment, null, " Add your Anthropic API key in", " ", /* @__PURE__ */ React.createElement("button", { onClick: () => {
+      setTab("you");
+      window.location.hash = "#/you/ai";
+    }, className: "ai-settings-link" }, "Settings → AI key"), ", or deploy the ai-proxy Edge Function so this household shares one server-side key."))), canRun && /* @__PURE__ */ React.createElement("div", { className: "ai-disclaimer-row" }, /* @__PURE__ */ React.createElement("span", { className: "ai-disclaimer-icon" }, /* @__PURE__ */ React.createElement(Icon, { name: "key", size: 12 })), /* @__PURE__ */ React.createElement("span", null, proxyReady ? "Running this sends your budget data to Claude through your project's ai-proxy function. Your API key stays on the server." : "Running this sends your budget data and API key straight to Anthropic from this browser.")), /* @__PURE__ */ React.createElement("div", { className: "ai-actionrow" }, /* @__PURE__ */ React.createElement(
       "button",
       {
         onClick: runAssessment,
@@ -12998,10 +13611,19 @@ Fill every field of the response schema. Rules:
     // telling someone to "update" it to the middle of its own swing is noise.
     agreement: 2 / 3
   };
+  function hasOccurrenceFrom(entry, from) {
+    if (entry.recurEnd < from) return false;
+    const fromD = parseDate(from);
+    const endY = Number(String(entry.recurEnd).slice(0, 4));
+    for (let y = fromD.getFullYear(); y <= endY; y++) {
+      if (expandEntries([entry], y, {}).some((ev) => ev.date >= fromD)) return true;
+    }
+    return false;
+  }
   function driftForEntry(entry, overridesByYr, opts = {}) {
     const o = { ...DRIFT_DEFAULTS, ...opts };
     if (!entry || !entry.repeats) return null;
-    if (o.asOf && entry.recurEnd && entry.recurEnd < o.asOf) return null;
+    if (o.asOf && entry.recurEnd && !hasOccurrenceFrom(entry, o.asOf)) return null;
     const planned = entry.amount;
     if (!Number.isFinite(planned) || planned <= 0) return null;
     const all = driftSamplesFor(entry, overridesByYr);
@@ -13132,7 +13754,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       {
         onClick: run,
         disabled: busy || isOffline || !aiCanRun(apiKey),
-        title: isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → General, or deploy the ai-proxy Edge Function." : void 0,
+        title: isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0,
         className: "cf-btn cf-btn--secondary cf-btn--tiny"
       },
       busy ? "Thinking…" : brief ? "Refresh" : "✦ Summarise"
@@ -13153,7 +13775,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       /* @__PURE__ */ React.createElement("div", { className: "ai-item-text" }, b)
     ))) : /* @__PURE__ */ React.createElement("div", { className: "txl" }, "Compare ", MONTHS[thisMonth], " with ", MONTHS[delta.prevMonth], " and have Claude pick out what moved."));
   }
-  function DashboardView({ apiKey = "", isOffline = false, flow, openBal, yearFlows, viewFlows = null, yearConfigs, alertThreshold, activeYear, budgetTargets = {}, categories = [], categoryColors = {}, users = [], sessionUser = null, entries = [], toggleComplete = () => {
+  function DashboardView({ view = "today", apiKey = "", isOffline = false, flow, openBal, yearFlows, viewFlows = null, yearConfigs, alertThreshold, activeYear, budgetTargets = {}, categories = [], categoryColors = {}, users = [], sessionUser = null, entries = [], toggleComplete = () => {
   }, setYearConfigs = () => {
   }, addEntry = () => {
   }, setTab = () => {
@@ -13161,7 +13783,14 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   }, setEntries = () => {
   }, completed = {}, dashHidden = {}, setDashHidden = () => {
   }, dashOrder = [], setDashOrder = () => {
-  }, debtData = {}, assets = [] }) {
+  }, debtData = {}, assets = [], forecastFlows = null, projectedYears = [], onAddNextYear = null }) {
+    const [catWrapRef, catMore] = useMoreBelow();
+    const [bvaWrapRef, bvaMore] = useMoreBelow();
+    const lookAhead = forecastFlows || viewFlows || { [activeYear]: flow };
+    const aheadEvents = useMemo(
+      () => Object.keys(lookAhead).reduce((acc, y) => acc.concat(lookAhead[y] || []), []).sort((a, b) => a.date - b.date),
+      [lookAhead]
+    );
     const isMobile = useIsMobile();
     const [showCustomize, setShowCustomize] = useState(false);
     useEffect(() => {
@@ -13428,24 +14057,40 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         const isCurrentYear = now.getFullYear() === activeYear;
         const todayM = isCurrentYear ? now.getMonth() : 0, todayD = isCurrentYear ? now.getDate() : 1;
         const balanceNow = getCurrentBalance(flow, openBal, activeYear);
-        const future = flow.filter((ev) => ev.month > todayM || ev.month === todayM && ev.day >= todayD);
+        const from = new Date(activeYear, todayM, todayD);
         let low = null;
-        const end = new Date(activeYear, todayM, todayD);
+        const end = new Date(from);
         end.setDate(end.getDate() + 60);
-        future.forEach((ev) => {
-          const d = new Date(activeYear, ev.month, ev.day);
-          if (d > end) return;
+        aheadEvents.forEach((ev) => {
+          const d = new Date(ev.date.getFullYear(), ev.date.getMonth(), ev.date.getDate());
+          if (d < from || d > end) return;
           if (low === null || ev.balance < low.balance) low = { balance: ev.balance, month: ev.month, day: ev.day, date: d };
         });
+        if (low && low.balance >= balanceNow) low = null;
         const daysToLow = low ? Math.max(0, Math.round((low.date - new Date(activeYear, todayM, todayD).getTime()) / 864e5)) : null;
         const due = flow.filter((ev) => ev.type === "expense" && ev.month === todayM && ev.day >= todayD && !completed[ev.id]).reduce((s, ev) => s + ev.amount, 0);
         const dueCount = flow.filter((ev) => ev.type === "expense" && ev.month === todayM && ev.day >= todayD && !completed[ev.id]).length;
-        return { balanceNow, low, daysToLow, due: roundMoney(due), dueCount, month: MONTHS[todayM] };
+        const safeEnd = new Date(from);
+        safeEnd.setDate(safeEnd.getDate() + 60);
+        const payday = aheadEvents.find((ev) => {
+          const d = new Date(ev.date.getFullYear(), ev.date.getMonth(), ev.date.getDate());
+          return ev.type === "income" && d > from && d <= safeEnd && !completed[ev.id];
+        }) || null;
+        const until = payday ? new Date(payday.date.getFullYear(), payday.date.getMonth(), payday.date.getDate()) : safeEnd;
+        let lowBefore = balanceNow;
+        aheadEvents.forEach((ev) => {
+          const d = new Date(ev.date.getFullYear(), ev.date.getMonth(), ev.date.getDate());
+          if (d >= from && d < until && ev.balance < lowBefore) lowBefore = ev.balance;
+        });
+        const safe = { amount: roundMoney(lowBefore - alertThreshold), payday: payday ? until : null, paydayDesc: payday ? payday.desc : null };
+        const monthNet = isCurrentYear && summaries[todayM] ? summaries[todayM].surplus : null;
+        return { balanceNow, low, daysToLow, due: roundMoney(due), dueCount, month: MONTHS[todayM], safe, monthNet };
       } catch (err) {
         console.error("dashboard glance computation failed, hiding Balance/Due/Low-point tiles", err);
         return null;
       }
-    }, [flow, openBal, activeYear, completed]);
+    }, [flow, openBal, activeYear, completed, aheadEvents, alertThreshold, summaries]);
+    const balanceShown = useTweenedNumber(glance ? glance.balanceNow : NaN);
     const runway = useMemo(() => {
       try {
         const now = /* @__PURE__ */ new Date();
@@ -13453,9 +14098,14 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         const todayM = isCurrentYear ? now.getMonth() : 0, todayD = isCurrentYear ? now.getDate() : 1;
         const start = new Date(activeYear, todayM, todayD);
         const closeByOffset = /* @__PURE__ */ new Map();
-        flow.forEach((ev) => {
-          const off = Math.round((new Date(activeYear, ev.month, ev.day).getTime() - start.getTime()) / 864e5);
+        let projectedFrom = null;
+        aheadEvents.forEach((ev) => {
+          const off = Math.round((new Date(ev.date.getFullYear(), ev.date.getMonth(), ev.date.getDate()).getTime() - start.getTime()) / 864e5);
           if (off >= 0 && off <= RUNWAY_DAYS) closeByOffset.set(off, ev.balance);
+        });
+        projectedYears.forEach((y) => {
+          const off = Math.round((new Date(y, 0, 1).getTime() - start.getTime()) / 864e5);
+          if (off >= 0 && off <= RUNWAY_DAYS && (projectedFrom === null || off < projectedFrom)) projectedFrom = off;
         });
         let bal = getCurrentBalance(flow, openBal, activeYear);
         const days = [];
@@ -13467,38 +14117,40 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         const negative = days.filter((d) => d.balance < 0).length;
         const low = days.reduce((lo2, d) => d.balance < lo2.balance ? d : lo2, days[0]);
         const hi = days.reduce((m, d) => Math.max(m, d.balance), -Infinity);
-        const lo = Math.min(low.balance, 0);
+        const lo = low.balance;
         const span = hi - lo;
         days.forEach((d) => {
           d.height = span > 0 ? Math.round((12 + 88 * ((d.balance - lo) / span)) * 10) / 10 : 100;
         });
-        return { days, under, negative, low, start, end: days[days.length - 1].date };
+        return { days, under, negative, low, start, end: days[days.length - 1].date, projectedYear: projectedFrom === null ? null : days[projectedFrom].date.getFullYear() };
       } catch (err) {
         console.error("dashboard runway computation failed, hiding the strip", err);
         return null;
       }
-    }, [flow, openBal, activeYear, alertThreshold]);
+    }, [flow, openBal, activeYear, alertThreshold, aheadEvents, projectedYears]);
     const DASH_WIDGET_DEFS = [
-      { id: "runway", label: "Runway — next 90 days", size: "full" },
-      { id: "balanceToday", label: "Balance today", size: "third" },
-      { id: "nextLow", label: "Next low point", size: "third" },
-      { id: "dueMonth", label: "Due rest of month", size: "third" },
-      { id: "upcoming", label: "Upcoming — next 7", size: "full" },
-      { id: "drift", label: "Bills that have drifted", size: "full" },
-      { id: "endingSoon", label: "Ending-soon chips", size: "full" },
-      { id: "monthlyBrief", label: "What changed this month (AI)", size: "full" },
-      { id: "netWorth", label: "Net worth", size: "third" },
-      { id: "kpis", label: "KPI tiles", size: "full" },
-      { id: "balanceChart", label: "Balance chart", size: "half" },
-      { id: "surplusChart", label: "Monthly surplus chart", size: "half" },
-      { id: "incExpChart", label: "Income vs Expenses chart", size: "wide" },
-      { id: "topCatsChart", label: "Top expense categories", size: "narrow" },
-      { id: "incomeSources", label: "Income sources", size: "half" },
-      { id: "bvaYear", label: "Envelopes (year)", size: "half" },
-      { id: "debtSnap", label: "Debt snapshot", size: "full" },
-      { id: "summary", label: "Monthly summary table", size: "full" },
-      { id: "yoy", label: "Year-over-Year comparison", size: "full" }
+      { id: "balanceToday", label: "Balance today", size: "full", page: "today" },
+      { id: "safeToSpend", label: "Safe to spend", size: "third", page: "today" },
+      { id: "nextLow", label: "Next low point", size: "third", page: "today" },
+      { id: "dueMonth", label: "Due rest of month", size: "third", page: "today" },
+      { id: "runway", label: "Runway — next 90 days", size: "full", page: "today" },
+      { id: "upcoming", label: "Upcoming — next 7", size: "full", page: "today" },
+      { id: "drift", label: "Bills that have drifted", size: "full", page: "today" },
+      { id: "endingSoon", label: "Ending-soon chips", size: "full", page: "today" },
+      { id: "monthlyBrief", label: "What changed this month (AI)", size: "full", page: "today" },
+      { id: "netWorth", label: "Net worth", size: "third", page: "today" },
+      { id: "kpis", label: "KPI tiles", size: "full", page: "reports" },
+      { id: "balanceChart", label: "Balance chart", size: "half", page: "reports" },
+      { id: "surplusChart", label: "Monthly surplus chart", size: "half", page: "reports" },
+      { id: "incExpChart", label: "Income vs Expenses chart", size: "wide", page: "reports" },
+      { id: "topCatsChart", label: "Top expense categories", size: "narrow", page: "reports" },
+      { id: "incomeSources", label: "Income sources", size: "half", page: "reports" },
+      { id: "bvaYear", label: "Envelopes (year)", size: "half", page: "reports" },
+      { id: "debtSnap", label: "Debt snapshot", size: "full", page: "reports" },
+      { id: "summary", label: "Monthly summary table", size: "full", page: "reports" },
+      { id: "yoy", label: "Year-over-Year comparison", size: "full", page: "reports" }
     ];
+    const PAGE_IDS = DASH_WIDGET_DEFS.filter((w) => w.page === view).map((w) => w.id);
     const DASH_ORDER_DEFAULT = DASH_WIDGET_DEFS.map((w) => w.id);
     const dashOrderEff = useMemo(() => {
       const stored = Array.isArray(dashOrder) ? dashOrder.filter((id) => DASH_ORDER_DEFAULT.includes(id)) : [];
@@ -13508,6 +14160,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       });
       return merged;
     }, [dashOrder]);
+    const pageOrder = dashOrderEff.filter((id) => PAGE_IDS.includes(id));
     const driftFindings = useMemo(
       () => findAmountDrift(entries, overridesByYr, { asOf: todayStr() }),
       [entries, overridesByYr]
@@ -13528,16 +14181,26 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             style: { background: railTone(d.balance, alertThreshold), height: d.height + "%" }
           }
         ))
-      ), /* @__PURE__ */ React.createElement("div", { className: "runway-scale" }, /* @__PURE__ */ React.createElement("span", null, "Today"), /* @__PURE__ */ React.createElement("span", null, MONTHS[runway.days[45].date.getMonth()], " ", runway.days[45].date.getDate()), /* @__PURE__ */ React.createElement("span", null, MONTHS[runway.end.getMonth()], " ", runway.end.getDate())), /* @__PURE__ */ React.createElement("div", { className: "runway-note" }, runway.negative > 0 ? /* @__PURE__ */ React.createElement("span", { className: "runway-note-bad" }, "Projected overdrawn on ", runway.negative, runway.negative === 1 ? " day" : " days") : runway.under > 0 ? /* @__PURE__ */ React.createElement("span", { className: "runway-note-warn" }, runway.under, runway.under === 1 ? " day" : " days", " below your ", fmt(alertThreshold), " threshold") : /* @__PURE__ */ React.createElement("span", null, "Above your ", fmt(alertThreshold), " threshold the whole way"))),
-      balanceToday: () => /* @__PURE__ */ React.createElement(GlanceTile, { title: "Balance today" }, /* @__PURE__ */ React.createElement(
+      ), /* @__PURE__ */ React.createElement("div", { className: "runway-scale" }, /* @__PURE__ */ React.createElement("span", null, "Today"), /* @__PURE__ */ React.createElement("span", null, MONTHS[runway.days[45].date.getMonth()], " ", runway.days[45].date.getDate()), /* @__PURE__ */ React.createElement("span", null, MONTHS[runway.end.getMonth()], " ", runway.end.getDate())), /* @__PURE__ */ React.createElement("div", { className: "runway-note" }, runway.negative > 0 ? /* @__PURE__ */ React.createElement("span", { className: "runway-note-bad" }, "Projected overdrawn on ", runway.negative, runway.negative === 1 ? " day" : " days") : runway.under > 0 ? /* @__PURE__ */ React.createElement("span", { className: "runway-note-warn" }, runway.under, runway.under === 1 ? " day" : " days", " below your ", fmt(alertThreshold), " threshold") : /* @__PURE__ */ React.createElement("span", null, "Above your ", fmt(alertThreshold), " threshold the whole way")), runway.projectedYear !== null && /* @__PURE__ */ React.createElement("div", { className: "runway-note runway-note-projected" }, /* @__PURE__ */ React.createElement("span", null, `From Jan 1 this is projected from your repeating entries — ${runway.projectedYear} isn't set up yet.`), onAddNextYear && /* @__PURE__ */ React.createElement("button", { className: "glance-action", onClick: () => onAddNextYear() }, `Add ${runway.projectedYear}`))),
+      // The hero (review §2.2): the one number people open a budget app for,
+      // at display size, with what this month nets on the plan beneath it.
+      balanceToday: () => /* @__PURE__ */ React.createElement("div", { className: "glance-tile glance-hero" }, /* @__PURE__ */ React.createElement("div", { className: "glance-tile-title" }, "Balance today"), /* @__PURE__ */ React.createElement(
         "div",
         {
-          className: "glance-value",
+          className: "glance-value glance-hero-value",
           style: {
             color: !glance ? "var(--textLt)" : glance.balanceNow < 0 ? "var(--red)" : glance.balanceNow < alertThreshold ? "var(--amberInk)" : "var(--text)"
           }
         },
-        glance ? fmt(glance.balanceNow) : "—"
+        glance ? fmt(balanceShown) : "—"
+      ), /* @__PURE__ */ React.createElement("div", { className: "glance-hero-foot" }, glance && glance.monthNet !== null && /* @__PURE__ */ React.createElement(
+        "span",
+        {
+          className: "glance-hero-delta " + (glance.monthNet > 0 ? "is-up" : glance.monthNet < 0 ? "is-down" : ""),
+          title: `What ${glance.month} nets on the plan: every income less every expense scheduled this month`
+        },
+        fmt(glance.monthNet, true),
+        ` in ${glance.month}`
       ), glance && addEntry && /* @__PURE__ */ React.createElement(
         "button",
         {
@@ -13546,7 +14209,19 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           title: "Compare this against your real bank balance and record the difference"
         },
         "Reconcile…"
-      )),
+      ))),
+      safeToSpend: () => /* @__PURE__ */ React.createElement(GlanceTile, { title: "Safe to spend" }, glance ? /* @__PURE__ */ React.createElement(
+        "div",
+        {
+          className: "glance-value",
+          style: {
+            color: glance.safe.amount < 0 ? "var(--red)" : "var(--text)"
+          },
+          title: "Your lowest projected balance " + (glance.safe.payday ? "before " + (glance.safe.paydayDesc || "your next income") : "over the next 60 days") + ", less your " + fmt(alertThreshold) + " alert threshold"
+        },
+        fmt(Math.max(0, glance.safe.amount)),
+        /* @__PURE__ */ React.createElement("span", { className: "glance-value-sub" }, glance.safe.amount < 0 ? `${fmt(-glance.safe.amount)} short` : glance.safe.payday ? `until ${MONTHS[glance.safe.payday.getMonth()]} ${glance.safe.payday.getDate()}` : "next 60 days")
+      ) : /* @__PURE__ */ React.createElement("div", { className: "txl" }, "—")),
       nextLow: () => /* @__PURE__ */ React.createElement(GlanceTile, { title: "Next low point" }, glance && glance.low ? /* @__PURE__ */ React.createElement(
         "div",
         {
@@ -13557,7 +14232,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         },
         fmt(glance.low.balance),
         /* @__PURE__ */ React.createElement("span", { className: "glance-value-sub" }, glance.daysToLow === 0 ? "today" : `in ${glance.daysToLow}d`)
-      ) : /* @__PURE__ */ React.createElement(
+      ) : glance ? /* @__PURE__ */ React.createElement("div", { className: "glance-value c-text" }, "No dip", /* @__PURE__ */ React.createElement("span", { className: "glance-value-sub" }, "next 60 days")) : /* @__PURE__ */ React.createElement(
         "div",
         {
           className: "txl"
@@ -13664,7 +14339,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       })()),
       upcoming: () => /* @__PURE__ */ React.createElement(React.Fragment, null, (() => {
         const today = startOfToday();
-        const byYear = viewFlows || { [activeYear]: flow };
+        const byYear = lookAhead;
         const ahead = Object.keys(byYear).reduce((acc, y) => acc.concat(byYear[y] || []), []).filter((ev) => ev.date >= today && !completed[ev.id]).sort((a, b) => a.date - b.date);
         const upcoming = ahead.slice(0, 7);
         if (upcoming.length === 0) return null;
@@ -13676,7 +14351,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           // heading that says Next 7 tells the reader nothing they cannot
           // already see; the date they run out to is the thing they cannot.
           // When fewer than seven remain, that is the more useful fact.
-          upcoming.length < 7 ? `${upcoming.length} left this year` : `through ${lastShown.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+          upcoming.length < 7 ? `${upcoming.length} still ahead` : `through ${lastShown.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
         )), /* @__PURE__ */ React.createElement("div", { className: "upcoming-list" }, upcoming.map((ev) => {
           const d = ev.date;
           const label = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -13742,7 +14417,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
                 color: amtColor
               }
             },
-            isInc ? "+" : "-",
+            isInc ? "+" : MINUS,
             fmt(ev.amount)
           ), /* @__PURE__ */ React.createElement(
             "span",
@@ -13823,7 +14498,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           Cell,
           {
             key: i,
-            fill: m.close < 0 ? "var(--red)" : m.close < alertThreshold ? "var(--amberInk)" : "var(--text)"
+            fill: m.close < 0 ? "var(--red)" : m.close < alertThreshold ? "var(--amberInk)" : "var(--primary)"
           }
         )))
       ) : balView === "line" ? /* @__PURE__ */ React.createElement(
@@ -13835,7 +14510,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         },
         /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: "var(--border)" }),
         /* @__PURE__ */ React.createElement(XAxis, { dataKey: "month", tick: DASH_AXIS_TICK_X, tickMargin: 4 }),
-        /* @__PURE__ */ React.createElement(YAxis, { tickFormatter: fmtAxisK, tick: DASH_AXIS_TICK_Y, tickMargin: 6, width: 44 }),
+        /* @__PURE__ */ React.createElement(YAxis, { tickFormatter: fmtAxisK, tick: DASH_AXIS_TICK_Y, tickMargin: 6, width: 44, fit: true }),
         /* @__PURE__ */ React.createElement(Tooltip, { content: ChartTip }),
         /* @__PURE__ */ React.createElement(ReferenceLine, { y: 0, stroke: "var(--red)", strokeDasharray: "4 4" }),
         /* @__PURE__ */ React.createElement(
@@ -13844,9 +14519,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             type: "monotone",
             dataKey: "close",
             name: "Balance",
-            stroke: "var(--text)",
+            stroke: "var(--primary)",
             strokeWidth: 2.5,
-            dot: { r: 4, fill: "var(--text)" },
+            dot: { r: 4, fill: "var(--primary)" },
             activeDot: { r: 6 }
           }
         )
@@ -13859,7 +14534,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         },
         /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: "var(--border)" }),
         /* @__PURE__ */ React.createElement(XAxis, { dataKey: "month", tick: DASH_AXIS_TICK_X, tickMargin: 4 }),
-        /* @__PURE__ */ React.createElement(YAxis, { tickFormatter: fmtAxisK, tick: DASH_AXIS_TICK_Y, tickMargin: 6, width: 44 }),
+        /* @__PURE__ */ React.createElement(YAxis, { tickFormatter: fmtAxisK, tick: DASH_AXIS_TICK_Y, tickMargin: 6, width: 44, fit: true }),
         /* @__PURE__ */ React.createElement(Tooltip, { content: ChartTip }),
         /* @__PURE__ */ React.createElement(ReferenceLine, { y: 0, stroke: "var(--red)", strokeDasharray: "4 4" }),
         /* @__PURE__ */ React.createElement(
@@ -13868,11 +14543,11 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             type: "monotone",
             dataKey: "close",
             name: "Balance",
-            stroke: "var(--text)",
+            stroke: "var(--primary)",
             strokeWidth: 2.5,
-            fill: "var(--text)",
-            fillOpacity: 0.12,
-            dot: { r: 4, fill: "var(--text)" }
+            fill: "var(--primary)",
+            gradient: true,
+            dot: { r: 4, fill: "var(--primary)" }
           }
         )
       ))))),
@@ -14066,7 +14741,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       ), catView === "bar" && /* @__PURE__ */ React.createElement(
         "div",
         {
-          className: "dash-cat-bar-wrap",
+          ref: catWrapRef,
+          className: "dash-cat-bar-wrap" + (catMore ? " scroll-more" : ""),
           tabIndex: 0,
           role: "group",
           "aria-label": "Top expense categories, scrollable"
@@ -14252,7 +14928,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
           "div",
           {
-            className: "bva-rows-wrap",
+            ref: bvaWrapRef,
+            className: "bva-rows-wrap" + (bvaMore ? " scroll-more" : ""),
             tabIndex: 0,
             role: "group",
             "aria-label": "Budget vs actual by category, scrollable"
@@ -14860,16 +15537,16 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           "aria-modal": "true",
           "aria-label": "Customize dashboard"
         },
-        /* @__PURE__ */ React.createElement("div", { className: "modal-card customize-modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setShowCustomize(false) }), /* @__PURE__ */ React.createElement("div", { className: "customize-title" }, "Customize Dashboard"), /* @__PURE__ */ React.createElement("div", { className: "customize-note" }, "Everything ticked here is on Today, in this order. Untick a panel to take it off the page — nothing is hidden behind a tap."), /* @__PURE__ */ React.createElement("div", { className: "customize-list" }, dashOrderEff.map((id, idx) => {
+        /* @__PURE__ */ React.createElement("div", { className: "modal-card customize-modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setShowCustomize(false) }), /* @__PURE__ */ React.createElement("div", { className: "customize-title" }, view === "reports" ? "Customize Reports" : "Customize Today"), /* @__PURE__ */ React.createElement("div", { className: "customize-note" }, `Everything ticked here is on ${view === "reports" ? "Reports" : "Today"}, in this order. Untick a panel to take it off the page — nothing is hidden behind a tap.`), /* @__PURE__ */ React.createElement("div", { className: "customize-list" }, pageOrder.map((id, idx) => {
           const w = DASH_WIDGET_DEFS.find((x) => x.id === id);
           if (!w) return null;
           const move = (dir) => {
             haptic();
-            const next = [...dashOrderEff];
+            const next = [...pageOrder];
             const j = idx + dir;
             if (j < 0 || j >= next.length) return;
             [next[idx], next[j]] = [next[j], next[idx]];
-            setDashOrder(next);
+            setDashOrder([...next, ...dashOrderEff.filter((x) => !PAGE_IDS.includes(x))]);
           };
           const item = /* @__PURE__ */ React.createElement(
             "div",
@@ -14906,8 +15583,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
               {
                 "aria-label": "Move down",
                 className: "wm-arrow",
-                style: { opacity: idx === dashOrderEff.length - 1 ? 0.3 : 1 },
-                disabled: idx === dashOrderEff.length - 1,
+                style: { opacity: idx === pageOrder.length - 1 ? 0.3 : 1 },
+                disabled: idx === pageOrder.length - 1,
                 onClick: () => move(1)
               },
               "↓"
@@ -14922,7 +15599,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           },
           "Done"
         )))
-      ), entries.length === 0 && /* @__PURE__ */ React.createElement(
+      ), view === "today" && entries.length === 0 && /* @__PURE__ */ React.createElement(
         OnboardingWizard,
         {
           yearConfigs,
@@ -14941,8 +15618,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         }
       ))),
       (() => {
-        const GLANCE_IDS = ["balanceToday", "nextLow", "dueMonth"];
-        const visible = dashOrderEff.filter((id) => !dashHidden[id] && !(GLANCE_IDS.includes(id) && (!glance || entries.length === 0)));
+        const GLANCE_IDS = ["balanceToday", "safeToSpend", "nextLow", "dueMonth"];
+        const visible = pageOrder.filter((id) => !dashHidden[id] && !(GLANCE_IDS.includes(id) && (!glance || entries.length === 0)));
         const sizeOf = (id) => (DASH_WIDGET_DEFS.find((w) => w.id === id) || {}).size || "full";
         const rows = [];
         let i = 0;
@@ -14966,7 +15643,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             i += 1;
           }
         }
-        const foot = /* @__PURE__ */ React.createElement("div", { key: "dash-foot", className: "dash-foot dash-customize-row", "data-noprint": true }, entries.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "dash-foot-customize", onClick: () => setShowCustomize(true) }, "⚙ Customize"));
+        const foot = /* @__PURE__ */ React.createElement("div", { key: "dash-foot", className: "dash-foot dash-customize-row", "data-noprint": true }, view === "today" && entries.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "dash-foot-reports", onClick: () => setTab("reports") }, `Reports — charts and ${activeYear} at a glance ›`), entries.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "dash-foot-customize", onClick: () => setShowCustomize(true) }, "⚙ Customize"));
         return [...rows, foot];
       })()
     );
@@ -15182,6 +15859,153 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     if (counts.overrides) parts.push(`${counts.overrides} modified occurrence${counts.overrides === 1 ? "" : "s"} carried over`);
     if (counts.amounts) parts.push(`${fromYear}'s amount pattern mirrored onto ${counts.amounts} occurrence${counts.amounts === 1 ? "" : "s"}`);
     return parts;
+  }
+
+  // src/lib/invariants.ts
+  var ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+  function isRealDate(s) {
+    if (typeof s !== "string") return false;
+    const m = ISO_DATE.exec(s);
+    if (!m) return false;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (y < 1900 || y > 2200) return false;
+    const dt = new Date(y, mo - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d;
+  }
+  var isCents = (v) => typeof v === "number" && Number.isFinite(v);
+  function auditEntry(e) {
+    const problems = [];
+    const repairs = [];
+    if (!e || typeof e !== "object") return { problems: ["not a record"], repairs, fixed: e };
+    let fixed = e;
+    const patch = (k, v, why) => {
+      fixed = { ...fixed, [k]: v };
+      repairs.push(why);
+    };
+    if (!(typeof e.id === "string" ? e.id : typeof e.id === "number" && Number.isFinite(e.id))) problems.push("it has no id");
+    if (!isRealDate(e.startDate)) problems.push(`its date "${e.startDate}" is not a real date`);
+    if (!isCents(e.amount)) problems.push(`its amount "${e.amount}" is not a number`);
+    else if (!Number.isInteger(e.amount)) patch("amount", Math.round(e.amount), "amount rounded to the cent");
+    if (e.recurEnd != null && e.recurEnd !== "") {
+      if (!isRealDate(e.recurEnd)) problems.push(`its end date "${e.recurEnd}" is not a real date`);
+      else if (isRealDate(e.startDate) && e.recurEnd < e.startDate) problems.push(`it ends (${e.recurEnd}) before it starts (${e.startDate})`);
+    }
+    if (e.monthlyAmounts != null) {
+      const m = e.monthlyAmounts;
+      const isObj = typeof m === "object" && !Array.isArray(m);
+      const vals = Array.isArray(m) ? m : isObj ? Object.values(m) : null;
+      if (!vals || !vals.every((v) => v == null || isCents(v))) problems.push("its month-by-month amounts are not all numbers");
+      else if (!vals.every((v) => v == null || Number.isInteger(v))) {
+        const round = (v) => v == null ? v : Math.round(v);
+        patch("monthlyAmounts", Array.isArray(m) ? m.map(round) : Object.fromEntries(Object.entries(m).map(([k, v]) => [k, round(v)])), "month-by-month amounts rounded to the cent");
+      }
+    }
+    if (e.repeats && e.recurEvery != null && !(Number.isInteger(e.recurEvery) && e.recurEvery >= 1)) {
+      problems.push(`it repeats every "${e.recurEvery}"`);
+    }
+    return { problems, repairs, fixed };
+  }
+  function auditEntries(list) {
+    const kept = [];
+    const quarantined = [];
+    const repaired = [];
+    const seen = /* @__PURE__ */ new Set();
+    let changed = false;
+    for (const e of Array.isArray(list) ? list : []) {
+      const a = auditEntry(e);
+      if (!a.problems.length && seen.has(e.id)) a.problems.push(`its id "${e.id}" is used by another entry`);
+      if (a.problems.length) {
+        quarantined.push({ entry: e, problems: a.problems });
+        changed = true;
+        continue;
+      }
+      seen.add(e.id);
+      if (a.repairs.length) {
+        repaired.push({ id: e.id, desc: e.desc, repairs: a.repairs });
+        changed = true;
+      }
+      kept.push(a.fixed);
+    }
+    return { kept, quarantined, repaired, changed };
+  }
+  function describeQuarantine(q) {
+    const e = q.entry;
+    const name = e && typeof e.desc === "string" && e.desc ? `"${e.desc}"` : "an entry";
+    return `Set aside ${name}: ${q.problems.join("; ")}. Download it from Settings → Backup.`;
+  }
+
+  // src/app/use-data-guard.ts
+  var QUARANTINE_KEY = "cf_quarantine";
+  function readQuarantine() {
+    try {
+      const v = JSON.parse(localStorage.getItem(QUARANTINE_KEY) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  }
+  function writeQuarantine(list) {
+    try {
+      if (list.length) localStorage.setItem(QUARANTINE_KEY, JSON.stringify(list));
+      else localStorage.removeItem(QUARANTINE_KEY);
+    } catch {
+    }
+    window.dispatchEvent(new Event("cf-quarantine"));
+  }
+  function useDataGuard({ entries, setEntries, logActivity }) {
+    useEffect(() => {
+      const a = auditEntries(entries);
+      if (!a.changed) return;
+      if (a.quarantined.length) {
+        const at = (/* @__PURE__ */ new Date()).toISOString();
+        writeQuarantine([...readQuarantine(), ...a.quarantined.map((q) => ({ ...q, at }))]);
+        a.quarantined.forEach((q) => {
+          console.error("[data-invariant] set aside", q.problems, q.entry);
+          logActivity("data", describeQuarantine(q));
+        });
+      }
+      a.repaired.forEach((r) => logActivity("data", `Repaired "${r.desc}": ${r.repairs.join("; ")}`));
+      setEntries(a.kept);
+    }, [entries, setEntries, logActivity]);
+  }
+
+  // src/components/quarantine-panel.tsx
+  function QuarantinePanel() {
+    const [list, setList] = useState(readQuarantine);
+    const [confirmDiscard, setConfirmDiscard] = useState(false);
+    useEffect(() => {
+      const on = () => setList(readQuarantine());
+      window.addEventListener("cf-quarantine", on);
+      return () => window.removeEventListener("cf-quarantine", on);
+    }, []);
+    if (!list.length) return null;
+    return /* @__PURE__ */ React.createElement(Card, { id: "sec-quarantine", className: "mb-20 quarantine-card" }, /* @__PURE__ */ React.createElement(SectionTitle, null, `Set aside by the data check (${list.length})`), /* @__PURE__ */ React.createElement("p", { className: "quarantine-lede" }, "These records broke the app's data rules — an impossible date, an amount that isn't a number, a duplicate id — so they were taken out of your budget before they could be saved or skew a projection. Nothing was deleted: download them to see what they held, then re-add anything you still need."), /* @__PURE__ */ React.createElement("ul", { className: "quarantine-list" }, list.map((q, i) => {
+      const e = q.entry || {};
+      return /* @__PURE__ */ React.createElement("li", { key: i }, /* @__PURE__ */ React.createElement("strong", null, e.desc || "Unnamed entry"), /* @__PURE__ */ React.createElement("span", null, q.problems.join("; ")), /* @__PURE__ */ React.createElement("span", { className: "quarantine-at" }, fmtDate(q.at.slice(0, 10), null)));
+    })), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 cf-wrap" }, /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        className: "cf-btn cf-btn--secondary cf-btn--md cf-btn--iconrow",
+        onClick: () => downloadBlob(
+          `CashFlow_SetAside_${localDateStr(/* @__PURE__ */ new Date())}.json`,
+          new Blob([JSON.stringify(list, null, 2)], { type: "application/json" })
+        )
+      },
+      /* @__PURE__ */ React.createElement(Icon, { name: "download", size: 14 }),
+      "Download"
+    ), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--danger cf-btn--md", onClick: () => setConfirmDiscard(true) }, "Discard")), confirmDiscard && /* @__PURE__ */ React.createElement(
+      ConfirmDialog,
+      {
+        title: "Discard set-aside records?",
+        message: "They are already out of your budget; this removes the copies kept on this device. Download them first if you might want them.",
+        confirmLabel: "Discard",
+        onConfirm: () => {
+          writeQuarantine([]);
+          setConfirmDiscard(false);
+        },
+        onCancel: () => setConfirmDiscard(false)
+      }
+    ));
   }
 
   // src/components/settings.tsx
@@ -16544,7 +17368,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           }
         },
         yearMsg
-      ))), pendingRestore && /* @__PURE__ */ React.createElement(
+      ))), /* @__PURE__ */ React.createElement(QuarantinePanel, null), pendingRestore && /* @__PURE__ */ React.createElement(
         ConfirmDialog,
         {
           title: "Restore backup?",
@@ -16644,7 +17468,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       templates: { title: "Entry templates", value: () => String((templates || []).length), render: () => /* @__PURE__ */ React.createElement(
         "div",
         null,
-        /* @__PURE__ */ React.createElement(Card, { className: "mb-20" }, /* @__PURE__ */ React.createElement(SectionTitle, null, "Entry Templates"), (templates || []).length === 0 && /* @__PURE__ */ React.createElement("div", { className: "italic-hint" }, "No templates saved yet. Use the entry form to create one."), (templates || []).map((t, i) => /* @__PURE__ */ React.createElement("div", { key: t.desc || i, className: "template-row" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1" }, /* @__PURE__ */ React.createElement("div", { className: "tx-sb" }, t.desc), /* @__PURE__ */ React.createElement("div", { className: "hint mt-2" }, isInflowEvent(t) ? "+" : "-", fmt(t.amount), " · ", t.category, t.repeats && /* @__PURE__ */ React.createElement("span", null, " · Recurring"))), /* @__PURE__ */ React.createElement(
+        /* @__PURE__ */ React.createElement(Card, { className: "mb-20" }, /* @__PURE__ */ React.createElement(SectionTitle, null, "Entry Templates"), (templates || []).length === 0 && /* @__PURE__ */ React.createElement("div", { className: "italic-hint" }, "No templates saved yet. Use the entry form to create one."), (templates || []).map((t, i) => /* @__PURE__ */ React.createElement("div", { key: t.desc || i, className: "template-row" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1" }, /* @__PURE__ */ React.createElement("div", { className: "tx-sb" }, t.desc), /* @__PURE__ */ React.createElement("div", { className: "hint mt-2" }, isInflowEvent(t) ? "+" : MINUS, fmt(t.amount), " · ", t.category, t.repeats && /* @__PURE__ */ React.createElement("span", null, " · Recurring"))), /* @__PURE__ */ React.createElement(
           "button",
           {
             onClick: () => setTemplates((prev) => prev.filter((_, j) => j !== i)),
@@ -18114,6 +18938,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     // the shadows are barely there and exist only to lift genuine overlays.
     shadowSm: "0 1px 2px rgba(10,20,16,0.04)",
     shadowMd: "0 2px 6px rgba(10,20,16,0.06)",
+    shadowCard: "0 1px 2px rgba(10,20,16,0.04),0 6px 20px rgba(10,20,16,0.06)",
     shadowLg: "0 6px 24px rgba(10,20,16,0.10)",
     shadowXl: "0 18px 48px rgba(10,20,16,0.16)",
     // Transfers are the only thing this blue marks. It is a state, like the
@@ -18162,6 +18987,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     doneBg: "#12271E",
     shadowSm: "0 1px 2px rgba(0,0,0,0.35)",
     shadowMd: "0 2px 6px rgba(0,0,0,0.45)",
+    shadowCard: "0 1px 2px rgba(0,0,0,0.3),0 6px 20px rgba(0,0,0,0.28)",
     shadowLg: "0 6px 24px rgba(0,0,0,0.5)",
     shadowXl: "0 18px 48px rgba(0,0,0,0.6)",
     accent: "#7FA8CB",
@@ -18283,7 +19109,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const inline = Math.abs(insight.pct) < 2;
     const above = insight.pct > 0;
     const showDriver = !inline && insight.driver && (above ? insight.driverDelta > 0 : insight.driverDelta < 0);
-    const body = inline ? ` is in line with your ${insight.n}-month average.` : ` is ${Math.abs(insight.pct)}% ${above ? "above" : "below"} your ${insight.n}-month average` + (showDriver ? ` — ${above ? "driven by" : "biggest drop:"} ${insight.driver} (${insight.driverDelta > 0 ? "+" : "-"}${fmt(Math.abs(insight.driverDelta))}).` : ".");
+    const body = inline ? ` is in line with your ${insight.n}-month average.` : ` is ${Math.abs(insight.pct)}% ${above ? "above" : "below"} your ${insight.n}-month average` + (showDriver ? ` — ${above ? "driven by" : "biggest drop:"} ${insight.driver} (${insight.driverDelta > 0 ? "+" : MINUS}${fmt(Math.abs(insight.driverDelta))}).` : ".");
     return {
       id: "spending-insight",
       tone: inline ? "info" : above ? "warn" : "good",
@@ -18491,7 +19317,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     notes: "Notes",
     actions: ""
   };
-  var ROUTE_TABS = ["today", "flow", "envelopes", "plan", "you", "alerts", "help"];
+  var ROUTE_TABS = ["today", "flow", "envelopes", "plan", "reports", "you", "alerts", "help"];
   var ROUTE_FLOW_SUBS = ["list", "calendar", "curve", "entries"];
   var ROUTE_PLAN_SUBS = ["goals", "strategy", "debt", "networth", "insights"];
   var ROUTE_YOU_SUBS = [
@@ -18529,6 +19355,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   var APP_NAME = "CashFlow Budget";
   var VIEW_NAMES = {
     today: "Today",
+    reports: "Reports",
     envelopes: "Envelopes",
     you: "You",
     alerts: "Alerts",
@@ -18583,7 +19410,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     asset: "Asset",
     year: "Year",
     account: "Account",
-    category: "Category"
+    category: "Category",
+    data: "Data check"
   };
   function parseTabHash() {
     let raw = "";
@@ -19376,7 +20204,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         type: "button",
         onClick: readReceipt,
         disabled: scanBusy || isOffline || !aiCanRun(apiKey),
-        title: isOffline ? "You're offline — reading a receipt needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → General, or deploy the ai-proxy Edge Function." : void 0,
+        title: isOffline ? "You're offline — reading a receipt needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0,
         className: "cf-btn cf-btn--secondary cf-btn--tiny"
       },
       scanBusy ? "Reading…" : "✦ Read receipt"
@@ -19577,11 +20405,13 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   var DEFAULT_LOCALE = "en-CA";
   var _money = { locale: DEFAULT_LOCALE, currency: DEFAULT_CURRENCY, symbol: "$", nf: null };
   function currencySymbol(locale, currency) {
-    try {
-      const parts = new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0);
-      const sym = parts.find((p) => p.type === "currency");
-      if (sym && sym.value) return sym.value;
-    } catch (e) {
+    for (const loc of [locale, DEFAULT_LOCALE]) {
+      try {
+        const parts = new Intl.NumberFormat(loc, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0);
+        const sym = parts.find((p) => p.type === "currency");
+        if (sym && sym.value) return sym.value;
+      } catch (e) {
+      }
     }
     return currency + " ";
   }
@@ -19630,18 +20460,19 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   }
   setMoneyFormat(DEFAULT_LOCALE, DEFAULT_CURRENCY);
   var moneySymbol = () => _money.symbol;
+  var MINUS = "−";
   var fmt = (n, showSign = false) => {
     if (n === void 0 || n === null || isNaN(n)) return "—";
     const d = Math.abs(centsToDollars(n));
     const abs = _money.nf ? _money.nf.format(d) : d.toFixed(2);
     const sym = _money.symbol;
-    if (n < 0) return `-${sym}${abs}`;
+    if (n < 0) return `${MINUS}${sym}${abs}`;
     if (showSign && n > 0) return `+${sym}${abs}`;
     return `${sym}${abs}`;
   };
   var fmtAxisK = (v) => {
     const d = Math.abs(centsToDollars(v));
-    const sign = (v < 0 ? "-" : "") + _money.symbol;
+    const sign = (v < 0 ? MINUS : "") + _money.symbol;
     if (d === 0) return _money.symbol + "0";
     return d >= 1e6 ? sign + (d / 1e6).toFixed(1) + "M" : sign + (d / 1e3).toFixed(0) + "k";
   };
@@ -20531,15 +21362,15 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   var HELP_SHOTS = {
     "settings-years": {
       "w": 917,
-      "h": 115
+      "h": 119
     },
     "entry-form": {
       "w": 680,
-      "h": 502
+      "h": 735
     },
     "budget-toolbar": {
       "w": 521,
-      "h": 34
+      "h": 36
     },
     "budget-grid": {
       "w": 915,
@@ -20555,7 +21386,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     },
     "dashboard-kpis": {
       "w": 917,
-      "h": 126
+      "h": 108
     },
     "dashboard-upcoming": {
       "w": 917,
@@ -20563,11 +21394,11 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     },
     "plan-goals": {
       "w": 917,
-      "h": 202
+      "h": 206
     },
     "settings-backup": {
       "w": 917,
-      "h": 61
+      "h": 63
     }
   };
 
@@ -20685,6 +21516,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { steps: [
           ["Open the entry form", "+ Add on any budget view, or + Add Entry on the Entries list. Both open the same form."],
           ["Describe it and enter the amount", "Always a positive number — choosing Expense is what makes it subtract."],
+          ["Choose a category", "Type a few letters to narrow the list; the three you used last sit at the top. A description you have used before brings its category with it — Hydro goes back to Utilities without asking."],
           ["Pick the schedule", "Monthly on the 12th, every second Friday, the 1st and the 15th, every Monday and Thursday: all of these are one entry, not twelve."],
           ["Set Ends on if it finishes", "A car loan with nine payments left stops generating occurrences after the last one, and Today flags it as ending soon."],
           ["Save", "The bill appears on every date it falls on, for the whole year, with the running balance adjusted after each one."]
@@ -20747,6 +21579,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["Transfer", "Moves money without counting as income or expense — it changes the running balance and appears in the In or Out column of every grid, but stays out of the income and expense totals and out of Envelopes. When a year has any transfers, Today's monthly summary grows a Transfers column so each row still adds up: income, less expenses, plus transfers, is the surplus — and the surplus is always the movement in the closing balance beside it."]
         ] },
         { sub: "How often it repeats" },
+        { p: "The Repeats chips cover the usual schedules in one tap — Once, Weekly, Every 2 weeks, Monthly, Yearly — and the line under them says what you picked in words, with the next date it lands on. Custom… opens every other schedule below." },
         { defs: [
           ["One-time", "A single date."],
           ["Daily / weekly / monthly / yearly", "Every N days, weeks, months or years. Weekly repeats can name specific weekdays, so “every second Friday” and “every Monday and Thursday” are both one entry."],
@@ -20779,7 +21612,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { p: "To record that a bill actually cost something different, open Edit this occurrence and fill in Actual Amount Paid. Leaving it blank means “paid as scheduled”. An actual updates your running balance and Envelopes totals without editing the plan, so next month still shows the amount you expect to pay." },
         { sub: "Getting entries in faster" },
         { defs: [
-          ["Templates", "Save a filled-in entry form as a template from the form itself, then reuse it. Settings → Templates lists what you have saved."],
+          ["Templates", "Save a filled-in entry form as a template from the form's ⋯ menu, then reuse it. Settings → Templates lists what you have saved."],
           ["Duplicate", "Copies an existing entry from the Entries row menu."],
           ["CSV import", "Entries → Import CSV takes a bank export, maps its columns to fields, and adds the rows as one-time entries. You review everything — and can drop likely duplicates — before anything is added."],
           ["Describe it in words", "With AI access configured, type “rent 1650 on the 1st of every month” and the entry form fills itself in for you to check."],
@@ -20835,23 +21668,25 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     },
     {
       id: "help-dashboard",
-      title: "Today",
+      title: "Today and Reports",
       blocks: [
-        { p: "Today answers “am I all right?” at a glance, and every number on it is drawn from the same projection as the Flow tab." },
+        { p: "Today answers “am I all right until payday?” at a glance, and every number on it is drawn from the same projection as the Flow tab. The charts and tables that look back over the year are on Reports — the link at the foot of Today, or the Reports tab on a wide screen." },
         { shot: ["dashboard-upcoming", "Upcoming — next 7. The circle beside each row ticks it off; a ticked row drops out and the next one moves up."] },
         { shot: ["dashboard-kpis", "The year as four numbers, each with a sparkline of its shape across the months."] },
         { defs: [
-          ["Balance today · Next low point · Due rest of month", "The three tiles across the top: where you are now, the lowest balance coming up and how far away it is, and what is still to be paid this month."],
+          ["Balance today", "Where you are now, in large type, with what this month nets on the plan beneath it and a Reconcile link."],
+          ["Safe to spend", "How much could go out today without your balance dipping under your alert threshold before your next income arrives. It is the lowest projected balance between now and payday, less the threshold — so a big bill later in the week counts even though it is not due yet. With no income in the next 60 days, the 60 days are the window. When it reads $0 the tile says how far short you are."],
+          ["Next low point · Due rest of month", "The lowest balance coming up and how far away it is, and what is still to be paid this month."],
           ["Upcoming — next 7", "The next seven things still outstanding, each with the balance it leaves behind, and a circle to tick it off. Seven things rather than seven days: a quiet week would otherwise leave the card nearly empty, and a busy one would hide the tail of it behind a footnote. Ticking one off drops it and brings the next one up, and the heading says how far ahead the seven reach. It reads every budget year, so a run that crosses into January still shows the January half."],
-          ["Annual income, expenses, surplus and lowest balance", "The year as four numbers, each with a sparkline of its shape across the months."],
+          ["Annual income, expenses, surplus and lowest balance", "On Reports: the year as four numbers, each with a sparkline of its shape across the months."],
           ["What changed", "A written comparison of this month against last, generated on demand when AI access is configured."],
           ["Bills that have drifted", "A recurring entry says what you expect to pay; the actuals you record against it say what it really cost. When the recent ones keep landing somewhere else — far enough out, for long enough, and leaning the same way — the bill is listed here with the figure it has settled at, and one button updates the entry to it. Updating applies from this month forward, so the months already behind you keep what they actually cost. A bill that simply varies, swinging either side of its planned amount, is not drift and is not listed."],
-          ["Charts", "Running balance, surplus or shortfall by month, income against expenses, top expense categories, income sources, and budget against actual for the year."],
+          ["Charts", "On Reports: running balance, surplus or shortfall by month, income against expenses, top expense categories, income sources, and budget against actual for the year."],
           ["What a category is made of", "On Top Expense Categories, a bar or a pie slice opens the payments behind the total. Each line is one thing you pay for — a year of groceries is one line saying how many payments, not twenty-six lines — largest first, and the lines add up to the figure you pressed. A ▸ opens the dates inside a line, and a date is tagged Edited where the amount recorded for it differs from the amount the entry plans. A payment that happened once shows its date instead of a count."],
           ["Monthly summary and year-over-year", "The twelve-month table, exportable to CSV or PDF, and a comparison against your other budget years once you have more than one."],
           ["What drove a year-over-year change", "In the Annual Comparison table, the figure in the vs Prior Year column opens. It breaks the change in net surplus into the two sides it came from — income and expenses — and then into the biggest movers, largest effect first, with the rest gathered into one “All other movements” line so the figures still add up to the change exactly; Show all lists every one. A ▸ beside a category opens the entries inside it."]
         ] },
-        { p: "Customize (top left) shows, hides and reorders each widget individually. Your layout is part of your data, so it syncs across your devices." },
+        { p: "Customize, at the foot of Today and of Reports, shows, hides and reorders that page's panels. Your layout is part of your data, so it syncs across your devices." },
         { p: "When a projected balance drops below your alert threshold, a banner appears at the top of the Today and Flow tabs; View alerts opens the full list, and Dismiss hides the banner until tomorrow." },
         { p: "The alerts list also carries what changed in your spending: how the month compares with your recent average, and any category spending unlike its own recent self. A category has to be outside the range it has actually occupied over those months before it is mentioned — a bill that lands twice in some months and three times in others is not news, and neither is an ordinary month that only looks low because one holiday sits in the average behind it. None of this needs AI access." }
       ]
@@ -20884,7 +21719,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { p: "The AI features are optional and off until you configure access. They cover the yearly financial assessment, the monthly “what changed” summary, receipt scanning, CSV categorisation and natural-language entry capture." },
         { sub: "Two ways to give the app access" },
         { defs: [
-          ["An API key on this device", "Settings → AI Insights holds an Anthropic API key. It is stored on this device only and is deliberately never synced or shared with household members, because it bills your account — so enter it again on each device you use. Anyone who can run script on the page could read it, as with any browser-side key."],
+          ["An API key on this device", "Settings → AI key holds an Anthropic API key. It is stored on this device only and is deliberately never synced or shared with household members, because it bills your account — so enter it again on each device you use. Anyone who can run script on the page could read it, as with any browser-side key."],
           ["The ai-proxy Edge Function", "Deploying the proxy that ships with the project (see the README) keeps the key on the server, shares it across the whole household, and means no key is held in a browser at all. The app prefers the proxy automatically whenever it is available."]
         ] },
         { p: "Running an AI feature sends the relevant budget data to Anthropic — through your proxy if you have one, straight from your browser if you are using a local key. Nothing is sent until you press the button that does it." },
@@ -20924,9 +21759,10 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       id: "help-shortcuts",
       title: "Keyboard shortcuts",
       blocks: [
-        { p: "Shortcuts work whenever you are not typing in a field." },
+        { p: "Shortcuts work whenever you are not typing in a field — except ⌘K, which works anywhere." },
         { keys: [
-          ["1–4", "Switch tabs, in order"],
+          ["⌘K / Ctrl+K", "Command palette: go to any page or Settings page, add an entry, switch year, export a backup, or find an entry by name"],
+          ["1–5", "Switch tabs, in order (5 is Reports)"],
           ["D / B / E / P / A / S", "Today · Flow · Envelopes · Plan · Insights · You"],
           ["F / R", "Flow → Curve · Entries"],
           ["N", "Quick add entry"],
@@ -21321,6 +22157,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   }
 
   // src/app/use-flows.ts
+  var FORECAST_DAYS = 92;
   function useFlows({ entries, yearConfigs, overridesByYr, holidays, holidayRegionCode, accounts, activeYear }) {
     const yearFlows = useMemo(() => {
       setStoredHolidays(holidays);
@@ -21354,21 +22191,38 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     };
     const [accountFilter, setAccountFilter] = useLS("cf_account_filter", "");
     const activeAccount = accountFilter && accounts.some((a) => a.id === accountFilter) ? accountFilter : "";
-    const accountYearFlows = useMemo(() => {
-      if (!activeAccount) return null;
+    const accountView = (flowsByYear, years) => {
       const first = sortedConfigs[0];
       const openings = accountOpenings(accounts, first ? first.openingBalance : 0);
       const out = {};
       let carry = openings[activeAccount] || 0;
-      sortedConfigs.forEach((yc) => {
-        const evs = (yearFlows[yc.year] || []).filter((ev) => accountIdOf(ev) === activeAccount);
+      years.forEach((y) => {
+        const evs = (flowsByYear[y] || []).filter((ev) => accountIdOf(ev) === activeAccount);
         const flow = computeFlow(evs, carry);
-        out[yc.year] = flow;
+        out[y] = flow;
         carry = flow.length ? flow[flow.length - 1].balance : carry;
       });
       return out;
+    };
+    const accountYearFlows = useMemo(() => {
+      if (!activeAccount) return null;
+      return accountView(yearFlows, sortedConfigs.map((yc) => yc.year));
     }, [activeAccount, accounts, sortedConfigs, yearFlows]);
     const viewFlows = accountYearFlows || yearFlows;
+    const forecast = useMemo(() => {
+      const last = sortedConfigs.length ? sortedConfigs[sortedConfigs.length - 1].year : null;
+      const horizon = /* @__PURE__ */ new Date();
+      horizon.setDate(horizon.getDate() + FORECAST_DAYS);
+      if (last === null || horizon.getFullYear() <= last) return { flows: viewFlows, projectedYears: [] };
+      const projectedYears = [];
+      for (let y = last + 1; y <= horizon.getFullYear(); y++) projectedYears.push(y);
+      const configs = [...sortedConfigs, ...projectedYears.map((year) => ({ year, openingBalance: 0 }))];
+      const all = buildYearFlows(entries, configs, overridesByYr);
+      projectedYears.forEach((y) => (all[y] || []).forEach((ev) => {
+        ev.projected = true;
+      }));
+      return { flows: activeAccount ? accountView(all, configs.map((yc) => yc.year)) : all, projectedYears };
+    }, [entries, overridesByYr, sortedConfigs, viewFlows, activeAccount, accounts]);
     const activeFlow = viewFlows[activeYear] || [];
     const activeOpenBal = useMemo(() => {
       if (!activeAccount) return openBalOf(yearFlows);
@@ -21377,13 +22231,13 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     }, [activeAccount, accounts, sortedConfigs, activeYear, yearConfigs, yearFlows, viewFlows]);
     const prevYearConfigured = yearConfigs.some((yc) => Number(yc.year) === Number(activeYear) - 1);
     const prevYearFlow = prevYearConfigured ? yearFlows[activeYear - 1] || [] : [];
-    return { yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioActive, scenarioFlows, sortedConfigs, openBalOf, accountFilter, setAccountFilter, activeAccount, accountYearFlows, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow };
+    return { forecastFlows: forecast.flows, projectedYears: forecast.projectedYears, yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioActive, scenarioFlows, sortedConfigs, openBalOf, accountFilter, setAccountFilter, activeAccount, accountYearFlows, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow };
   }
 
   // src/app/use-keyboard-shortcuts.ts
   function useKeyboardShortcuts({ setTab, setFlowSub, setPlanSub, setBudgetMonth, setGlobalSearch, undoStackRef, undoLast, tab }) {
     useEffect(() => {
-      const TAB_KEYS = { "1": "today", "2": "flow", "3": "envelopes", "4": "plan" };
+      const TAB_KEYS = { "1": "today", "2": "flow", "3": "envelopes", "4": "plan", "5": "reports" };
       const handler = (e) => {
         const tag = (e.target?.tagName || "").toLowerCase();
         const isInput = tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable;
@@ -21625,7 +22479,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       if (tab === "flow" && flowSub === "entries") return `Search ${activeYear} entries`;
       return `Search ${activeYear}`;
     }, [tab, flowSub, activeYear]);
-    return { globalSearch, setGlobalSearch, searchScopeLabel };
+    const searchPlaceholder = tab === "plan" ? "Search Plan" : searchScopeLabel;
+    return { globalSearch, setGlobalSearch, searchScopeLabel, searchPlaceholder };
   }
 
   // src/app/use-undo-stack.ts
@@ -21759,10 +22614,14 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       saveEntryEdit(d.entryId, { ...before, amount: d.suggested });
       toast(`${logDesc(before.desc)} updated to ${fmt(d.suggested)} from this month on.`);
     };
+    const occurrenceOf = (eventId) => {
+      const m = /^(.*)-(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(eventId));
+      const src = m ? entries.find((e) => String(e.id) === m[1]) : null;
+      const when = m ? `${MONTHS[parseInt(m[3], 10)] || "?"} ${m[4]}` : "";
+      return { src, when };
+    };
     const setOverride = (eventId, patch) => {
-      const parts = String(eventId).split("-");
-      const src = entries.find((e) => String(e.id) === parts[0]);
-      const when = parts.length >= 3 ? `${MONTHS[parseInt(parts[parts.length - 2], 10)] || "?"} ${parts[parts.length - 1]}` : "";
+      const { src, when } = occurrenceOf(eventId);
       logActivity("override", (patch && patch.skipped ? "Skipped " : "Changed ") + logDesc(src ? src.desc : "an occurrence") + (when ? ` on ${when}` : "") + (patch && patch.amount !== void 0 ? ` — ${fmt(patch.amount)}` : ""));
       setOverridesByYr((prev) => {
         const yOvs = { ...prev[activeYear] || {} };
@@ -21773,9 +22632,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       });
     };
     const clearOverride = (eventId) => {
-      const parts = String(eventId).split("-");
-      const src = entries.find((e) => String(e.id) === parts[0]);
-      const when = parts.length >= 3 ? `${MONTHS[parseInt(parts[parts.length - 2], 10)] || "?"} ${parts[parts.length - 1]}` : "";
+      const { src, when } = occurrenceOf(eventId);
       logActivity("override", `Reverted ${logDesc(src ? src.desc : "an occurrence")}${when ? ` on ${when}` : ""} to its usual value`);
       setOverridesByYr((prev) => {
         const yOvs = { ...prev[activeYear] || {} };
@@ -21802,14 +22659,16 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       });
     };
     const latestYear = yearConfigs.length ? Math.max(...yearConfigs.map((yc) => yc.year)) : activeYear;
-    const addNextYearInline = () => {
+    const addNextYearInline = ({ stay = false } = {}) => {
       const y = latestYear + 1;
       if (yearConfigs.find((yc) => yc.year === y)) return;
       const plan = planYearRollforward({ entries, overridesByYr, budgetTargets, fromYear: latestYear, toYear: y, deletedCopyIds });
       applyYearRollforward(plan, y, { setEntries, setOverridesByYr, setBudgetTargets });
       setYearConfigs((prev) => [...prev, { year: y, openingBalance: 0 }].sort((a, b) => a.year - b.year));
-      setActiveYear(y);
-      setBudgetMonth(0);
+      if (!stay) {
+        setActiveYear(y);
+        setBudgetMonth(0);
+      }
       const parts = yearRollforwardParts(plan.counts, latestYear);
       toast(parts.length ? `Year ${y} added — ${parts.join(", ")}.` : `Year ${y} added — recurring entries carry forward automatically.`);
     };
@@ -21927,6 +22786,190 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       canWrite
     ]);
     return { appFindings, appNotices };
+  }
+
+  // src/components/command-palette.tsx
+  var YOU_TITLES = {
+    accounts: "Accounts",
+    years: "Budget years",
+    categories: "Categories",
+    money: "Currency & format",
+    holidays: "Statutory holidays",
+    reset: "Target budget reset",
+    appearance: "Appearance",
+    threshold: "Alert threshold",
+    notifications: "Notifications",
+    household: "Household",
+    backup: "Backup & restore",
+    sync: "Cloud sync",
+    templates: "Entry templates",
+    activity: "Activity",
+    ai: "AI key",
+    security: "Security",
+    danger: "Danger zone"
+  };
+  function rankCommands(cmds, query) {
+    const q = query.trim().toLowerCase();
+    if (!q) return cmds.filter((c) => c.group !== "Entries");
+    const words = q.split(/\s+/);
+    const scored = [];
+    for (const c of cmds) {
+      const label = c.label.toLowerCase();
+      const tokens = label.split(/[^a-z0-9]+/).filter(Boolean);
+      let score = 0;
+      let ok = true;
+      for (const w of words) {
+        if (tokens.some((t) => t.startsWith(w))) score += 2;
+        else if (label.includes(w)) score += 1;
+        else {
+          ok = false;
+          break;
+        }
+      }
+      if (!ok) continue;
+      if (label.startsWith(q)) score += 3;
+      scored.push([score, c]);
+    }
+    const rank = (g) => g === "Go to" ? 0 : g === "Do" ? 1 : 2;
+    return scored.sort((a, b) => rank(a[1].group) - rank(b[1].group) || b[0] - a[0]).map((x) => x[1]);
+  }
+  function CommandPalette({ years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, toggleDark, findEntry }) {
+    const [open2, setOpen] = useState(false);
+    const [q, setQ] = useState("");
+    const [sel, setSel] = useState(0);
+    const inputRef = useRef(null);
+    const returnFocus = useRef(null);
+    useEffect(() => {
+      const onKey = (e) => {
+        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === "k" || e.key === "K")) {
+          e.preventDefault();
+          setOpen((v) => {
+            if (!v) returnFocus.current = document.activeElement;
+            return !v;
+          });
+        }
+      };
+      const onOpen = () => {
+        returnFocus.current = document.activeElement;
+        setOpen(true);
+      };
+      window.addEventListener("keydown", onKey);
+      window.addEventListener("cf:palette", onOpen);
+      return () => {
+        window.removeEventListener("keydown", onKey);
+        window.removeEventListener("cf:palette", onOpen);
+      };
+    }, []);
+    useEffect(() => {
+      if (open2) {
+        setQ("");
+        setSel(0);
+        setTimeout(() => inputRef.current && inputRef.current.focus(), 0);
+      } else if (returnFocus.current && returnFocus.current.focus) {
+        returnFocus.current.focus();
+        returnFocus.current = null;
+      }
+    }, [open2]);
+    const commands = useMemo(() => {
+      const out = [];
+      const place = (id, label, tab, sub = null) => out.push({ id: "go:" + id, label, group: "Go to", run: () => go(tab, sub) });
+      place("today", "Today", "today");
+      ["list", "calendar", "curve", "entries"].forEach((s) => place("flow/" + s, VIEW_NAMES["flow/" + s], "flow", s));
+      place("envelopes", "Envelopes", "envelopes");
+      ["goals", "strategy", "debt", "networth", "insights"].forEach((s) => place("plan/" + s, VIEW_NAMES["plan/" + s], "plan", s));
+      place("reports", "Reports", "reports");
+      place("alerts", "Alerts", "alerts");
+      place("you", "Settings", "you");
+      Object.entries(youTitles).forEach(([s, t]) => place("you/" + s, "Settings · " + t, "you", s));
+      place("help", "Help", "help");
+      out.push({ id: "do:add", label: "Add an entry…", group: "Do", hint: "N", run: () => window.dispatchEvent(new CustomEvent("cf:quickadd")) });
+      years.filter((y) => y !== activeYear).forEach((y) => out.push({ id: "do:year:" + y, label: `Switch to ${y}`, group: "Do", run: () => setActiveYear(y) }));
+      if (addNextYear && years.length) out.push({ id: "do:nextyear", label: `Add ${Math.max(...years) + 1}`, group: "Do", run: addNextYear });
+      if (exportBackup) out.push({ id: "do:backup", label: "Export backup", group: "Do", run: exportBackup });
+      if (toggleDark) out.push({ id: "do:dark", label: "Toggle dark mode", group: "Do", run: toggleDark });
+      const seen = /* @__PURE__ */ new Set();
+      (entries || []).forEach((e) => {
+        const d = String(e.desc || "").trim();
+        if (!d || seen.has(d.toLowerCase())) return;
+        seen.add(d.toLowerCase());
+        out.push({ id: "entry:" + e.id, label: d, group: "Entries", hint: fmt(signedAmount(e), true), run: () => findEntry(d) });
+      });
+      return out;
+    }, [years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, toggleDark, findEntry]);
+    const results = useMemo(() => rankCommands(commands, q).slice(0, 12), [commands, q]);
+    useEffect(() => setSel(0), [q]);
+    if (!open2) return null;
+    const run = (c) => {
+      if (!c) return;
+      setOpen(false);
+      returnFocus.current = null;
+      c.run();
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setSel((v) => Math.min(results.length - 1, v + 1));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setSel((v) => Math.max(0, v - 1));
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        run(results[sel]);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    let lastGroup = null;
+    return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay palette-overlay", onMouseDown: () => setOpen(false) }, /* @__PURE__ */ React.createElement(
+      "div",
+      {
+        className: "palette-card",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-label": "Command palette",
+        onMouseDown: (e) => e.stopPropagation()
+      },
+      /* @__PURE__ */ React.createElement("div", { className: "palette-input-row" }, /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 16 }), /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          ref: inputRef,
+          className: "palette-input",
+          placeholder: "Go to a page, run a command, or find an entry…",
+          value: q,
+          onChange: (e) => setQ(e.target.value),
+          onKeyDown,
+          role: "combobox",
+          "aria-expanded": "true",
+          "aria-controls": "palette-list",
+          "aria-activedescendant": results[sel] ? "palette-opt-" + sel : void 0,
+          "aria-autocomplete": "list"
+        }
+      ), /* @__PURE__ */ React.createElement("kbd", { className: "palette-kbd" }, "Esc")),
+      /* @__PURE__ */ React.createElement("ul", { className: "palette-list", id: "palette-list", role: "listbox", "aria-label": "Commands" }, results.length === 0 && /* @__PURE__ */ React.createElement("li", { className: "palette-empty" }, "Nothing matches “", q, "”."), results.map((c, i) => {
+        const head = c.group !== lastGroup ? c.group : null;
+        lastGroup = c.group;
+        return [
+          head && /* @__PURE__ */ React.createElement("li", { key: "h:" + head, className: "palette-group", role: "presentation" }, head),
+          /* @__PURE__ */ React.createElement(
+            "li",
+            {
+              key: c.id,
+              id: "palette-opt-" + i,
+              role: "option",
+              "aria-selected": i === sel,
+              className: "palette-opt" + (i === sel ? " is-sel" : ""),
+              onMouseMove: () => setSel(i),
+              onClick: () => run(c)
+            },
+            /* @__PURE__ */ React.createElement("span", { className: "palette-opt-label" }, c.label),
+            c.hint && /* @__PURE__ */ React.createElement("span", { className: "palette-opt-hint" }, c.hint)
+          )
+        ];
+      })),
+      /* @__PURE__ */ React.createElement("div", { className: "palette-foot" }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("kbd", null, "↑"), " ", /* @__PURE__ */ React.createElement("kbd", null, "↓"), " move"), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("kbd", null, "Enter"), " open"), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("kbd", null, "⌘K"), " / ", /* @__PURE__ */ React.createElement("kbd", null, "Ctrl K"), " anywhere"))
+    ));
   }
 
   // src/App.tsx
@@ -22058,7 +23101,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     }, [session, household]);
     const { showBackupNudge, dismissBackup } = useBackupNudge(houseValues);
     const [budgetMonth, setBudgetMonth] = useLS("cf_budgetMonth", (/* @__PURE__ */ new Date()).getMonth());
-    const { globalSearch, setGlobalSearch, searchScopeLabel } = useGlobalSearch({ tab, flowSub, activeYear, setTab, setFlowSub });
+    const { globalSearch, setGlobalSearch, searchScopeLabel, searchPlaceholder } = useGlobalSearch({ tab, flowSub, activeYear, setTab, setFlowSub });
     const [menuOpen, setMenuOpen] = useState(false);
     const [profileForm, setProfileForm] = useState(null);
     useEffect(() => {
@@ -22093,11 +23136,23 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       return me ? me.role || "member" : null;
     }, [members, sessionUser]);
     const canWrite = myRole !== "viewer";
+    useDataGuard({ entries, setEntries, logActivity });
+    const paletteGo = useCallback((t, sub) => {
+      if (t === "flow" && sub) setFlowSub(sub);
+      if (t === "plan" && sub) setPlanSub(sub);
+      if (t === "you") setYouSub(sub || null);
+      setTab(t);
+    }, [setTab, setFlowSub, setPlanSub, setYouSub]);
+    const paletteFindEntry = useCallback((desc) => {
+      setFlowSub("entries");
+      setTab("flow");
+      setGlobalSearch(desc);
+    }, [setTab, setFlowSub, setGlobalSearch]);
     const householdCtx = useMemo(() => ({ members, sessionUser, accounts, logActivity, canWrite, myRole }), [members, sessionUser, accounts, logActivity, canWrite, myRole]);
     const { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
     useThemeAndFormat({ darkMode, sessionUser, locale, currency });
     const yearRoving = useRovingTabs(".year-pill-btn");
-    const { yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioFlows, sortedConfigs, setAccountFilter, activeAccount, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow } = useFlows({ entries, yearConfigs, overridesByYr, holidays, holidayRegionCode, accounts, activeYear });
+    const { forecastFlows, projectedYears, yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioFlows, sortedConfigs, setAccountFilter, activeAccount, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow } = useFlows({ entries, yearConfigs, overridesByYr, holidays, holidayRegionCode, accounts, activeYear });
     const skippedOccurrences = useMemo(() => {
       const yOvs = overridesByYr[activeYear] || {};
       const re = new RegExp(`^(.+)-${activeYear}-(\\d+)-(\\d+)$`);
@@ -22154,10 +23209,16 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const { appFindings, appNotices } = useAppNotices({ activeFlow, activeYear, debtData, debtExtra, canWrite, showLowBanner, tab, navLowInfo, alertThresh, lowBannerKey, setLowBannerDismissed, setTab, showBackupNudge, dismissBackup, entries, setEntries, yearConfigs, setActiveYear, setYouSub });
     const { notifyEnabled, setNotifyEnabled, notifPerm, notifyHour, setNotifyHour, pushState, enableNotifications, disableNotifications } = useNotifications({ household, yearFlows, completed, alertThresh, activeYear, activeFlow, navLowInfo, todayKey });
     const tabs = [
-      { id: "today", label: "Today" },
-      { id: "flow", label: "Flow" },
-      { id: "envelopes", label: "Envelopes" },
-      { id: "plan", label: "Plan" }
+      { id: "today", label: "Today", icon: "home" },
+      { id: "flow", label: "Flow", icon: "trending-up" },
+      { id: "envelopes", label: "Envelopes", icon: "scale" },
+      { id: "plan", label: "Plan", icon: "target" },
+      { id: "reports", label: "Reports", icon: "chart-grouped" }
+    ];
+    const sideTabs = [
+      { id: "alerts", label: "Alerts", icon: "bell" },
+      { id: "you", label: "Settings", icon: "settings" },
+      { id: "help", label: "Help", icon: "help" }
     ];
     if (authLoading) {
       return null;
@@ -22261,7 +23322,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         {
           id: "global-search",
           "aria-label": searchScopeLabel,
-          placeholder: searchScopeLabel,
+          placeholder: searchPlaceholder,
           title: searchScopeLabel,
           autoComplete: "off",
           value: globalSearch,
@@ -22340,6 +23401,12 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
               if (el) el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
             }, 150);
           } }] : [],
+          // The phone's bottom bar has four places and the compose button;
+          // Reports is the fifth place, so on a phone this is where it lives.
+          { label: "Reports", icon: "chart-grouped", action: () => {
+            setMenuOpen(false);
+            setTab("reports");
+          } },
           { label: "Help", icon: "help", action: () => {
             setMenuOpen(false);
             setTab("help");
@@ -22467,35 +23534,62 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             "Change Password"
           )))
         ));
-      })())), /* @__PURE__ */ React.createElement("nav", { className: "cf-page tab-bar", "aria-label": "Primary", "data-noprint": true }, tabs.map((t) => /* @__PURE__ */ React.createElement(
-        "button",
-        {
-          key: t.id,
-          onClick: () => setTab(t.id),
-          "aria-current": tab === t.id ? "page" : void 0,
-          className: "tab-bar-btn",
-          style: {
-            borderBottom: tab === t.id ? "3px solid var(--amber)" : "3px solid transparent",
-            color: tab === t.id ? "#fff" : "rgba(255,255,255,0.55)"
-          }
-        },
-        t.label,
-        t.id === "today" && activeFlow.filter((ev) => {
-          const today = /* @__PURE__ */ new Date();
-          const n = new Date(today);
-          n.setDate(today.getDate() + 30);
-          return ev.date >= today && ev.date <= n && ev.balance < alertThresh;
-        }).length > 0 && /* @__PURE__ */ React.createElement("span", { className: "tab-alert-dot", style: { background: "var(--red)" } }, "!"),
-        t.id === "flow" && globalSearch && /* @__PURE__ */ React.createElement(
-          "span",
+      })())), /* @__PURE__ */ React.createElement(
+        "nav",
+        { className: "cf-page tab-bar", "aria-label": "Primary", "data-noprint": true },
+        tabs.map((t) => /* @__PURE__ */ React.createElement(
+          "button",
           {
-            "aria-label": "Search active",
-            className: "tab-search-dot",
-            style: { color: "var(--amber)" }
+            key: t.id,
+            onClick: () => setTab(t.id),
+            "aria-current": tab === t.id ? "page" : void 0,
+            className: "tab-bar-btn"
           },
-          /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 11 })
+          /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 16, className: "tab-bar-icon" }),
+          /* @__PURE__ */ React.createElement("span", { className: "tab-bar-label" }, t.label),
+          t.id === "today" && activeFlow.filter((ev) => {
+            const today = /* @__PURE__ */ new Date();
+            const n = new Date(today);
+            n.setDate(today.getDate() + 30);
+            return ev.date >= today && ev.date <= n && ev.balance < alertThresh;
+          }).length > 0 && /* @__PURE__ */ React.createElement("span", { className: "tab-alert-dot", style: { background: "var(--red)" } }, "!"),
+          t.id === "flow" && globalSearch && /* @__PURE__ */ React.createElement(
+            "span",
+            {
+              "aria-label": "Search active",
+              className: "tab-search-dot",
+              style: { color: "var(--amber)" }
+            },
+            /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 11 })
+          )
+        )),
+        // On a wide screen the bar is a sidebar (review §2.6), and the
+        // places that otherwise live behind the header's icons get a row
+        // each. Below that width these stay hidden: the header has them.
+        sideTabs.map((t) => /* @__PURE__ */ React.createElement(
+          "button",
+          {
+            key: t.id,
+            onClick: () => setTab(t.id),
+            "aria-current": tab === t.id ? "page" : void 0,
+            className: "tab-bar-btn tab-bar-btn--side"
+          },
+          /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 16, className: "tab-bar-icon" }),
+          /* @__PURE__ */ React.createElement("span", { className: "tab-bar-label" }, t.label)
+        )),
+        /* @__PURE__ */ React.createElement(
+          "button",
+          {
+            className: "tab-bar-btn tab-bar-btn--side tab-bar-palette",
+            onClick: () => window.dispatchEvent(new CustomEvent("cf:palette")),
+            "aria-label": "Search and commands",
+            "aria-keyshortcuts": "Meta+K Control+K"
+          },
+          /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 16, className: "tab-bar-icon" }),
+          /* @__PURE__ */ React.createElement("span", { className: "tab-bar-label" }, "Search & commands"),
+          /* @__PURE__ */ React.createElement("kbd", { className: "tab-bar-kbd" }, "⌘K")
         )
-      )))), (pullProgress > 0 || pullActive) && /* @__PURE__ */ React.createElement(
+      )), (pullProgress > 0 || pullActive) && /* @__PURE__ */ React.createElement(
         "div",
         {
           className: "ptr-indicator",
@@ -22513,13 +23607,32 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           lowAlert: navLowAlert,
           onCompose: () => window.dispatchEvent(new CustomEvent("cf:quickadd"))
         }
-      ), /* @__PURE__ */ React.createElement(FeedbackToast, null), /* @__PURE__ */ React.createElement("main", { id: "main-content", tabIndex: -1, className: "cf-page content-area" }, /* @__PURE__ */ React.createElement("h1", { className: "cf-visually-hidden" }, viewName(tab, flowSub, planSub)), /* @__PURE__ */ React.createElement(NoticeStack, { notices: appNotices }), /* @__PURE__ */ React.createElement(ErrorBoundary, null, tab === "today" && /* @__PURE__ */ React.createElement(
+      ), /* @__PURE__ */ React.createElement(FeedbackToast, null), /* @__PURE__ */ React.createElement(
+        CommandPalette,
+        {
+          years: sortedConfigs.map((yc) => yc.year),
+          activeYear,
+          entries,
+          youTitles: YOU_TITLES,
+          go: paletteGo,
+          setActiveYear,
+          addNextYear: canWrite ? () => addNextYearInline({ stay: true }) : void 0,
+          exportBackup: () => exportHouseholdBackup(houseValues),
+          toggleDark: () => setDarkMode((v) => !v),
+          findEntry: paletteFindEntry
+        }
+      ), /* @__PURE__ */ React.createElement("main", { id: "main-content", tabIndex: -1, className: "cf-page content-area" }, /* @__PURE__ */ React.createElement("h1", { className: "cf-visually-hidden" }, viewName(tab, flowSub, planSub)), /* @__PURE__ */ React.createElement(NoticeStack, { notices: appNotices }), /* @__PURE__ */ React.createElement(ErrorBoundary, null, (tab === "today" || tab === "reports") && /* @__PURE__ */ React.createElement(
         DashboardView,
         {
+          key: tab,
+          view: tab,
           flow: activeFlow,
           openBal: activeOpenBal,
           yearFlows,
           viewFlows,
+          forecastFlows,
+          projectedYears,
+          onAddNextYear: () => addNextYearInline({ stay: true }),
           yearConfigs: sortedConfigs,
           alertThreshold: alertThresh,
           activeYear,

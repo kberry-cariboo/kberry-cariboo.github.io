@@ -303,7 +303,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
           category={e.category}
           categories={categories}
           categoryColors={categoryColors}
-          style={{ fontSize: 9, flexShrink: 0 }}
+          style={{ flexShrink: 0 }}
         />
         <span className="cf-row cf-gap-6 shrink-0">
           <span className="dollar-sm">{moneySymbol()}</span>
@@ -385,7 +385,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
                 tick={DASH_AXIS_TICK_X}
                 tickMargin={4}
               />
-              <YAxis tickFormatter={fmtAxisK} tick={DASH_AXIS_TICK_Y} tickMargin={6} width={44} />
+              <YAxis tickFormatter={fmtAxisK} tick={DASH_AXIS_TICK_Y} tickMargin={6} width={44} fit />
               <Tooltip content={ChartTip} />
               <ReferenceLine y={0} stroke="var(--red)" strokeDasharray="4 4" />
               {// The threshold the danger banner is counting against, drawn where the
@@ -407,10 +407,10 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
                 type="monotone"
                 dataKey="balance"
                 name={scenarioEvents ? "As it stands" : "Balance"}
-                stroke="var(--text)"
+                stroke="var(--primary)"
                 strokeWidth={2}
-                fill="var(--text)"
-                fillOpacity={0.1}
+                fill="var(--primary)"
+                gradient
                 dot={false}
               />
               {// Drawn as a line, not a second filled area: two overlapping fills read
@@ -988,7 +988,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
     })();
     const runAssessment = async () => {
       if (!aiCanRun(apiKey)) {
-        setErr("No API key configured. Please add your Anthropic API key in Settings \u2192 General.");
+        setErr("No API key configured. Please add your Anthropic API key in Settings \u2192 AI key.");
         return;
       }
       setLoading(true);
@@ -1229,7 +1229,7 @@ Fill every field of the response schema. Rules:
             {!canRun && !isOffline && <>
               {" Add your Anthropic API key in"}
               {" "}
-              <button onClick={() => setTab("you")} className="ai-settings-link">Settings → General</button>
+              <button onClick={() => { setTab("you"); window.location.hash = "#/you/ai"; }} className="ai-settings-link">Settings → AI key</button>
               , or deploy the ai-proxy Edge Function so this household shares one server-side key.
             </>}
           </div>

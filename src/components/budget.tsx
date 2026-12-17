@@ -1586,7 +1586,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
                 category={cat}
                 categories={categories}
                 categoryColors={categoryColors}
-                style={{ fontSize: 9, flexShrink: 1, minWidth: 0 }}
+                className="bva-cat"
               />
               <div className="bva-amounts">
                 <span

@@ -108,6 +108,7 @@ npm test               # every browser-free suite (seconds)
 npm run test:browser   # the Playwright suites (~30 min)
 npm run test:sql       # the SQL suites — CF_TEST_PG=1 and a scratch Postgres, below
 npm run check          # build + typecheck + lint + fast tests: the minimum before a push
+npm run coverage       # coverage of src/ by the fast tests, against tests/coverage-floor.json
 ```
 
 `scripts/test.mjs` runs each group suite by suite, prints the output of anything
@@ -126,6 +127,12 @@ npm run lint                  # what CI runs
 node tests/dates.mjs          # the schedule engine, browser-free
 node tests/help-ia.mjs        # Help prose vs the real navigation, browser-free
 node tests/drift.mjs          # drifted-bill detection, browser-free
+node tests/csv-import.mjs     # CSV dates and amounts, browser-free
+node tests/invariants.mjs     # the data rules checked on every entries change, browser-free
+node tests/budget-actions.mjs # add / edit / delete / undo / roll-forward writes, browser-free
+node tests/format.mjs         # money and dates in every offered locale, browser-free
+node tests/command-palette.mjs # the ⌘K palette's matching and ranking, browser-free
+node tests/entry-form.mjs     # entry form category picker, schedule chips, next date, browser-free
 node tests/anomaly.mjs        # category anomaly detection, browser-free
 node tests/sinking.mjs        # repeating goals rolling over, browser-free
 node tests/networth.mjs       # net worth arithmetic, browser-free
@@ -138,51 +145,73 @@ node tests/regression.mjs     # the browser suite
 node tests/layout-sweep.mjs   # every route at every width
 ```
 
+### Coverage
+
+`npm run coverage` runs the browser-free suites under [c8](https://github.com/bcoe/c8)
+and prints per-file function, branch and line coverage of `src/`, plus the files
+no browser-free suite loads at all (those are covered by the browser suites
+only). The HTML report is in `.coverage/report/index.html`.
+
+CI fails when functions or branches fall below `tests/coverage-floor.json`,
+for `src/lib` (the money and date logic) and for `src` as a whole. The floor
+moves only when someone runs `node scripts/coverage.mjs --update` and commits
+it — after adding tests, or when a suite starts loading a new file and brings
+that file's untaken branches into the total. Lines are reported but not gated: bundled code counts a
+small function that was never called as run, so line figures read high.
+
 ### Tests that quietly depend on what day it is
 
 The browser fixture is a **2026** household — `FIXTURE_YEAR` in
-`tests/household-fixture.mjs`, which both browser suites import and which is
-the only place the year is written down. So "today" walks across it and
-eventually off the end of it. Twice CI has gone red overnight on behaviour that
-was still correct — a payday marker that is deliberately not drawn on past
-occurrences, and an alert card naming the crossing date it had actually
-computed. Both were found by CI rather than here.
+`tests/household-fixture.mjs`, the only place the year is written down.
 
-`CF_FAKE_TODAY` pins every page's `Date`, so the suite can be walked forward and
-asked what breaks before the calendar gets to do it:
+**No browser suite reads the machine's clock.** Every page the suites open is
+pinned to **3 September** of the fixture year (`FAKE_TODAY` in
+`tests/regression.mjs`; the layout, focus-ring, settings and cloud-sync suites
+pin the same day). That used to be the real date, and it made the suite fail in
+three ways:
+- tests went red overnight on behaviour that was still correct (a payday
+  marker deliberately not drawn on past occurrences, an alert card naming the
+  crossing date it had computed);
+- tests passed in some months and failed in others (a receipt the ledger only
+  showed in September, an Upcoming list that ran off the end of the year in
+  December);
+- every suite refused to start on 1 January, once the fixture's year had
+  passed.
+
+Now the result is the same on any day, and the fixture never needs rolling
+forward.
+
+`CF_FAKE_TODAY` moves that day, so the suite can be walked across the year and
+asked what breaks on other dates:
 
 ```bash
 CF_FAKE_TODAY=2026-12-20 node tests/regression.mjs
 ```
 
-Tests that assert fixed strings about the fixture pin their own clock and
+Tests that assert fixed strings about a particular day pin their own clock and
 override this, which is the point: they are not date-dependent and have nothing
 to contribute to a sweep. Anything new that derives a date of its own should
 read `FAKE_TODAY` rather than `new Date()`, or the sweep reports a mismatch it
 created itself.
 
-The sweep is only meaningful **inside the fixture's budget year**. Past it the
-household has no entries left to project — an empty forecast, no ledger rows,
-no second curve — so both browser suites stop at the door rather than reporting
-that as nine regressions. It is the signal to roll the fixture year forward,
-not a defect in the app.
+A sweep is only meaningful **inside the fixture's budget year**. Past it the
+household has no entries left to project, so the suites refuse a
+`CF_FAKE_TODAY` outside `FIXTURE_YEAR` rather than reporting that as nine
+regressions.
 
 The 90-day forecast is what runs out first, and it runs out before the year
-does. The four tests that read those ninety days now take a household with next
+does. The four tests that read those ninety days take a household with next
 year in it as well (`spansYearEnd` in the fixture module — the app's forecast
 reads every budget year, not just the active one, and a household in its second
 year has both), which is what a real household looks like by December anyway.
 The rest of the suite keeps the single-year fixture.
 
-Past the end of the year there is nothing left to do but roll it. Both browser
-suites refuse to start when "today" is outside `FIXTURE_YEAR` and say so in one
-line, rather than letting you read nine failures that all mean "there is no
-data". Rolling it is that one constant — but check the suite still passes
-afterwards: several tests turn on which *weekday* a date falls on (a payday
-landing on a Saturday, a statutory holiday landing on a Monday). Those carry
-their own fixtures and pin their own clocks, so they do not move with
-`FIXTURE_YEAR`, and the shared household's paydays land differently in a
-different year.
+Changing `FIXTURE_YEAR` is still one constant, but there's no longer any need
+to. If you do, check the suite still passes afterwards: several tests turn on
+which *weekday* a date falls on (a payday landing on a Saturday, a statutory
+holiday landing on a Monday). Those carry their own fixtures and pin their own
+clocks, so they don't move with `FIXTURE_YEAR`, and the shared household's
+paydays land differently in a different year.
 
 ### What the browser suite covers
 

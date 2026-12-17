@@ -3,13 +3,14 @@ import { centsToDollars, dollarsToCents, migrateHouseholdPayload } from "../lib/
 import { DEFAULT_HOLIDAY_REGION, HOLIDAY_REGIONS, fetchHolidayYear, holidayRegion, holidayRowsForYear, holidayYearForEditing, isYearStored, mergeFetchedHolidays } from "../lib/holidays.js";
 import { accountIdOf, isInflowEvent, parseDate, signedAmount } from "../lib/dates.js";
 import { applyYearRollforward, planYearRollforward, yearRollforwardParts } from "../lib/year-copy.js";
-import { CURRENCIES, DEFAULT_CURRENCY, DEFAULT_LOCALE, NUMBER_LOCALES, fmt, memberName, moneySymbol, roundMoney } from "../lib/format.js";
+import { CURRENCIES, DEFAULT_CURRENCY, DEFAULT_LOCALE, MINUS, NUMBER_LOCALES, fmt, memberName, moneySymbol, roundMoney } from "../lib/format.js";
 import { clearBiometric, getBiometricCredId, isBiometricAvailable, registerBiometric } from "../lib/biometric.js";
 import { HOUSEHOLD_BACKUP_FIELDS, exportHouseholdBackup, houseApply } from "../lib/household-sync.js";
 import { ACCOUNT_KINDS, ACTIVITY_LABELS, HouseholdContext, MONTHS, WEEKDAYS, accountName, accountOpenings, haptic, lowBalanceEpisodes, moveEntryAttachmentsToOverrides, useIsCoarsePointer } from "../lib/app-data.js";
 import { Card, ConfirmDialog, FieldLabel, HelpTip, SectionTitle, Sparkline, Toggle, getCatColor } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
 import { toast } from "./auth-misc.js";
+import { QuarantinePanel } from "./quarantine-panel.js";
 import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig } from "../types.js";
   export interface AlertsPanelProps {
     flow: FlowRow[];
@@ -1678,6 +1679,7 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
             </div>}
           </div>
         </Card>
+        <QuarantinePanel />
         {pendingRestore && <ConfirmDialog
           title="Restore backup?"
           message={`Restoring "${pendingRestore.fileName}" replaces everything this app stores for your household \u2014 entries, overrides, budget targets, goals, categories, debts and the rest \u2014 with what's in this file. Anything the file doesn't carry goes back to its default. You can undo it from the notice that appears straight afterwards; after that, it's permanent.`}
@@ -1808,7 +1810,7 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
             <div className="flex-1">
               <div className="tx-sb">{t.desc}</div>
               <div className="hint mt-2">
-                {isInflowEvent(t) ? "+" : "-"}
+                {isInflowEvent(t) ? "+" : MINUS}
                 {fmt(t.amount)}
                 {" \u00b7 "}
                 {t.category}

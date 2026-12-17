@@ -97,6 +97,8 @@ export interface FlowEvent {
   recurUnit: RecurUnit;
   recurEvery: number;
   repeats: boolean;
+  /** In a year the household hasn't added yet, projected for Today's look-ahead only (useFlows). */
+  projected?: boolean;
 }
 /** A FlowEvent once computeFlow has run the balance through it. */
 export interface FlowRow extends FlowEvent {

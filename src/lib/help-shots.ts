@@ -4,15 +4,15 @@
   export const HELP_SHOTS = {
     "settings-years": {
       "w": 917,
-      "h": 115
+      "h": 119
     },
     "entry-form": {
       "w": 680,
-      "h": 502
+      "h": 735
     },
     "budget-toolbar": {
       "w": 521,
-      "h": 34
+      "h": 36
     },
     "budget-grid": {
       "w": 915,
@@ -28,7 +28,7 @@
     },
     "dashboard-kpis": {
       "w": 917,
-      "h": 126
+      "h": 108
     },
     "dashboard-upcoming": {
       "w": 917,
@@ -36,10 +36,10 @@
     },
     "plan-goals": {
       "w": 917,
-      "h": 202
+      "h": 206
     },
     "settings-backup": {
       "w": 917,
-      "h": 61
+      "h": 63
     }
   };
