@@ -1,7 +1,7 @@
 import { genId, useCallback } from "../lib/runtime.js";
-import { remapOccurrenceKeys, signedAmount, splitEntryEditFromCurrentMonth } from "../lib/dates.js";
+import { expireDateForDelete, remapOccurrenceKeys, signedAmount, splitEntryEditFromCurrentMonth } from "../lib/dates.js";
 import { applyYearRollforward, planYearRollforward, yearRollforwardParts } from "../lib/year-copy.js";
-import { fmt } from "../lib/format.js";
+import { fmt, fmtDate } from "../lib/format.js";
 import { MONTHS } from "../lib/app-data.js";
 import { toast } from "../components/auth-misc.js";
   // A description short enough for a log line, without cutting a word in half
@@ -15,24 +15,55 @@ import { toast } from "../components/auth-misc.js";
   // marking paid, accepting a drift fix, rolling into next year, and deleting
   // with undo. Each logs to the activity feed. Moved out of App as is.
   export function useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo }) {
-    // Deleting an entry, expressed in those terms. The copy-provenance
-    // bookkeeping is part of the delete (so a deleted copy doesn't come back
-    // on the next year roll-forward) and part of the undo, so both live here
-    // rather than at the two call sites.
-    const pushUndoEntryDelete = useCallback((e) => {
-      logActivity("entry", `Deleted ${logDesc(e.desc)} \u2014 ${fmt(signedAmount(e), true)}`);
-      if (e.copiedFrom !== void 0) setDeletedCopyIds((prev) => ({ ...prev, [e.copiedFrom]: true }));
-      const shortDesc = String(e.desc || "Entry").slice(0, 30) + (String(e.desc || "").length > 30 ? "\u2026" : "");
-      pushUndo(`"${shortDesc}" deleted`, () => {
-        setEntries((prev) => [...prev, e]);
-        if (e.copiedFrom !== void 0) setDeletedCopyIds((prev) => {
-          if (!(e.copiedFrom in prev)) return prev;
+    // Deleting entries. A repeating entry that has already run is not
+    // removed: it is ended the day before the delete (expireDateForDelete),
+    // so every budget year it was already part of keeps it and only the
+    // dates from now on go. Anything else is removed outright. The
+    // copy-provenance bookkeeping (so a deleted copy doesn't come back on the
+    // next year roll-forward) applies only to real removals, and is part of
+    // the undo, which puts every entry back exactly as it was — one undo for
+    // the whole batch.
+    const deleteEntries = useCallback((ids) => {
+      const want = new Set(ids);
+      const targets = entries.filter((e) => want.has(e.id));
+      if (!targets.length) return { removed: [], expired: [] };
+      const now = new Date();
+      const endById = new Map();
+      const removed = [];
+      const expired = [];
+      targets.forEach((e) => {
+        const end = expireDateForDelete(e, now);
+        if (end) {
+          endById.set(e.id, end);
+          expired.push(e);
+        } else removed.push(e);
+      });
+      const removedIds = new Set(removed.map((e) => e.id));
+      setEntries((prev) => prev.filter((e) => !removedIds.has(e.id)).map((e) => endById.has(e.id) ? { ...e, recurEnd: endById.get(e.id) } : e));
+      removed.forEach((e) => logActivity("entry", `Deleted ${logDesc(e.desc)} \u2014 ${fmt(signedAmount(e), true)}`));
+      expired.forEach((e) => logActivity("entry", `Ended ${logDesc(e.desc)} \u2014 last date ${fmtDate(endById.get(e.id), null)}, earlier dates kept`));
+      const copyIds = removed.filter((e) => e.copiedFrom !== void 0).map((e) => e.copiedFrom);
+      if (copyIds.length) setDeletedCopyIds((prev) => {
+        const next = { ...prev };
+        copyIds.forEach((c) => {
+          next[c] = true;
+        });
+        return next;
+      });
+      const label = targets.length === 1 ? `"${String(targets[0].desc || "Entry").slice(0, 30)}${String(targets[0].desc || "").length > 30 ? "\u2026" : ""}" ${expired.length ? "ended" : "deleted"}` : `${targets.length} entries ${expired.length && !removed.length ? "ended" : removed.length && !expired.length ? "deleted" : "deleted or ended"}`;
+      const originals = new Map(expired.map((e) => [e.id, e]));
+      pushUndo(label, () => {
+        setEntries((prev) => [...prev.map((e) => originals.has(e.id) ? originals.get(e.id) : e), ...removed.filter((r) => !prev.some((e) => e.id === r.id))]);
+        if (copyIds.length) setDeletedCopyIds((prev) => {
           const next = { ...prev };
-          delete next[e.copiedFrom];
+          copyIds.forEach((c) => {
+            delete next[c];
+          });
           return next;
         });
       });
-    }, [pushUndo, setDeletedCopyIds, setEntries, logActivity]);
+      return { removed, expired, endDate: expired.length ? endById.get(expired[0].id) : null };
+    }, [entries, pushUndo, setDeletedCopyIds, setEntries, logActivity]);
     const addEntry = (data) => {
       // Stamped with the member who added it, and with nothing when no one is
       // signed in. It used to fall back to the number 1 — not anybody's id —
@@ -156,5 +187,5 @@ import { toast } from "../components/auth-misc.js";
       const parts = yearRollforwardParts(plan.counts, latestYear);
       toast(parts.length ? `Year ${y} added — ${parts.join(", ")}.` : `Year ${y} added — recurring entries carry forward automatically.`);
     };
-  return { pushUndoEntryDelete, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline };
+  return { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline };
   }

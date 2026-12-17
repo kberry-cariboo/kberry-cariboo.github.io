@@ -39,6 +39,7 @@ const localStorage = {
 const {
   expandEntries, nthWeekdayInMonth, priorBankingDay, isPayrollDeposit,
   isLeapYear, daysInMonth, localDateStr, computeFlow, monthlyEquivalent, buildYearFlows,
+  expireDateForDelete,
 } = load(new Proxy({}, { get: () => noHook }), localStorage, { matchMedia: () => ({ matches: false }) });
 
 const results = [];
@@ -315,6 +316,25 @@ const dates = (e, year = 2026, overrides = {}) =>
     check(`monthlyEquivalent: ${unit} agrees with a full year of expandEntries ÷ 12`,
       monthlyEquivalent(e) === Math.round(year / 12), `${monthlyEquivalent(e)} vs ${year / 12}`);
   }
+}
+
+// Deleting a repeating entry that has already run ends it the day before the
+// delete instead of removing it, so earlier budget years keep it.
+{
+  const now = new Date(2027, 2, 10); // 10 March 2027
+  const ex = (extra) => expireDateForDelete(entry(extra), now);
+  check('delete: a repeating entry from a past year is ended yesterday', ex({ startDate: '2026-01-01' }) === '2027-03-09', String(ex({ startDate: '2026-01-01' })));
+  check('delete: the ended entry keeps every 2026 date and none after the delete',
+    dates({ ...entry({ startDate: '2026-01-01' }), recurEnd: ex({ startDate: '2026-01-01' }) }, 2026).length === 12
+    && dates({ ...entry({ startDate: '2026-01-01' }), recurEnd: ex({ startDate: '2026-01-01' }) }, 2027).join() === '2027-01-01,2027-02-01,2027-03-01'
+    && dates({ ...entry({ startDate: '2026-01-01' }), recurEnd: ex({ startDate: '2026-01-01' }) }, 2028).length === 0);
+  check('delete: a one-time entry is removed', ex({ repeats: false, startDate: '2026-05-01' }) === null);
+  check('delete: a repeating entry starting today or later is removed', ex({ startDate: '2027-03-10' }) === null && ex({ startDate: '2028-01-01' }) === null);
+  check('delete: a repeating entry that already ended is removed', ex({ startDate: '2025-01-01', recurEnd: '2026-06-30' }) === null);
+  check('delete: an end date still ahead is moved up to yesterday', ex({ startDate: '2026-01-01', recurEnd: '2029-12-31' }) === '2027-03-09');
+  // Started on the 8th (a Monday), weekly on Thursdays and Fridays: the first is the 11th, still ahead.
+  check('delete: a repeating entry with no occurrence yet is removed',
+    ex({ startDate: '2027-03-08', recurUnit: 'week', recurDays: [4, 5] }) === null);
 }
 
 const failed = results.filter((r) => !r.ok).length;

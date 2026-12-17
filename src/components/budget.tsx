@@ -1,8 +1,8 @@
 import { genId, safeStorage, useContext, useEffect, useMemo, useRef, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
-import { accountIdOf, daysInMonth, depositShiftNote, getMonthSummaries, isInflowEvent, isOutflowEvent, signedAmount, startOfToday } from "../lib/dates.js";
+import { accountIdOf, daysInMonth, depositShiftNote, expireDateForDelete, getMonthSummaries, isInflowEvent, isOutflowEvent, signedAmount, startOfToday } from "../lib/dates.js";
 import { categoryDetail } from "../lib/cat-detail.js";
-import { ExportBar, downloadCSV, fmt, printView, roundMoney } from "../lib/format.js";
+import { ExportBar, downloadCSV, fmt, fmtDate, printView, roundMoney } from "../lib/format.js";
 import { BUDGET_COL_LABELS, DEFAULT_ALERT_THRESHOLD, DEFAULT_BUDGET_COLS, HouseholdContext, MONTHS, accountName, autoFocusOnDesktop, eventMatchesSearch, haptic, useIsCoarsePointer, useIsMobile, useLS, varianceTitle } from "../lib/app-data.js";
 import { Card, CatChip, CategoryDetailSheet, ConfirmDialog, EmptyState, GridPagination, HelpTip, KpiCard, LedgerRow, MonthPicker, SheetHandle, cumulativeRows, getCatColor, paginateRows, useInfiniteScroll } from "./primitives.js";
 import { ContextMenu, EntryForm } from "./forms.js";
@@ -58,7 +58,8 @@ import type { Cents, Entry, FlowRow } from "../types.js";
     activeYear?: number;
     budgetColOrder?: string[];
     setBudgetColOrder?: (...args: any[]) => any;
-    onDeleted?: (...args: any[]) => any;
+    /** Deletes entries by id: repeating ones that have already run are ended instead (useBudgetActions). */
+    deleteEntries?: (ids: any[]) => any;
     onAddNextYear?: any;
     skippedOccurrences?: any[];
   }
@@ -67,8 +68,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
   }, monthIdx, setMonthIdx, alertThreshold = DEFAULT_ALERT_THRESHOLD, globalSearch = "", templates = [], setTemplates, budgetTargets = {}, setBudgetTargets, completed = {}, toggleComplete = () => {
   }, markOccurrencesPaid = () => {
   }, activeYear = (new Date()).getFullYear(), budgetColOrder = DEFAULT_BUDGET_COLS, setBudgetColOrder = () => {
-  }, onDeleted = () => {
-  }, onAddNextYear = null, skippedOccurrences = [] }: BudgetViewProps) {
+  }, deleteEntries = null, onAddNextYear = null, skippedOccurrences = [] }: BudgetViewProps) {
     const isMobile = useIsMobile();
     const isCoarsePointer = useIsCoarsePointer();
     const { logActivity, accounts: hhAccounts } = useContext(HouseholdContext);
@@ -131,13 +131,15 @@ import type { Cents, Entry, FlowRow } from "../types.js";
     const confirmDeleteEntry = () => {
       if (!confirmDelEv) return;
       const orig = entries.find((e) => e.id === confirmDelEv.entryId);
-      setEntries((prev) => prev.filter((e) => e.id !== confirmDelEv.entryId));
-      if (orig) onDeleted(orig);
+      const res = deleteEntries ? deleteEntries([confirmDelEv.entryId]) : (setEntries((prev) => prev.filter((e) => e.id !== confirmDelEv.entryId)), null);
       setConfirmDelEv(null);
       setShowOccurrenceForm(false);
       setEditingEv(null);
-      toast(`Deleted "${orig?.desc || confirmDelEv.desc}"`);
+      if (res && res.expired && res.expired.length) toast(`Ended "${orig?.desc || confirmDelEv.desc}" \u2014 earlier dates kept`);
+      else toast(`Deleted "${orig?.desc || confirmDelEv.desc}"`);
     };
+    const delEvEntry = confirmDelEv ? entries.find((e) => e.id === confirmDelEv.entryId) : null;
+    const delEvEnd = delEvEntry && deleteEntries ? expireDateForDelete(delEvEntry) : null;
     const openEntryEdit = (ev) => {
       const orig = entries.find((e) => e.id === ev.entryId);
       if (!orig) return;
@@ -1266,8 +1268,9 @@ import type { Cents, Entry, FlowRow } from "../types.js";
           onSkip={editingEv.repeats ? () => skipOccurrence(editingEv) : null}
         />}
         {confirmDelEv && <ConfirmDialog
-          title="Delete Entry?"
-          message={confirmDelEv.repeats ? `This permanently removes "${confirmDelEv.desc}" and every scheduled occurrence in all months — not just this one.` : `This permanently removes "${confirmDelEv.desc}".`}
+          title={delEvEnd ? "End Repeating Entry?" : "Delete Entry?"}
+          message={delEvEnd ? `"${confirmDelEv.desc}" repeats and has already been used, so it isn't removed: it ends on ${fmtDate(delEvEnd, null)}. Every earlier date, including past budget years, is kept; nothing is scheduled from today on.` : confirmDelEv.repeats ? `This permanently removes "${confirmDelEv.desc}" and every scheduled occurrence in all months — not just this one.` : `This permanently removes "${confirmDelEv.desc}".`}
+          confirmLabel={delEvEnd ? "End entry" : "Delete"}
           onConfirm={confirmDeleteEntry}
           onCancel={() => setConfirmDelEv(null)}
         />}

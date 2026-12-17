@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4llOHAxiMfr87wWhUsmKzAqwi1bMLkdCK5o7UBFhUG4=' 'sha256-lJc7oPue1vzJz8L4R8FNqJJYZWoH4eylFQyhuUMNZKk=' 'sha256-hO6b9FaVwd07oVlba8+w8JZyQ0YxNR/8jr6RQFRdX/Y=' 'sha256-aTnWPUMtUbEMAtj9ziB9veC+U4SKvxVA5nBYUTZ4EX0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4llOHAxiMfr87wWhUsmKzAqwi1bMLkdCK5o7UBFhUG4=' 'sha256-lJc7oPue1vzJz8L4R8FNqJJYZWoH4eylFQyhuUMNZKk=' 'sha256-hO6b9FaVwd07oVlba8+w8JZyQ0YxNR/8jr6RQFRdX/Y=' 'sha256-fpUNLtNXhqLCn+Kw/qa9r61Re4EIHfQ3dl+IJtVoFHY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A"/>
@@ -8541,8 +8541,7 @@ ${list}` }],
   }
 
   // src/components/entries.tsx
-  function EntriesView({ entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, onDeleted = () => {
-  }, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
+  function EntriesView({ entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, deleteEntries = null, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
   }, filter = "all", setFilter = () => {
   }, filterCats = [], setFilterCats = () => {
   }, filterScheds = [], setFilterScheds = () => {
@@ -8660,21 +8659,26 @@ ${list}` }],
       setBulkCat("");
       clearSel();
     };
-    const bulkDelete = () => {
-      const ids = new Set(selIds);
+    const removeEntries = (idList) => {
+      if (deleteEntries) return deleteEntries(idList);
+      const ids = new Set(idList);
       const removed = entries.filter((e) => ids.has(e.id));
       setEntries((prev) => prev.filter((e) => !ids.has(e.id)));
       pushUndo(`${removed.length} ${removed.length === 1 ? "entry" : "entries"} deleted`, () => setEntries((prev) => [...prev, ...removed]));
+    };
+    const bulkDelete = () => {
+      removeEntries([...selIds]);
       setConfirmBulkDelete(false);
       clearSel();
     };
     const [confirmDelEntry, setConfirmDelEntry] = useState(null);
     const confirmDelete = () => {
-      const deleted = entries.find((e) => e.id === confirmDelEntry);
-      setEntries((prev) => prev.filter((e) => e.id !== confirmDelEntry));
+      removeEntries([confirmDelEntry]);
       setConfirmDelEntry(null);
-      if (deleted) onDeleted(deleted);
     };
+    const delTarget = confirmDelEntry !== null ? entries.find((e) => e.id === confirmDelEntry) : null;
+    const delTargetEnd = delTarget && deleteEntries ? expireDateForDelete(delTarget) : null;
+    const bulkEnding = confirmBulkDelete && deleteEntries ? entries.filter((e) => selIds.has(e.id) && expireDateForDelete(e)).length : 0;
     const yearScoped = !searchAllYears;
     const visibleCols = cols.filter((c) => c !== "actions");
     const filtered = useMemo(() => entries.filter((e) => !yearScoped || !activeYear || e.startDate && e.startDate.startsWith(String(activeYear)) || !e.startDate || e.repeats && (!e.recurEnd || e.recurEnd >= String(activeYear) + "-01-01")).filter((e) => filter === "all" || e.type === filter).filter((e) => filterCats.length === 0 || filterCats.includes(e.category)).filter((e) => filterScheds.length === 0 || filterScheds.includes("recurring") && e.repeats || filterScheds.includes("onetime") && !e.repeats).filter((e) => {
@@ -9140,8 +9144,9 @@ ${list}` }],
     )), confirmDelEntry !== null && /* @__PURE__ */ React.createElement(
       ConfirmDialog,
       {
-        title: "Delete Entry?",
-        message: "This will permanently remove this entry and all its scheduled occurrences. This cannot be undone.",
+        title: delTargetEnd ? "End Repeating Entry?" : "Delete Entry?",
+        message: delTargetEnd ? `"${delTarget.desc}" repeats and has already been used, so it isn't removed: it ends on ${fmtDate(delTargetEnd, null)}. Every earlier date, including past budget years, is kept; nothing is scheduled from today on. The toast that follows offers an undo.` : "This will permanently remove this entry and all its scheduled occurrences. The toast that follows offers an undo.",
+        confirmLabel: delTargetEnd ? "End entry" : "Delete",
         onConfirm: confirmDelete,
         onCancel: () => setConfirmDelEntry(null)
       }
@@ -9176,7 +9181,7 @@ ${list}` }],
       ConfirmDialog,
       {
         title: `Delete ${selIds.size} ${selIds.size === 1 ? "entry" : "entries"}?`,
-        message: `Every scheduled occurrence of ${selIds.size === 1 ? "this entry" : "these entries"} disappears from the budget. The toast that follows offers one undo.`,
+        message: bulkEnding ? `${bulkEnding === selIds.size ? selIds.size === 1 ? "This entry repeats" : "These entries repeat" : `${bulkEnding} of ${selIds.size} repeat`} and ${bulkEnding === 1 ? "has" : "have"} already been used, so ${bulkEnding === 1 ? "it is" : "they are"} ended yesterday instead of removed: earlier dates, including past budget years, are kept.${bulkEnding < selIds.size ? " The rest disappear from the budget completely." : ""} The toast that follows offers one undo.` : `Every scheduled occurrence of ${selIds.size === 1 ? "this entry" : "these entries"} disappears from the budget. The toast that follows offers one undo.`,
         confirmLabel: "Delete",
         confirmVariant: "danger",
         onCancel: () => setConfirmBulkDelete(false),
@@ -9231,8 +9236,7 @@ ${list}` }],
   }, monthIdx, setMonthIdx, alertThreshold = DEFAULT_ALERT_THRESHOLD, globalSearch = "", templates = [], setTemplates, budgetTargets = {}, setBudgetTargets, completed = {}, toggleComplete = () => {
   }, markOccurrencesPaid = () => {
   }, activeYear = (/* @__PURE__ */ new Date()).getFullYear(), budgetColOrder = DEFAULT_BUDGET_COLS, setBudgetColOrder = () => {
-  }, onDeleted = () => {
-  }, onAddNextYear = null, skippedOccurrences = [] }) {
+  }, deleteEntries = null, onAddNextYear = null, skippedOccurrences = [] }) {
     const isMobile = useIsMobile();
     const isCoarsePointer = useIsCoarsePointer();
     const { logActivity, accounts: hhAccounts } = useContext(HouseholdContext);
@@ -9282,13 +9286,15 @@ ${list}` }],
     const confirmDeleteEntry = () => {
       if (!confirmDelEv) return;
       const orig = entries.find((e) => e.id === confirmDelEv.entryId);
-      setEntries((prev) => prev.filter((e) => e.id !== confirmDelEv.entryId));
-      if (orig) onDeleted(orig);
+      const res = deleteEntries ? deleteEntries([confirmDelEv.entryId]) : (setEntries((prev) => prev.filter((e) => e.id !== confirmDelEv.entryId)), null);
       setConfirmDelEv(null);
       setShowOccurrenceForm(false);
       setEditingEv(null);
-      toast(`Deleted "${orig?.desc || confirmDelEv.desc}"`);
+      if (res && res.expired && res.expired.length) toast(`Ended "${orig?.desc || confirmDelEv.desc}" — earlier dates kept`);
+      else toast(`Deleted "${orig?.desc || confirmDelEv.desc}"`);
     };
+    const delEvEntry = confirmDelEv ? entries.find((e) => e.id === confirmDelEv.entryId) : null;
+    const delEvEnd = delEvEntry && deleteEntries ? expireDateForDelete(delEvEntry) : null;
     const openEntryEdit = (ev) => {
       const orig = entries.find((e) => e.id === ev.entryId);
       if (!orig) return;
@@ -10258,8 +10264,9 @@ ${list}` }],
       ), confirmDelEv && /* @__PURE__ */ React.createElement(
         ConfirmDialog,
         {
-          title: "Delete Entry?",
-          message: confirmDelEv.repeats ? `This permanently removes "${confirmDelEv.desc}" and every scheduled occurrence in all months — not just this one.` : `This permanently removes "${confirmDelEv.desc}".`,
+          title: delEvEnd ? "End Repeating Entry?" : "Delete Entry?",
+          message: delEvEnd ? `"${confirmDelEv.desc}" repeats and has already been used, so it isn't removed: it ends on ${fmtDate(delEvEnd, null)}. Every earlier date, including past budget years, is kept; nothing is scheduled from today on.` : confirmDelEv.repeats ? `This permanently removes "${confirmDelEv.desc}" and every scheduled occurrence in all months — not just this one.` : `This permanently removes "${confirmDelEv.desc}".`,
+          confirmLabel: delEvEnd ? "End entry" : "Delete",
           onConfirm: confirmDeleteEntry,
           onCancel: () => setConfirmDelEv(null)
         }
@@ -20023,6 +20030,23 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     next.push({ ...data, id: newId, startDate: data.repeats ? localDateStr(newStartD) : data.startDate });
     return { entries: next, newId, splitDate: localDateStr(boundary) };
   }
+  function expireDateForDelete(e, now = /* @__PURE__ */ new Date()) {
+    if (!e || !e.repeats) return null;
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayS = localDateStr(today);
+    const start = parseDate(e.startDate);
+    if (!start || start >= today) return null;
+    if (e.recurEnd && e.recurEnd < todayS) return null;
+    const probe = { ...e, recurEnd: "" };
+    let hasPast = false;
+    for (let yr = start.getFullYear(); yr <= today.getFullYear() && !hasPast; yr++) {
+      hasPast = expandEntries([probe], yr, {}).some((ev) => ev.date < today);
+    }
+    if (!hasPast) return null;
+    const end = new Date(today);
+    end.setDate(end.getDate() - 1);
+    return localDateStr(end);
+  }
   function remapOccurrenceKeys(obj, oldId, newId, fromDateStr) {
     const out = {};
     const re = new RegExp(`^${oldId}-(\\d+)-(\\d+)-(\\d+)$`);
@@ -20744,7 +20768,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["Edit recurring entry", "Changes the entry, and so every occurrence of it."],
           ["Skip this occurrence", "Drops a single date — a month you didn't pay, a bill that was waived. Skipped dates are listed above the grid for that month, each with a Restore button."],
           ["Reset occurrence", "Removes an override and puts the originally scheduled amount back."],
-          ["Delete entry", "Removes the entry and all of its scheduled occurrences. The toast that follows offers an undo."],
+          ["Delete entry", "Removes the entry and all of its scheduled occurrences. A repeating entry that has already been used is ended yesterday instead, so earlier dates — past budget years included — keep it and nothing is scheduled from today on. The toast that follows offers an undo."],
           ["Undo, generally", "Removing a category or a budget year, resetting a year of targets, removing a budget target and restoring a backup all raise the same undo toast. Ctrl+Z (Cmd+Z on a Mac) does the same thing as its button. Marking an occurrence paid has no toast — the tick is its own undo."]
         ] },
         { sub: "Marking things paid" },
@@ -21663,20 +21687,47 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     return t.length > 40 ? t.slice(0, 39) + "…" : t;
   };
   function useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo }) {
-    const pushUndoEntryDelete = useCallback((e) => {
-      logActivity("entry", `Deleted ${logDesc(e.desc)} — ${fmt(signedAmount(e), true)}`);
-      if (e.copiedFrom !== void 0) setDeletedCopyIds((prev) => ({ ...prev, [e.copiedFrom]: true }));
-      const shortDesc = String(e.desc || "Entry").slice(0, 30) + (String(e.desc || "").length > 30 ? "…" : "");
-      pushUndo(`"${shortDesc}" deleted`, () => {
-        setEntries((prev) => [...prev, e]);
-        if (e.copiedFrom !== void 0) setDeletedCopyIds((prev) => {
-          if (!(e.copiedFrom in prev)) return prev;
+    const deleteEntries = useCallback((ids) => {
+      const want = new Set(ids);
+      const targets = entries.filter((e) => want.has(e.id));
+      if (!targets.length) return { removed: [], expired: [] };
+      const now = /* @__PURE__ */ new Date();
+      const endById = /* @__PURE__ */ new Map();
+      const removed = [];
+      const expired = [];
+      targets.forEach((e) => {
+        const end = expireDateForDelete(e, now);
+        if (end) {
+          endById.set(e.id, end);
+          expired.push(e);
+        } else removed.push(e);
+      });
+      const removedIds = new Set(removed.map((e) => e.id));
+      setEntries((prev) => prev.filter((e) => !removedIds.has(e.id)).map((e) => endById.has(e.id) ? { ...e, recurEnd: endById.get(e.id) } : e));
+      removed.forEach((e) => logActivity("entry", `Deleted ${logDesc(e.desc)} — ${fmt(signedAmount(e), true)}`));
+      expired.forEach((e) => logActivity("entry", `Ended ${logDesc(e.desc)} — last date ${fmtDate(endById.get(e.id), null)}, earlier dates kept`));
+      const copyIds = removed.filter((e) => e.copiedFrom !== void 0).map((e) => e.copiedFrom);
+      if (copyIds.length) setDeletedCopyIds((prev) => {
+        const next = { ...prev };
+        copyIds.forEach((c) => {
+          next[c] = true;
+        });
+        return next;
+      });
+      const label = targets.length === 1 ? `"${String(targets[0].desc || "Entry").slice(0, 30)}${String(targets[0].desc || "").length > 30 ? "…" : ""}" ${expired.length ? "ended" : "deleted"}` : `${targets.length} entries ${expired.length && !removed.length ? "ended" : removed.length && !expired.length ? "deleted" : "deleted or ended"}`;
+      const originals = new Map(expired.map((e) => [e.id, e]));
+      pushUndo(label, () => {
+        setEntries((prev) => [...prev.map((e) => originals.has(e.id) ? originals.get(e.id) : e), ...removed.filter((r) => !prev.some((e) => e.id === r.id))]);
+        if (copyIds.length) setDeletedCopyIds((prev) => {
           const next = { ...prev };
-          delete next[e.copiedFrom];
+          copyIds.forEach((c) => {
+            delete next[c];
+          });
           return next;
         });
       });
-    }, [pushUndo, setDeletedCopyIds, setEntries, logActivity]);
+      return { removed, expired, endDate: expired.length ? endById.get(expired[0].id) : null };
+    }, [entries, pushUndo, setDeletedCopyIds, setEntries, logActivity]);
     const addEntry = (data) => {
       const entry = { ...data, ...sessionUser && sessionUser.id ? { id: genId(), userId: sessionUser.id } : { id: genId() } };
       setEntries((prev) => [...prev, entry]);
@@ -21762,7 +21813,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       const parts = yearRollforwardParts(plan.counts, latestYear);
       toast(parts.length ? `Year ${y} added — ${parts.join(", ")}.` : `Year ${y} added — recurring entries carry forward automatically.`);
     };
-    return { pushUndoEntryDelete, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline };
+    return { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline };
   }
 
   // src/app/use-goal-rollovers.ts
@@ -22043,7 +22094,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     }, [members, sessionUser]);
     const canWrite = myRole !== "viewer";
     const householdCtx = useMemo(() => ({ members, sessionUser, accounts, logActivity, canWrite, myRole }), [members, sessionUser, accounts, logActivity, canWrite, myRole]);
-    const { pushUndoEntryDelete, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
+    const { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
     useThemeAndFormat({ darkMode, sessionUser, locale, currency });
     const yearRoving = useRovingTabs(".year-pill-btn");
     const { yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioFlows, sortedConfigs, setAccountFilter, activeAccount, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow } = useFlows({ entries, yearConfigs, overridesByYr, holidays, holidayRegionCode, accounts, activeYear });
@@ -22530,7 +22581,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           activeYear,
           budgetColOrder,
           setBudgetColOrder,
-          onDeleted: (e) => pushUndoEntryDelete(e),
+          deleteEntries,
           onAddNextYear: activeYear === latestYear ? addNextYearInline : null,
           skippedOccurrences
         }
@@ -22573,7 +22624,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           activeYear,
           apiKey: aiApiKey,
           isOffline,
-          onDeleted: (e) => pushUndoEntryDelete(e),
+          deleteEntries,
           templates,
           setTemplates,
           globalSearch,

@@ -4215,11 +4215,13 @@ await test('sync: a clash on one entry asks about that entry only; "Keep theirs"
   await page.evaluate(() => window.__server.write('entries', window.__server.data.entries.map((e) => e.desc === 'Seed Rent' ? Object.assign({}, e, { amount: 170000 }) : e)));
   // ...while this one, not having heard, adds an entry and deletes the rent.
   // (A delete rather than an edit: editing a repeating entry that has history
-  // splits it into a new entry, which would be an addition, not a clash.)
+  // splits it into a new entry, which would be an addition, not a clash. A
+  // repeating entry that has already run is ended rather than removed, which
+  // changes the same entry in place, so it clashes all the same.)
   await addEntryVia(page, 'QA Mine Too', '9.00');
   await page.locator('tbody tr', { hasText: 'Seed Rent' }).first().locator('.row-menu-btn').click();
   await page.getByText('Delete entry', { exact: false }).first().click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: /^(Delete|End entry)$/ }).click();
 
   // The save is refused, the lists merge, and only the rent needs a person.
   const dialog = page.getByRole('alertdialog');
@@ -4457,6 +4459,45 @@ await test('sync: editing a holiday schedules a save of its own', async () => {
     await ctx.close();
   });
 }
+
+// A repeating entry can run across several budget years, so deleting it
+// outright also wiped every earlier year it had been part of. Delete now ends
+// a repeating entry that has already run the day before, and only removes
+// what has nothing behind it.
+await test('entries: deleting a repeating entry that has run ends it yesterday; undo puts it back', async () => {
+  // Plus a repeating entry that has not started yet: it has no past to keep.
+  const future = { id: 99, desc: 'Future lessons', type: 'expense', amount: 5000, category: 'Personal', repeats: true, recurUnit: 'month', recurEvery: 1, recurDays: [], recurEnd: '', startDate: `${FIXTURE_YEAR}-07-01`, notes: '' };
+  const { ctx, page } = await ctxPage({ stub: (x) => x.replace('const entries = [', 'const entries = [' + JSON.stringify(future) + ',') });
+  await page.clock.setFixedTime(new Date(`${FIXTURE_YEAR}-06-15T12:00:00`));
+  await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  const stored = (desc) => page.evaluate((d) => JSON.parse(localStorage.getItem('cf_entries') || '[]').find((e) => e.desc === d) || null, desc);
+  const del = async (desc, button) => {
+    await page.getByPlaceholder(/search/i).first().fill(desc);
+    await page.waitForTimeout(500);
+    await page.locator('.entries-table tbody tr', { hasText: desc }).first().locator('.row-menu-btn').click();
+    await page.waitForTimeout(300);
+    await page.getByText('Delete entry', { exact: false }).first().click();
+    await page.waitForTimeout(300);
+    await page.getByRole('button', { name: button, exact: true }).click();
+    await page.waitForTimeout(700);
+  };
+  await del('Internet', 'End entry');
+  const ended = await stored('Internet');
+  if (!ended) throw new Error('the repeating entry was removed instead of ended');
+  if (ended.recurEnd !== `${FIXTURE_YEAR}-06-14`) throw new Error('ended on ' + ended.recurEnd + ', expected the day before the delete');
+  await page.locator('.undo-btn').click();
+  await page.waitForTimeout(500);
+  const back = await stored('Internet');
+  if (!back || back.recurEnd) throw new Error('undo did not restore the open-ended entry: ' + JSON.stringify(back));
+  // A one-time entry has nothing to end: it is still removed.
+  await del('Tax refund', 'Delete');
+  if (await stored('Tax refund')) throw new Error('the one-time entry was not removed');
+  // Neither does a repeating entry with no dates behind it: it is removed too.
+  await del('Future lessons', 'Delete');
+  if (await stored('Future lessons')) throw new Error('the repeating entry with no past dates was not removed');
+  await ctx.close();
+});
 
 // ── Backup & restore ─────────────────────────────────────────────────────────
 // Settings names local export as the only backup path and the app nudges for
