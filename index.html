@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-FgAfTGdgYsU+W0abpg5VEOTb6dqV4/ytIL88hgwO4Fs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-vrEWaGqBFUUdT82eYQE1y5phSK8vbjAIZuKp9qtKNbI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
-<meta name="theme-color" content="#14413A"/>
+<meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
+<meta name="theme-color" content="#0A1210" media="(prefers-color-scheme: dark)"/>
 <meta name="color-scheme" content="dark light"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -717,7 +718,10 @@
         .monthly-totals-row,.budget-totals-row,
         .household-onboard-wrap,.lockscreen-wrap,.app-footer{--focus-ring:var(--focus-ring-on-dark);}
         .tab-bar-outer{background:var(--headerBg);padding:0;line-height:0;font-size:0;}
-        .header-inner{max-width:var(--container-w);margin:0 auto;padding:0 var(--container-gutter);display:flex;align-items:center;
+        /* The header spans the window: logo and year at the far left, search,
+           alerts and the avatar at the far right — not centred over the
+           content column. */
+        .header-inner{max-width:none;margin:0;padding:0 var(--container-gutter);display:flex;align-items:center;
           justify-content:space-between;height:64px;font-size:initial;line-height:initial;}
         .logo-area{display:flex;align-items:center;gap:var(--space-12);min-width:0;flex-shrink:0;}
         .header-logo-img{height:33px;object-fit:contain;display:block;image-rendering:auto;flex-shrink:0;}
@@ -734,6 +738,13 @@
         .offline-chip{display:inline-flex;align-items:center;gap:var(--space-6);flex-shrink:0;
           background:var(--tint-amber);border:1px solid var(--amber);border-radius:var(--radius-20);
           padding:var(--space-4) var(--space-10);font-size:var(--fs-2xs);font-weight:700;color:var(--amber);white-space:nowrap;}
+        /* Quiet unless something is happening: a chip only while a save is in
+           flight or after one failed. "Saved" is the normal state and says nothing. */
+        .sync-chip{display:inline-flex;align-items:center;gap:var(--space-4);flex-shrink:0;
+          border-radius:var(--radius-20);padding:var(--space-4) var(--space-10);font-size:var(--fs-2xs);font-weight:700;white-space:nowrap;
+          color:var(--on-dark-85);border:1px solid var(--on-dark-16);}
+        .sync-chip--error{color:var(--amber);border-color:var(--amber);background:var(--tint-amber);}
+        .user-menu-household{display:flex;align-items:center;gap:var(--space-4);margin-top:var(--space-4);font-size:var(--fs-2xs);color:var(--textMid);font-weight:600;}
         .offline-chip-dot{width:7px;height:7px;border-radius:var(--radius-circle);background:var(--amber);flex-shrink:0;}
         .header-search-input{font-size:var(--fs-sm);background:transparent;border:none;outline:none;
           color:var(--ink-on-accent);width:130px;caret-color:var(--amberInk);
@@ -1464,7 +1475,12 @@
            as a button. It keeps the mono face — the part that says "quote this
            when something is wrong" — and takes the footer's own ink. */
         .app-footer .build-version-tag{background:transparent;border:0;padding:0;
-          color:var(--on-dark-60);}
+          color:var(--on-dark-60);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;}
+        .app-footer .build-version-tag:hover{color:var(--ink-on-accent);}
+        .whats-new-card{max-width:560px;max-height:80vh;overflow-y:auto;}
+        .whats-new-rel+.whats-new-rel{margin-top:var(--space-16);padding-top:var(--space-16);border-top:1px solid var(--border);}
+        .whats-new-ver{font-size:var(--fs-sm);font-weight:700;margin:0 0 var(--space-6);color:var(--textMid);}
+        .whats-new-rel ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:var(--space-6);font-size:var(--fs-sm);}
         .quicklink-pill{font-size:var(--fs-xs);font-weight:600;padding:var(--space-6) var(--space-12);border-radius:var(--radius-20);border:1px solid var(--border);background:var(--bgCard);color:var(--textMid);text-decoration:none;white-space:nowrap;flex-shrink:0;}
         .ai-key-input{flex:1;min-width:220px;padding:var(--space-8) var(--space-12);border:1.5px solid var(--border);border-radius:var(--radius-8);background:var(--inputBg);color:var(--text);outline:none;}
         .cf-btn--showhide{white-space:nowrap;}
@@ -1662,6 +1678,14 @@
         .month-summary-line:hover .month-summary-chev{background:var(--accentLt);color:var(--text);}
         .month-summary-chev--open{transform:rotate(180deg);}
         .month-summary .kpi-grid{margin-top:var(--space-10);margin-bottom:0;}
+        .month-summary-io{display:none;white-space:nowrap;}
+        @media(min-width:1000px){.month-summary-io{display:inline;}}
+        /* Sticky under the desktop header, so the month's answer stays in view
+           while the ledger scrolls under it. */
+        @media(min-width:1200px){
+          .month-summary{position:sticky;top:calc(64px + var(--space-8));z-index:30;}
+          .month-summary-line{box-shadow:var(--shadowCard);}
+        }
         .budget-th-checkbox{width:30px;padding:var(--space-10) var(--space-4);text-align:center;}
         .budget-th-day{font-size:var(--fs-2xs);font-weight:700;color:var(--ink-on-accent);padding:var(--space-10) var(--space-6);text-align:left;letter-spacing:0.04em;text-transform:uppercase;}
         .budget-th-col{font-size:var(--fs-2xs);font-weight:700;color:var(--ink-on-accent);padding:var(--space-10) var(--space-14);letter-spacing:0.08em;text-transform:uppercase;cursor:grab;user-select:none;transition:background var(--dur-fast);}
@@ -1710,6 +1734,15 @@
            amount hits it every month — on the fixture household it is half
            the rows, which is a lot of zeros to read past. */
         .left-note{font-size:var(--fs-2xs);color:var(--textLt);white-space:nowrap;flex-shrink:0;}
+        /* Review §2.4: the figure on top, one quiet line under it —
+           "$520.00 scheduled · $40.00 free" — and the overage, when there is
+           one, as the only coloured text on the row. */
+        .bva-sub{flex-basis:100%;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 var(--space-6);min-width:0;}
+        .bva-sub:empty{display:none;}
+        .bva-sub>*+*::before{content:"\00B7";margin-right:var(--space-6);color:var(--textLt);}
+        .bva-sub>.over-note{color:var(--red);font-weight:600;}
+        .bva-chevron{color:var(--textLt);flex-shrink:0;}
+        .bva-totals-row .bva-scheduled-note+.total-over-note::before{content:"\00B7";margin-right:var(--space-8);color:var(--textLt);}
         /* Positioned, to hold the hatched segment — and therefore painted above
            the row's full-size trigger, which would swallow a press on the bar.
            The bar is a picture of the row, not a control of its own. */
@@ -1728,6 +1761,41 @@
         .bva-total-label{font-size:var(--fs-xs);font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--textMid);}
         .total-over-note{font-size:var(--fs-3xs);}
         .budget-col-cat{padding:var(--space-8) var(--space-14);}
+        /* Review §2.3: the category reads at the description's size, in a
+           quieter colour, with its dot — not as a 9px caption. */
+        .budget-cat-chip{font-size:inherit;color:var(--textMid);}
+        .ai-setup-options{margin:var(--space-6) 0 0;padding-left:1.1em;display:flex;flex-direction:column;gap:var(--space-4);}
+        .ef-amount-calc{margin-top:var(--space-4);font-size:var(--fs-sm);font-weight:600;color:var(--textMid);}
+        .rdel-opts{display:flex;flex-direction:column;gap:var(--space-8);margin:var(--space-12) 0 0;}
+        .rdel-opt{display:flex;gap:var(--space-10);align-items:flex-start;padding:var(--space-10) var(--space-12);
+          border:1px solid var(--border);border-radius:var(--radius-10);cursor:pointer;}
+        .rdel-opt input{margin-top:3px;}
+        .rdel-opt--on{border-color:var(--primary);background:var(--accentLt);}
+        .rdel-opt--danger.rdel-opt--on{border-color:var(--red);background:var(--redLt);}
+        .rdel-opt-title{display:block;font-weight:600;color:var(--text);}
+        .rdel-opt-sub{display:block;font-size:var(--fs-xs);color:var(--textMid);margin-top:var(--space-2);}
+        .rdel-sub-field{display:flex;flex-direction:column;gap:var(--space-4);margin:0 0 var(--space-4) var(--space-32,2rem);}
+        .rollover-card{margin-bottom:var(--space-16);border:1px solid color-mix(in srgb,var(--primary) 35%,var(--border));}
+        .rollover-card-row{display:flex;align-items:center;gap:var(--space-12);flex-wrap:wrap;}
+        .rollover-card-icon{display:inline-flex;width:36px;height:36px;border-radius:var(--radius-circle);align-items:center;justify-content:center;background:var(--accentLt);color:var(--primaryInk);}
+        .rollover-card-title{font-weight:700;font-size:var(--fs-md);}
+        .rollover-sheet{max-width:560px;}
+        .rollover-step-title{font-weight:700;margin-bottom:var(--space-8);}
+        .rollover-list{display:flex;flex-direction:column;max-height:44vh;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-10);}
+        .rollover-item{display:flex;align-items:center;gap:var(--space-10);padding:var(--space-10) var(--space-12);cursor:pointer;}
+        .rollover-list .rollover-item+.rollover-item{border-top:1px solid var(--border);}
+        .goal-suggest{display:flex;flex-direction:column;align-items:center;gap:var(--space-10);margin-top:var(--space-16);
+          padding-top:var(--space-16);border-top:1px dashed var(--border);}
+        .goal-suggest-ex{font-size:var(--fs-sm);color:var(--textMid);max-width:46ch;text-align:center;}
+        .filter-chips{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6);margin:calc(var(--space-4) * -1) 0 var(--space-12);}
+        .filter-chip{display:inline-flex;align-items:center;gap:var(--space-6);min-height:30px;padding:var(--space-4) var(--space-10);
+          border-radius:var(--radius-20);border:1px solid var(--primary);background:var(--accentLt);color:var(--text);
+          font:inherit;font-size:var(--fs-xs);font-weight:600;cursor:pointer;}
+        .filter-chip:hover{background:color-mix(in srgb,var(--primary) 14%,var(--bgCard));}
+        .filter-chip-x{font-size:var(--fs-3xs);color:var(--textMid);}
+        /* Column grips only when the pointer is on the header row (review §2.7). */
+        .entries-grip{opacity:0;transition:opacity var(--dur-base) var(--ease-default);}
+        thead:hover .entries-grip,.entries-th:focus-visible .entries-grip{opacity:0.45;}
         .budget-card-row{display:flex;align-items:flex-start;gap:var(--space-10);padding:var(--space-10) var(--space-14);border-bottom:1px solid var(--border);cursor:pointer;}
         .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-12);margin-bottom:var(--space-20);}
         /* ── Calendar ────────────────────────────────────────────────────────
@@ -1817,7 +1885,15 @@
         .cal-daynum{display:inline-flex;align-items:center;justify-content:center;
           min-width:21px;height:21px;padding:0 var(--space-6);border-radius:var(--radius-12);
           font-size:var(--fs-xs);font-weight:700;line-height:1;align-self:flex-start;}
-        .cal-bal{font-size:var(--fs-2xs);color:var(--textMid);position:absolute;top:8px;right:7px;}
+        /* The day's net is the headline in the corner; the running balance
+           takes its place on hover or focus (and in the open day's header). */
+        .cal-bal{font-size:var(--fs-2xs);color:var(--textMid);position:absolute;top:8px;right:7px;
+          opacity:0;transition:opacity var(--dur-base) var(--ease-default);}
+        .cal-cell:hover .cal-bal,.cal-cell:focus-visible .cal-bal,.cal-cell--open .cal-bal{opacity:1;}
+        .cal-net{font-size:var(--fs-2xs);font-weight:700;position:absolute;top:8px;right:7px;background:inherit;
+          transition:opacity var(--dur-base) var(--ease-default);}
+        .cal-cell:hover .cal-net,.cal-cell:focus-visible .cal-net,.cal-cell--open .cal-net{opacity:0;}
+        .cal-cell[data-heat]{background:color-mix(in srgb,var(--coral,var(--red)) calc(var(--heat,0) * 14%),var(--bgCard));}
         .cal-events{display:flex;flex-direction:column;gap:var(--space-2);min-width:0;}
         .cal-ev{display:flex;align-items:center;gap:var(--space-4);font-size:var(--fs-2xs);min-width:0;}
         .cal-ev--done{opacity:0.55;text-decoration:line-through;}
@@ -2304,6 +2380,15 @@
            a control for changing the page, given the position that should
            belong to the page. It sits at the foot now, where you arrive
            having read the thing you might want to change. */
+        /* Today's two columns (review §2.2). One column until there is room. */
+        .dash-columns{display:block;}
+        .dash-col-side>*{margin-bottom:var(--space-16);}
+        @media(min-width:1200px){
+          .dash-columns{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:var(--space-16);align-items:start;}
+          .dash-col-main>*:last-child,.dash-col-side>*:last-child{margin-bottom:0;}
+          .dash-columns{margin-bottom:var(--space-16);}
+          .dash-col-main .upcoming-list,.dash-col-main .upcoming-header-row{max-width:none;}
+        }
         .dash-foot{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:flex-end;gap:var(--space-10);margin:var(--space-4) 0 var(--space-8);}
         /* The way from Today to the analysis that moved to Reports. It takes
            the free width so it reads as the next thing, not a setting. */
@@ -2452,16 +2537,28 @@
           cursor:pointer;background:transparent;color:var(--textMid);line-height:1.2;flex-shrink:0;
           min-width:26px;min-height:29px;display:inline-flex;align-items:center;justify-content:center;}
         .month-nav-arrow:disabled{cursor:default;color:var(--border);}
+        .month-picker-wrap{position:relative;}
+        .month-picker{flex-wrap:nowrap;gap:var(--space-8);}
+        .month-current{display:inline-flex;align-items:baseline;gap:var(--space-6);position:relative;
+          background:transparent;border:none;border-radius:var(--radius-8);padding:var(--space-4) var(--space-8);
+          font:inherit;color:var(--text);cursor:pointer;min-height:36px;}
+        .month-current:hover{background:color-mix(in srgb,var(--text) 6%,transparent);}
+        .month-current-name{font-size:var(--fs-xl);font-weight:700;letter-spacing:-0.01em;}
+        .month-current-year{font-size:var(--fs-xl);font-weight:500;color:var(--textMid);}
+        .month-current-caret{font-size:var(--fs-xs);color:var(--textMid);}
+        .month-match-note{font-size:var(--fs-2xs);color:var(--amberInk);font-weight:600;white-space:nowrap;}
+        .month-grid{position:absolute;z-index:60;top:calc(100% + var(--space-6));left:0;
+          display:grid;grid-template-columns:repeat(4,minmax(64px,1fr));gap:var(--space-6);
+          padding:var(--space-10);background:var(--bgCard);border:1px solid var(--border);
+          border-radius:var(--radius-12);box-shadow:var(--shadowXl);}
+        .month-grid .month-pill{min-height:40px;justify-content:center;}
+        .month-grid .month-pill[data-now="true"]:not([data-active="true"]){outline:1px dashed var(--textLt);outline-offset:-3px;}
+        .month-nav-arrow{min-width:36px;min-height:36px;}
         .month-pill{position:relative;}
         .month-pill[data-match="true"]:not([data-active="true"]){background:var(--amberLt);
           color:var(--amberInk);outline:2px solid var(--amber);}
         .month-pill-dot{position:absolute;top:-3px;right:-3px;width:8px;height:8px;
           border-radius:var(--radius-circle);background:var(--amber);border:2px solid var(--bgCard);}
-        /* Edge-scroll fade: hints that more months sit off-screen on the
-           horizontally-scrolling mobile month strip. */
-        .month-picker-fade{position:absolute;top:0;bottom:0;width:20px;pointer-events:none;z-index:1;}
-        .month-picker-fade--left{left:0;background:linear-gradient(to right,var(--bg),transparent);}
-        .month-picker-fade--right{right:0;background:linear-gradient(to left,var(--bg),transparent);}
         /* The scrollbar gutter is declared on html, which owns the page's
            scrollbar; the copy that used to sit here on body had no effect. */
         body{margin:0;background:var(--bg);
@@ -2702,33 +2799,49 @@
            rem here too, so the two cannot drift apart again. */
         @media(min-width:1400px){:root{--container-gutter:2.5rem;}}
         /* ── Desktop sidebar (review §2.6) ───────────────────────────────
-           At 1440px the 1120px content column left 320px empty. From 1400px
-           the primary nav leaves the header and becomes a sidebar on the
-           left: the five places, then Alerts, Settings and Help, and the ⌘K
-           palette at the foot. The header still spans the window (logo, year,
-           search, avatar); main and the footer centre in what is left. */
-        @media(min-width:1400px){
-          :root{--sidebar-w:13.5rem;}
+           From 1200px the primary nav leaves the header and becomes a sidebar
+           on the left: fold-up and search at the top, the five places, then
+           Settings and Help. Alerts is the bell beside the avatar. Content
+           takes the whole width beside it (capped only on very wide screens),
+           and the footer runs the full width of the window under both.
+           The sidebar folds to an icon rail ([ or its top button), kept per
+           device; <html data-sidebar-compact> carries the choice to CSS. */
+        @media(min-width:1200px){
+          :root{--sidebar-w:13.5rem;--container-w:1760px;--measure-rows:1100px;}
+          html[data-sidebar-compact]{--sidebar-w:4.25rem;}
+          /* The header stays put so the sidebar can hang under it. */
+          .tab-bar-outer{position:sticky;top:0;z-index:50;}
           .tab-bar-outer .tab-bar{position:fixed;left:0;top:64px;bottom:0;width:var(--sidebar-w);max-width:none;margin:0;
-            flex-direction:column;gap:var(--space-2);padding:var(--space-16) var(--space-12) var(--space-20);
-            background:var(--headerBg);overflow-y:auto;z-index:40;border-top:1px solid var(--on-dark-08);}
+            flex-direction:column;gap:var(--space-2);padding:var(--space-12) var(--space-12) var(--space-20);
+            background:var(--headerBg);overflow-y:auto;overflow-x:hidden;z-index:40;border-top:1px solid var(--on-dark-08);
+            transition:width var(--dur-slow);}
           .tab-bar-outer .tab-bar-btn{display:flex;align-items:center;gap:var(--space-12);text-align:left;width:100%;
             border-bottom:none;border-left:3px solid transparent;border-radius:var(--radius-8);
-            padding:var(--space-10) var(--space-12);min-height:44px;}
+            padding:var(--space-10) var(--space-12);min-height:44px;white-space:nowrap;}
           .tab-bar-outer .tab-bar-btn[aria-current="page"]{border-left-color:var(--amber);background:var(--on-dark-08);}
           .tab-bar-outer .tab-bar-btn:hover{background:var(--on-dark-08);}
           .tab-bar-icon{display:inline-block;flex-shrink:0;}
-          .tab-bar-label{flex:1;min-width:0;}
+          .tab-bar-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}
           .tab-bar-outer .tab-bar-btn:not(.tab-bar-btn--side)+.tab-bar-btn--side{margin-top:var(--space-12);
             position:relative;}
           .tab-bar-outer .tab-bar-btn:not(.tab-bar-btn--side)+.tab-bar-btn--side::before{content:"";position:absolute;
             left:var(--space-12);right:var(--space-12);top:calc(-1 * var(--space-8));border-top:1px solid var(--on-dark-16);}
-          .tab-bar-palette{margin-top:auto;}
+          .tab-bar-outer .tab-bar-collapse{color:var(--on-dark-60);min-height:36px;}
+          .tab-bar-outer .tab-bar-palette{margin-bottom:var(--space-10);border:1px solid var(--on-dark-16);border-left-width:1px;}
           .tab-bar-kbd{display:inline-block;font:inherit;font-size:var(--fs-2xs);color:var(--on-dark-60);
             border:1px solid var(--on-dark-30);border-radius:var(--radius-4);padding:0 var(--space-6);}
-          .app-scroll>main.content-area,.app-scroll>.app-footer{
-            margin-left:max(var(--sidebar-w), calc(var(--sidebar-w) + (100% - var(--sidebar-w) - var(--container-w)) / 2));
-            margin-right:auto;width:min(var(--container-w), calc(100% - var(--sidebar-w)));}
+          html[data-sidebar-compact] .tab-bar-outer .tab-bar{padding-left:var(--space-8);padding-right:var(--space-8);}
+          html[data-sidebar-compact] .tab-bar-outer .tab-bar-btn{justify-content:center;padding-left:0;padding-right:0;gap:0;}
+          html[data-sidebar-compact] .tab-bar-label,html[data-sidebar-compact] .tab-bar-kbd{display:none;}
+          html[data-sidebar-compact] .tab-bar-outer .tab-bar-btn .tab-alert-dot{position:absolute;top:6px;right:8px;}
+          html[data-sidebar-compact] .tab-bar-outer .tab-bar-btn{position:relative;}
+          .app-scroll>main.content-area{margin-left:var(--sidebar-w);margin-right:0;
+            width:calc(100% - var(--sidebar-w));max-width:none;transition:margin-left var(--dur-slow),width var(--dur-slow);}
+          .app-scroll>main.content-area>.cf-page,.app-scroll>main.content-area .cf-page{max-width:var(--container-w);}
+          /* Full window width, over the foot of the sidebar (same colour), so
+             it reads as one band under everything. */
+          .app-scroll>.app-footer{position:relative;z-index:45;width:100%;margin-left:0;
+            padding-left:calc(var(--sidebar-w) + var(--space-16));}
         }
         @media(max-width:768px){:root{--container-gutter:var(--space-12);}}
         @media(max-width:480px){:root{--container-gutter:var(--space-10);}}
@@ -3418,24 +3531,6 @@
              primitives.js). Aligning to the start instead would have the snap
              and the app disagreeing about where a month belongs, and the
              browser would settle it after every selection. */
-          .month-picker{scroll-snap-type:x proximity;gap:var(--space-4);flex-wrap:nowrap;overflow-x:auto;
-            -webkit-overflow-scrolling:touch;scrollbar-width:none;
-            padding-bottom:var(--space-4);
-            /* Bleeds by exactly the page gutter so the strip reaches the screen
-               edge. It used to say 6px while the gutter was 10 or 12, so it
-               never quite got there — and once the gutter scaled with the text
-               and this did not, it overshot instead. One source now. */
-            margin-left:calc(var(--container-gutter) * -1);margin-right:calc(var(--container-gutter) * -1);
-            padding-left:var(--container-gutter);padding-right:var(--container-gutter);}
-          /* The strip escapes its wrapper by 6px a side (the negative margins
-             above), but the fades are positioned against the wrapper — so the
-             hint sat 6px inside the edge where a pill actually gets cut, and
-             the leftmost month clipped against nothing. Same inset, so the
-             fade covers the cut instead of stopping short of it. */
-          .month-picker-fade--left{left:calc(var(--container-gutter) * -1);}
-          .month-picker-fade--right{right:calc(var(--container-gutter) * -1);}
-          .month-picker>.cf-pill{scroll-snap-align:center;}
-          .month-picker::-webkit-scrollbar{display:none;}
           .glance-grid{gap:var(--space-6);}
           /* Icon-only sub-tabs were unreadable: a scale for "Budget vs
              Actual" and a mountain for "Payoff Strategy" aren't learnable, and
@@ -3462,9 +3557,6 @@
           .year-openbal input{flex:1 1 auto;width:auto;}
           /* Month pills: the strip scrolls horizontally, so pills can afford a
              real touch height (the old 4×6px padding made ~17px-tall targets) */
-          .month-picker button{padding:var(--space-10) var(--space-10);font-size:var(--fs-2xs);}
-          .month-nav-arrow{display:none;}
-          .month-today-pill{display:none;}
           /* Monthly, Forecast and Entries all swap to card renderers at this
              breakpoint (useIsMobile shares the 768px threshold), so the
              table-tuning rules that used to live here — .budget-col-cat,
@@ -3478,7 +3570,7 @@
              cell a real touch target. */
           .cal-cell{min-height:60px;padding:var(--space-6) var(--space-4);align-items:center;gap:var(--space-4);}
           .cal-daynum{align-self:center;}
-          .cal-bal{display:none;}
+          .cal-bal,.cal-net{display:none;}
           .cal-events{display:none;}
           .cal-dots{display:flex;gap:var(--space-4);flex-wrap:wrap;justify-content:center;max-width:100%;}
           .cal-dot{width:5px;height:5px;border-radius:var(--radius-4);}
@@ -3521,10 +3613,6 @@
           .glance-grid>.glance-tile:last-child:nth-child(odd) .glance-tile-title{margin-bottom:0;}
           .glance-grid>.glance-tile:last-child:nth-child(odd) .glance-value{text-align:right;}
           .monthly-amounts-grid{grid-template-columns:repeat(2,1fr);}
-          .month-picker button{padding:var(--space-10) var(--space-10);font-size:var(--fs-2xs);}
-          /* Hide ‹ › arrows on mobile — month buttons are tappable directly */
-          .month-nav-arrow{display:none;}
-          .month-today-pill{display:none;}
           .content-area{padding-top:var(--space-10);margin-top:0;}
           .tab-bar-outer{overflow:hidden;}
           .tab-bar{margin:0;padding:0;}
@@ -3877,7 +3965,7 @@
           .app-scroll{height:auto;overflow:visible;}
           /* App chrome: header, both nav variants, footer, and anything
              else marked data-noprint (banners, toasts, the Customize row…). */
-          [data-noprint],.tab-bar,.cf-bottomnav,.month-picker,.month-picker-fade,
+          [data-noprint],.tab-bar,.cf-bottomnav,.month-picker,.month-grid,
           .budget-subtabs,.modal-overlay{
             display:none;
           }
@@ -4590,7 +4678,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v197';
+const CF_VERSION='v198';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -6581,6 +6669,65 @@ document.addEventListener('DOMContentLoaded',function(){
     return { ok: true, count: rows.length };
   }
 
+  // src/lib/amount-expr.ts
+  function evalAmount(text) {
+    if (text == null) return null;
+    const src = String(text).replace(/[\s,$€£¥]/g, "").replace(/[\u2212\u2013]/g, "-").replace(/[×x]/g, "*").replace(/÷/g, "/");
+    if (!src) return null;
+    let i = 0;
+    const peek = () => src[i];
+    const num = () => {
+      const m = /^(\d+\.?\d*|\.\d+)/.exec(src.slice(i));
+      if (!m) return null;
+      i += m[0].length;
+      return parseFloat(m[0]);
+    };
+    const factor = () => {
+      if (peek() === "-") {
+        i++;
+        const v2 = factor();
+        return v2 == null ? null : -v2;
+      }
+      if (peek() === "+") {
+        i++;
+        return factor();
+      }
+      if (peek() === "(") {
+        i++;
+        const v2 = expr();
+        if (v2 == null || peek() !== ")") return null;
+        i++;
+        return v2;
+      }
+      return num();
+    };
+    const term = () => {
+      let v2 = factor();
+      while (v2 != null && (peek() === "*" || peek() === "/")) {
+        const op = src[i++];
+        const r = factor();
+        if (r == null) return null;
+        if (op === "/" && r === 0) return null;
+        v2 = op === "*" ? v2 * r : v2 / r;
+      }
+      return v2;
+    };
+    function expr() {
+      let v2 = term();
+      while (v2 != null && (peek() === "+" || peek() === "-")) {
+        const op = src[i++];
+        const r = term();
+        if (r == null) return null;
+        v2 = op === "+" ? v2 + r : v2 - r;
+      }
+      return v2;
+    }
+    const v = expr();
+    if (v == null || i !== src.length || !Number.isFinite(v)) return null;
+    return Math.round(v * 100);
+  }
+  var isExpression = (text) => /\d\s*[-+*/×÷\u2212]\s*[\d(]/.test(String(text || ""));
+
   // src/lib/ai.ts
   var AI_MODEL = "claude-opus-5";
   var AI_PROXY_FN = "ai-proxy";
@@ -7184,25 +7331,30 @@ ${text}` }],
       const nextTxt = next ? " · next " + parseDate(next).toLocaleDateString(void 0, { month: "short", day: "numeric", ...next.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {} }) : " · no dates left";
       return sentence + nextTxt + (f.recurEnd ? "" : " · ends never");
     };
+    const amountCents = evalAmount(f.amount);
+    const amountDollars = amountCents == null ? NaN : amountCents / 100;
     const validate = () => {
       const errs = {};
       if (!f.desc.trim()) errs.desc = "Description is required.";
       if (!f.category) errs.category = "Please select a category.";
-      const amt = parseFloat(f.amount);
-      if (isNaN(amt) || amt < 0) errs.amount = "Enter a valid amount ($0.00 or more).";
+      const amt = amountDollars;
+      if (isNaN(amt) || amt < 0) errs.amount = /\d\s*[-+*/\u00D7\u00F7\u2212]/.test(f.amount) ? "That sum doesn't work out — check the numbers and signs." : "Enter a valid amount ($0.00 or more).";
       if (amt === 0 && !f.notes.trim()) errs.notes = "A note is required when the amount is $0.00.";
       if (!f.startDate) errs.startDate = "Date is required.";
       if (f.repeats && f.recurEnd && f.startDate && f.recurEnd <= f.startDate) errs.recurEnd = "End date must be after start date.";
       setErrors(errs);
       return !Object.keys(errs).length;
     };
+    const editHasHistory = !!(initial && initial.id != null && initial.repeats && initial.startDate && initial.startDate < todayStr().slice(0, 8) + "01");
+    const [applyFrom, setApplyFrom] = useState("month");
+    const [applyFromMonth, setApplyFromMonth] = useState(() => todayStr().slice(0, 7));
     const handleSave = () => {
       if (!validate()) return;
       rememberCategory(f.desc, f.category);
-      const maDollars = showMonthly ? f.monthlyAmounts || Array(12).fill(parseFloat(f.amount) || 0) : null;
+      const maDollars = showMonthly ? f.monthlyAmounts || Array(12).fill(amountDollars || 0) : null;
       onSave({
         ...f,
-        amount: dollarsToCents(f.amount),
+        amount: amountCents,
         recurEvery: parseInt(f.recurEvery) || 1,
         monthlyAmounts: maDollars ? maDollars.map((v) => dollarsToCents(v)) : null,
         recurNth: f.recurUnit === "monthweekday" ? parseInt(f.recurNth, 10) || 1 : void 0,
@@ -7216,7 +7368,8 @@ ${text}` }],
         toAccountId: f.type === "transfer" && f.toAccountId && f.toAccountId !== (f.accountId || (accounts[0] || {}).id) ? f.toAccountId : void 0,
         // "monthweekday" keeps exactly one weekday (the schedule names one);
         // "week" keeps the start day plus any extras the user ticked.
-        recurDays: f.recurUnit === "monthweekday" ? [f.recurDays[0] != null ? f.recurDays[0] : startWD || 0] : f.recurUnit === "week" && startWD !== null ? [.../* @__PURE__ */ new Set([startWD, ...f.recurDays])].sort() : []
+        recurDays: f.recurUnit === "monthweekday" ? [f.recurDays[0] != null ? f.recurDays[0] : startWD || 0] : f.recurUnit === "week" && startWD !== null ? [.../* @__PURE__ */ new Set([startWD, ...f.recurDays])].sort() : [],
+        ...editHasHistory && applyFrom !== "month" ? { _applyFrom: applyFrom === "all" ? "all" : applyFromMonth + "-01" } : {}
       });
     };
     const { members: hhMembers, sessionUser: hhUser } = useContext(HouseholdContext);
@@ -7308,10 +7461,10 @@ ${text}` }],
       "input",
       {
         id: "ef-amount",
-        type: "number",
+        type: "text",
         inputMode: "decimal",
-        step: "0.01",
-        min: "0",
+        autoComplete: "off",
+        "aria-describedby": isExpression(f.amount) ? "ef-amount-calc" : void 0,
         autoFocus: !initial && autoFocusOnDesktop(),
         "aria-label": "Amount (" + sym + ")",
         className: inpCls(errors.amount) + " ef-amount-input",
@@ -7321,9 +7474,12 @@ ${text}` }],
         onChange: (e) => {
           set({ amount: e.target.value });
           if (errors.amount) setErrors((p) => ({ ...p, amount: void 0 }));
+        },
+        onBlur: () => {
+          if (isExpression(f.amount) && amountCents != null && amountCents >= 0) set({ amount: (amountCents / 100).toFixed(2) });
         }
       }
-    )), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.amount })), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-desc" }, "Description", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
+    )), isExpression(f.amount) && /* @__PURE__ */ React.createElement("div", { id: "ef-amount-calc", className: "ef-amount-calc", "aria-live": "polite" }, amountCents == null ? "…" : "= " + fmt(amountCents)), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.amount })), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-desc" }, "Description", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
       "input",
       {
         id: "ef-desc",
@@ -7602,7 +7758,25 @@ ${text}` }],
         placeholder: "Optional",
         onChange: (e) => set({ notes: e.target.value })
       }
-    )), /* @__PURE__ */ React.createElement("div", { className: "oem-footer-row" }, onSaveTemplate && /* @__PURE__ */ React.createElement(
+    )), editHasHistory && /* @__PURE__ */ React.createElement("div", { className: "mb-12 ef-applyfrom" }, /* @__PURE__ */ React.createElement("div", { className: lblCls, "aria-hidden": "true" }, "Apply changes from"), /* @__PURE__ */ React.createElement(
+      Segmented,
+      {
+        label: "Apply changes from",
+        value: applyFrom,
+        onChange: setApplyFrom,
+        options: [{ value: "month", label: "This month" }, { value: "pick", label: "A month…" }, { value: "all", label: "All time" }]
+      }
+    ), applyFrom === "pick" && /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        type: "month",
+        className: "field-input mt-8",
+        "aria-label": "First month the change applies to",
+        value: applyFromMonth,
+        min: initial.startDate.slice(0, 7),
+        onChange: (e) => setApplyFromMonth(e.target.value || todayStr().slice(0, 7))
+      }
+    ), /* @__PURE__ */ React.createElement("div", { className: "hint mt-4" }, applyFrom === "all" ? "Every date changes, past months and earlier years included." : applyFrom === "pick" ? "Months before the one you pick keep what they were." : "Months before this one keep what they were.")), /* @__PURE__ */ React.createElement("div", { className: "oem-footer-row" }, onSaveTemplate && /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -7624,7 +7798,7 @@ ${text}` }],
         y: moreMenu.y,
         onClose: () => setMoreMenu(null),
         items: [{ label: "Save as template", icon: /* @__PURE__ */ React.createElement(Icon, { name: "save", size: 13 }), action: () => {
-          const amt = dollarsToCents(f.amount);
+          const amt = amountCents == null ? 0 : amountCents;
           onSaveTemplate({
             desc: f.desc,
             type: f.type,
@@ -8305,116 +8479,120 @@ ${text}` }],
       }
     ));
   };
-  var MonthPicker = ({ value, onChange, noMargin = false, matchingMonths = null, onAddNextYear = null, nextYear = null, monthCloses = null, alertThreshold = DEFAULT_ALERT_THRESHOLD }) => {
-    const stripRef = useRef(null);
+  var MONTH_NAMES_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var MonthPicker = ({ value, onChange, noMargin = false, matchingMonths = null, onAddNextYear = null, nextYear = null, monthCloses = null, alertThreshold = DEFAULT_ALERT_THRESHOLD, year = null }) => {
+    const [open2, setOpen] = useState(false);
+    const wrapRef = useRef(null);
+    const gridRef = useRef(null);
     const roving = useRovingTabs(".month-pill");
-    const [fade, setFade] = useState({ left: false, right: false });
-    const updateFade = () => {
-      const el = stripRef.current;
-      if (!el) return;
-      setFade({
-        left: el.scrollLeft > 4,
-        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4
-      });
-    };
     useEffect(() => {
-      const el = stripRef.current;
-      if (!el || el.scrollWidth <= el.clientWidth) return;
-      const btn = el.querySelector('[data-active="true"]');
-      if (btn && btn.scrollIntoView) btn.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", inline: "center", block: "nearest" });
-    }, [value]);
-    useEffect(() => {
-      const el = stripRef.current;
-      if (!el) return;
-      updateFade();
-      el.addEventListener("scroll", updateFade, { passive: true });
-      window.addEventListener("resize", updateFade);
-      return () => {
-        el.removeEventListener("scroll", updateFade);
-        window.removeEventListener("resize", updateFade);
+      if (!open2) return;
+      const btn = gridRef.current && gridRef.current.querySelector('[data-active="true"]');
+      if (btn) btn.focus();
+      const onDoc = (e) => {
+        if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
       };
-    }, [value, matchingMonths]);
+      const onKey = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          setOpen(false);
+          const t = wrapRef.current && wrapRef.current.querySelector(".month-current");
+          if (t) t.focus();
+        }
+      };
+      document.addEventListener("pointerdown", onDoc);
+      document.addEventListener("keydown", onKey, true);
+      return () => {
+        document.removeEventListener("pointerdown", onDoc);
+        document.removeEventListener("keydown", onKey, true);
+      };
+    }, [open2]);
     const closeOf = (i) => monthCloses && monthCloses.length === 12 ? monthCloses[i] : null;
     const needsEye = (i) => {
       const c = closeOf(i);
       return c != null && c < alertThreshold;
     };
-    return /* @__PURE__ */ React.createElement("div", { className: "relative" + (noMargin ? "" : " mb-20") }, fade.left && /* @__PURE__ */ React.createElement("div", { className: "month-picker-fade month-picker-fade--left", "aria-hidden": "true" }), fade.right && /* @__PURE__ */ React.createElement("div", { className: "month-picker-fade month-picker-fade--right", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement(
-      "div",
+    const otherMatches = matchingMonths && matchingMonths.size > 0 ? [...matchingMonths].filter((i) => i !== value).length : 0;
+    const cur = (/* @__PURE__ */ new Date()).getMonth();
+    const pick = (i) => {
+      onChange(i);
+      setOpen(false);
+    };
+    return /* @__PURE__ */ React.createElement("div", { ref: wrapRef, className: "month-picker-wrap" + (noMargin ? "" : " mb-20") }, /* @__PURE__ */ React.createElement("div", { className: "month-picker", role: "group", "aria-label": "Month" }, /* @__PURE__ */ React.createElement(
+      "button",
       {
-        ref: stripRef,
-        className: "month-picker",
-        role: "group",
-        "aria-label": "Month",
-        onKeyDown: roving.onKeyDown
+        className: "month-nav-arrow",
+        onClick: () => onChange(Math.max(0, value - 1)),
+        disabled: value === 0,
+        title: "Previous month (← key)",
+        "aria-label": "Previous month"
       },
-      /* @__PURE__ */ React.createElement(
+      /* @__PURE__ */ React.createElement(Icon, { name: "chevron-left", size: 16 })
+    ), /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        className: "month-current",
+        "data-active": "true",
+        "aria-haspopup": "true",
+        "aria-expanded": open2,
+        "aria-label": `${MONTH_NAMES_LONG[value]}${year ? " " + year : ""} — choose a month`,
+        title: closeOf(value) == null ? void 0 : "Closing balance " + fmt(closeOf(value)),
+        onClick: () => setOpen((o) => !o)
+      },
+      /* @__PURE__ */ React.createElement("span", { className: "month-current-name" }, MONTH_NAMES_LONG[value]),
+      year ? /* @__PURE__ */ React.createElement("span", { className: "month-current-year" }, year) : null,
+      /* @__PURE__ */ React.createElement("span", { className: "month-current-caret", "aria-hidden": "true" }, "▾"),
+      otherMatches > 0 && /* @__PURE__ */ React.createElement("span", { className: "month-pill-dot", "aria-hidden": "true" })
+    ), /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        className: "month-nav-arrow",
+        onClick: () => onChange(Math.min(11, value + 1)),
+        disabled: value === 11,
+        title: "Next month (→ key)",
+        "aria-label": "Next month"
+      },
+      /* @__PURE__ */ React.createElement(Icon, { name: "chevron-right", size: 16 })
+    ), value !== cur && /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        className: "month-today-pill cf-pill--dashed",
+        onClick: () => onChange(cur),
+        title: "Jump to current month",
+        "aria-label": "Jump to current month"
+      },
+      "● ",
+      MONTHS[cur]
+    ), otherMatches > 0 && /* @__PURE__ */ React.createElement("span", { className: "month-match-note" }, otherMatches === 1 ? "1 other month matches" : `${otherMatches} other months match`), onAddNextYear && nextYear != null && value >= 10 && /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        className: "month-nextyear-pill cf-pill--dashed",
+        onClick: onAddNextYear,
+        title: `Add budget year ${nextYear} — recurring entries carry forward automatically`
+      },
+      "+ Add ",
+      nextYear
+    )), open2 && /* @__PURE__ */ React.createElement("div", { ref: gridRef, className: "month-grid", role: "group", "aria-label": "Choose a month", onKeyDown: roving.onKeyDown }, MONTHS.map((m, i) => {
+      const isActive = value === i;
+      const hasMatch = matchingMonths && matchingMonths.size > 0 && matchingMonths.has(i);
+      return /* @__PURE__ */ React.createElement(
         "button",
         {
-          className: "month-nav-arrow",
-          onClick: () => onChange(Math.max(0, value - 1)),
-          disabled: value === 0,
-          title: "Previous month (← key)",
-          "aria-label": "Previous month"
+          key: m,
+          onClick: () => pick(i),
+          className: "cf-pill month-pill",
+          "aria-pressed": isActive,
+          tabIndex: isActive ? 0 : -1,
+          "data-active": isActive ? "true" : "false",
+          "data-match": hasMatch ? "true" : "false",
+          "data-now": i === cur ? "true" : void 0,
+          title: closeOf(i) == null ? void 0 : "Closing balance " + fmt(closeOf(i)),
+          style: needsEye(i) && !isActive ? { boxShadow: "inset 0 -3px 0 0 " + railTone(closeOf(i), alertThreshold) } : void 0
         },
-        "‹"
-      ),
-      /* @__PURE__ */ React.createElement(
-        "button",
-        {
-          className: "month-nav-arrow",
-          onClick: () => onChange(Math.min(11, value + 1)),
-          disabled: value === 11,
-          title: "Next month (→ key)",
-          "aria-label": "Next month"
-        },
-        "›"
-      ),
-      (() => {
-        const cur = (/* @__PURE__ */ new Date()).getMonth();
-        return value !== cur && /* @__PURE__ */ React.createElement(
-          "button",
-          {
-            className: "month-today-pill cf-pill--dashed",
-            onClick: () => onChange(cur),
-            title: "Jump to current month",
-            "aria-label": "Jump to current month"
-          },
-          "● ",
-          MONTHS[cur]
-        );
-      })(),
-      MONTHS.map((m, i) => {
-        const isActive = value === i;
-        const hasMatch = matchingMonths && matchingMonths.size > 0 && matchingMonths.has(i);
-        return /* @__PURE__ */ React.createElement(
-          "button",
-          {
-            key: m,
-            onClick: () => onChange(i),
-            className: "cf-pill month-pill",
-            "aria-pressed": isActive,
-            tabIndex: isActive ? 0 : -1,
-            "data-active": isActive ? "true" : "false",
-            "data-match": hasMatch ? "true" : "false",
-            title: closeOf(i) == null ? void 0 : "Closing balance " + fmt(closeOf(i)),
-            style: needsEye(i) && !isActive ? { boxShadow: "inset 0 -3px 0 0 " + railTone(closeOf(i), alertThreshold) } : void 0
-          },
-          m,
-          hasMatch && !isActive && /* @__PURE__ */ React.createElement("span", { className: "month-pill-dot" })
-        );
-      }),
-      onAddNextYear && nextYear != null && value >= 10 && /* @__PURE__ */ React.createElement(
-        "button",
-        {
-          className: "month-nextyear-pill cf-pill--dashed",
-          onClick: onAddNextYear,
-          title: `Add budget year ${nextYear} — recurring entries carry forward automatically`
-        },
-        "+ Add ",
-        nextYear
-      )
-    ));
+        m,
+        hasMatch && !isActive && /* @__PURE__ */ React.createElement("span", { className: "month-pill-dot" })
+      );
+    })));
   };
   var ChartToggle = ({ options, value, onChange, label }) => /* @__PURE__ */ React.createElement(
     "div",
@@ -8498,6 +8676,28 @@ ${text}` }],
         confirmLabel
       )))
     );
+  }
+  function RepeatingDeleteDialog({ desc, startDate = "", defaultEnd, onEnd, onDeleteAll, onCancel }) {
+    const [choice, setChoice] = useState("today");
+    const [onDate, setOnDate] = useState(defaultEnd);
+    const [typed, setTyped] = useState("");
+    useEffect(() => {
+      const h = (e) => {
+        if (e.key === "Escape") onCancel();
+      };
+      window.addEventListener("keydown", h);
+      return () => window.removeEventListener("keydown", h);
+    }, [onCancel]);
+    const dateOk = !!onDate && (!startDate || onDate >= startDate);
+    const ready = choice === "today" || choice === "on" && dateOk || choice === "all" && typed.trim().toLowerCase() === "delete";
+    const go = () => {
+      if (!ready) return;
+      haptic();
+      if (choice === "all") onDeleteAll();
+      else onEnd(choice === "on" ? onDate : defaultEnd);
+    };
+    const opt = (id, title, sub) => /* @__PURE__ */ React.createElement("label", { className: "rdel-opt" + (choice === id ? " rdel-opt--on" : "") + (id === "all" ? " rdel-opt--danger" : "") }, /* @__PURE__ */ React.createElement("input", { type: "radio", name: "rdel", value: id, checked: choice === id, onChange: () => setChoice(id) }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("span", { className: "rdel-opt-title" }, title), /* @__PURE__ */ React.createElement("span", { className: "rdel-opt-sub" }, sub)));
+    return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "alertdialog", "aria-modal": "true", "aria-label": "End or delete a repeating entry" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card confirm-dialog-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: onCancel }), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-title" }, `“${desc}” repeats`), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-message" }, "It has already been used, so choose what should happen to it."), /* @__PURE__ */ React.createElement("div", { className: "rdel-opts", role: "radiogroup", "aria-label": "What to do" }, opt("today", "End it today", `The last date is ${fmtDate(defaultEnd, null)}. Every earlier date, past years included, is kept.`), opt("on", "End it on…", "Keep it until a date you choose."), choice === "on" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Last date"), /* @__PURE__ */ React.createElement("input", { type: "date", className: "field-input", value: onDate, min: startDate || void 0, onChange: (e) => setOnDate(e.target.value) }), !dateOk && /* @__PURE__ */ React.createElement("span", { className: "error-text-mt6" }, "Pick a date on or after it starts (", fmtDate(startDate, null), ").")), opt("all", "Delete everywhere, including past years", "Removes it from every budget year. Past months will change."), choice === "all" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Type ", /* @__PURE__ */ React.createElement("strong", null, "delete"), " to confirm"), /* @__PURE__ */ React.createElement("input", { className: "field-input", value: typed, onChange: (e) => setTyped(e.target.value), autoComplete: "off" }))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 justify-end mt-16" }, /* @__PURE__ */ React.createElement("button", { onClick: onCancel, className: "cf-btn cf-btn--secondary", autoFocus: true }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: go, disabled: !ready, className: "cf-btn " + (choice === "all" ? "cf-btn--danger-solid" : "cf-btn--primary") }, choice === "all" ? "Delete everywhere" : "End entry"))));
   }
   var HELPTIP_SEQ = 0;
   function HelpTip({ text, label = "", align = "start", icon = "?", variant = "" }) {
@@ -8730,6 +8930,41 @@ ${text}` }],
     }
     return rows.map((r) => r.map((f) => f.trim()));
   }
+  var CSV_MAPS_KEY = "cf_csv_maps";
+  function csvLayoutKey(headers) {
+    return (headers || []).map((h) => String(h || "").trim().toLowerCase().replace(/\s+/g, " ")).join("|");
+  }
+  function usableCsvMapping(m, width) {
+    if (!m || typeof m !== "object") return null;
+    const col = (c) => Number.isInteger(c) && c >= -1 && c < width;
+    if (![m.dateCol, m.descCol, m.amountCol, m.debitCol, m.creditCol].every(col)) return null;
+    if (m.amountMode !== "single" && m.amountMode !== "split") return null;
+    return {
+      dateCol: m.dateCol,
+      descCol: m.descCol,
+      amountMode: m.amountMode,
+      amountCol: m.amountCol,
+      debitCol: m.debitCol,
+      creditCol: m.creditCol,
+      flipSign: !!m.flipSign,
+      dateOrder: m.dateOrder === "dmy" || m.dateOrder === "mdy" ? m.dateOrder : null
+    };
+  }
+  var readCsvMaps = () => {
+    try {
+      return JSON.parse(safeStorage.get(CSV_MAPS_KEY) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  };
+  var loadCsvMapping = (headers) => usableCsvMapping(readCsvMaps()[csvLayoutKey(headers)], (headers || []).length);
+  var saveCsvMapping = (headers, m) => {
+    const all = readCsvMaps();
+    all[csvLayoutKey(headers)] = m;
+    const keys = Object.keys(all);
+    if (keys.length > 20) keys.slice(0, keys.length - 20).forEach((k) => delete all[k]);
+    safeStorage.set(CSV_MAPS_KEY, JSON.stringify(all));
+  };
   var SLASH_DATE = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/;
   function csvYmd(y, m, d) {
     if (!(y >= 1900 && y <= 2200) || !(m >= 1 && m <= 12) || !(d >= 1)) return null;
@@ -8809,6 +9044,7 @@ ${text}` }],
     const [debitCol, setDebitCol] = useState(-1);
     const [creditCol, setCreditCol] = useState(-1);
     const [flipSign, setFlipSign] = useState(false);
+    const [remembered, setRemembered] = useState(false);
     const dateValues = useMemo(() => dateCol >= 0 ? dataRows.map((r) => r[dateCol]) : [], [dataRows, dateCol]);
     const detectedOrder = useMemo(() => detectCsvDateOrder(dateValues), [dateValues]);
     const hasSlashDates = useMemo(() => dateValues.some((v) => SLASH_DATE.test((v || "").trim())), [dateValues]);
@@ -8876,6 +9112,18 @@ ${text}` }],
             setAmountMode("single");
             setAmountCol(guessedAmount);
           }
+          const saved = loadCsvMapping(hdr);
+          setRemembered(!!saved);
+          if (saved) {
+            setDateCol(saved.dateCol);
+            setDescCol(saved.descCol);
+            setAmountMode(saved.amountMode);
+            setAmountCol(saved.amountCol);
+            setDebitCol(saved.debitCol);
+            setCreditCol(saved.creditCol);
+            setFlipSign(saved.flipSign);
+            setDateOrderPick(saved.dateOrder);
+          }
           setFileName(file.name);
           setStep("map");
         } catch (err) {
@@ -8923,7 +9171,7 @@ ${text}` }],
         const matchedOcc = !matchedEntry && valid ? matchOccurrence(date, amountCents) : null;
         const isDuplicate = !!matchedEntry || !!matchedOcc;
         const duplicateReason = matchedOcc ? `Already scheduled: ${matchedOcc.desc} on ${humanShortDate(localDateStr(matchedOcc.date))}` : matchedEntry ? "Already entered with this date and amount" : "";
-        return { i, date, desc, amountCents, type, valid, isDuplicate, duplicateReason };
+        return { i, date, desc, amountCents, type, valid, isDuplicate, duplicateReason, dupKind: matchedOcc ? "scheduled" : matchedEntry ? "entered" : "" };
       });
     }, [dataRows, dateCol, dateOrder, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, step, existingEntries, scheduledOccurrences]);
     if (!show) return null;
@@ -9029,6 +9277,7 @@ ${list}` }],
         monthlyAmounts: null,
         importedFrom: fileName || "CSV"
       }));
+      saveCsvMapping(headers, { dateCol, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, dateOrder: dateOrderPick });
       onImport(newEntries);
       toast(`Imported ${newEntries.length} entr${newEntries.length === 1 ? "y" : "ies"} from ${fileName}`);
       close();
@@ -9051,7 +9300,7 @@ ${list}` }],
         className: "hidden",
         onChange: (e) => handleFile(e.target.files[0])
       }
-    )), parseErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text mt-8" }, parseErr)), step === "map" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "txl mb-14" }, fileName, " — ", dataRows.length, " row", dataRows.length !== 1 ? "s" : "", ". Confirm which columns to use:"), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label" }, "Date column"), colOptions(dateCol, setDateCol, "— Select —")), hasSlashDates && /* @__PURE__ */ React.createElement("div", { className: "mb-12 csv-date-order" }, /* @__PURE__ */ React.createElement("label", { className: "field-label" }, "Dates are written"), /* @__PURE__ */ React.createElement(
+    )), parseErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text mt-8" }, parseErr)), step === "map" && /* @__PURE__ */ React.createElement(React.Fragment, null, remembered && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm mb-12", "data-tone": "info", role: "status" }, /* @__PURE__ */ React.createElement(Icon, { name: "check-circle", size: 14 }), /* @__PURE__ */ React.createElement("span", { className: "notice-msg" }, "Set up the way you imported this bank's file last time.")), /* @__PURE__ */ React.createElement("div", { className: "txl mb-14" }, fileName, " — ", dataRows.length, " row", dataRows.length !== 1 ? "s" : "", ". Confirm which columns to use:"), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label" }, "Date column"), colOptions(dateCol, setDateCol, "— Select —")), hasSlashDates && /* @__PURE__ */ React.createElement("div", { className: "mb-12 csv-date-order" }, /* @__PURE__ */ React.createElement("label", { className: "field-label" }, "Dates are written"), /* @__PURE__ */ React.createElement(
       PillToggle,
       {
         options: [{ id: "mdy", label: "Month / Day / Year" }, { id: "dmy", label: "Day / Month / Year" }],
@@ -9088,7 +9337,12 @@ ${list}` }],
         className: "cf-btn cf-btn--primary btn-pad-24"
       },
       "Preview →"
-    ))), step === "preview" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "cf-row-between mb-12" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, rowsToImport.length, " of ", parsedRows.length, " row", parsedRows.length !== 1 ? "s" : "", " will be imported"), /* @__PURE__ */ React.createElement("label", { className: "cf-row cf-gap-6", style: { fontSize: 12 } }, /* @__PURE__ */ React.createElement(
+    ))), step === "preview" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "cf-row-between mb-12" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, rowsToImport.length, " of ", parsedRows.length, " row", parsedRows.length !== 1 ? "s" : "", " will be imported", (() => {
+      const v = parsedRows.filter((r) => r.valid);
+      const sch = v.filter((r) => r.dupKind === "scheduled").length;
+      const dup = v.filter((r) => r.dupKind === "entered").length;
+      return /* @__PURE__ */ React.createElement("span", { className: "csvimport-counts" }, ` — ${v.length - sch - dup} new · ${dup} likely duplicate${dup === 1 ? "" : "s"} · ${sch} already scheduled`);
+    })()), /* @__PURE__ */ React.createElement("label", { className: "cf-row cf-gap-6", style: { fontSize: 12 } }, /* @__PURE__ */ React.createElement(
       "input",
       {
         type: "checkbox",
@@ -9151,7 +9405,7 @@ ${list}` }],
   }
 
   // src/components/entries.tsx
-  function EntriesView({ entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, deleteEntries = null, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
+  function EntriesView({ editRequest = null, onEditRequestDone = null, entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, deleteEntries = null, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
   }, filter = "all", setFilter = () => {
   }, filterCats = [], setFilterCats = () => {
   }, filterScheds = [], setFilterScheds = () => {
@@ -9159,7 +9413,7 @@ ${list}` }],
   }, setGlobalSearch = () => {
   }, filterStatus = [], setFilterStatus = () => {
   } }) {
-    const cols = Array.isArray(colOrder) && colOrder.length ? colOrder : DEFAULT_ENTRIES_COLS;
+    const cols = (Array.isArray(colOrder) && colOrder.length ? colOrder : DEFAULT_ENTRIES_COLS).filter((c) => c !== "type");
     const [showForm, setShowForm] = useState(false);
     const [editing, setEditing] = useState(null);
     const [searchAllYears, setSearchAllYears] = useState(false);
@@ -9216,6 +9470,22 @@ ${list}` }],
       setEditing(e);
       setShowForm(true);
     };
+    const singleMatch = useRef(null);
+    useEffect(() => {
+      const h = () => {
+        if (singleMatch.current) openEdit(singleMatch.current);
+      };
+      window.addEventListener("cf:entries-search-enter", h);
+      return () => window.removeEventListener("cf:entries-search-enter", h);
+    }, []);
+    const lastEditReq = useRef(null);
+    useEffect(() => {
+      if (!editRequest || lastEditReq.current === editRequest) return;
+      lastEditReq.current = editRequest;
+      const e = entries.find((x) => x.id === editRequest.id);
+      if (e) openEdit(e);
+      if (onEditRequestDone) onEditRequestDone();
+    }, [editRequest, entries]);
     const close = () => {
       setShowForm(false);
       setEditing(null);
@@ -9269,8 +9539,8 @@ ${list}` }],
       setBulkCat("");
       clearSel();
     };
-    const removeEntries = (idList) => {
-      if (deleteEntries) return deleteEntries(idList);
+    const removeEntries = (idList, opts = {}) => {
+      if (deleteEntries) return deleteEntries(idList, opts);
       const ids = new Set(idList);
       const removed = entries.filter((e) => ids.has(e.id));
       setEntries((prev) => prev.filter((e) => !ids.has(e.id)));
@@ -9282,8 +9552,8 @@ ${list}` }],
       clearSel();
     };
     const [confirmDelEntry, setConfirmDelEntry] = useState(null);
-    const confirmDelete = () => {
-      removeEntries([confirmDelEntry]);
+    const confirmDelete = (opts = {}) => {
+      removeEntries([confirmDelEntry], opts);
       setConfirmDelEntry(null);
     };
     const delTarget = confirmDelEntry !== null ? entries.find((e) => e.id === confirmDelEntry) : null;
@@ -9314,6 +9584,7 @@ ${list}` }],
       else cmp = (a.desc || "").localeCompare(b.desc || "");
       return sortDir === "asc" ? cmp : -cmp;
     }), [entries, yearScoped, activeYear, filter, filterCats, filterScheds, filterStatus, globalSearch, dateFrom, dateTo, sortCol, sortDir]);
+    singleMatch.current = globalSearch && filtered.length === 1 ? filtered[0] : null;
     const pgInfo = isMobile ? cumulativeRows(filtered, mobileLoaded, pgSize) : paginateRows(filtered, pgPage, pgSize);
     useInfiniteScroll(isMobile && pgInfo.hasMore, () => setMobileLoaded((l) => l + 1));
     const paged = pgInfo.rows;
@@ -9323,11 +9594,12 @@ ${list}` }],
       if (u === "semimonth") return "Semi-monthly";
       if (u === "monthend") return "Month end";
       if (u === "monthweekday") return "Monthly (weekday)";
-      if (u === "week" && e.recurDays?.length > 1) return `Every ${ev}w · ${e.recurDays.map((d) => WEEKDAYS[d].slice(0, 2)).join("/")}`;
-      if (u === "week") return `Every ${ev}wk`;
-      if (u === "day") return `Every ${ev}d`;
-      if (u === "month") return ev === 1 ? "Monthly" : `Every ${ev}mo`;
-      if (u === "year") return ev === 1 ? "Annually" : `Every ${ev}yr`;
+      const weeks = ev === 1 ? "Weekly" : ev === 2 ? "Every 2 weeks" : `Every ${ev} weeks`;
+      if (u === "week" && e.recurDays?.length > 1) return `${weeks} · ${e.recurDays.map((d) => WEEKDAYS[d].slice(0, 2)).join("/")}`;
+      if (u === "week") return weeks;
+      if (u === "day") return ev === 1 ? "Daily" : `Every ${ev} days`;
+      if (u === "month") return ev === 1 ? "Monthly" : `Every ${ev} months`;
+      if (u === "year") return ev === 1 ? "Yearly" : `Every ${ev} years`;
       return "—";
     };
     const onDragStart = (col) => {
@@ -9474,330 +9746,379 @@ ${list}` }],
         "✕"
       ))
     );
-    return /* @__PURE__ */ React.createElement("div", { className: "cf-page" }, /* @__PURE__ */ React.createElement("div", { className: "entries-toptools-row" }, /* @__PURE__ */ React.createElement(
-      PillToggle,
-      {
-        options: [{ id: "all", label: "All Types" }, { id: "income", label: "Income" }, { id: "expense", label: "Expenses" }],
-        value: filter,
-        onChange: setFilter
-      }
-    )), /* @__PURE__ */ React.createElement("div", { className: "entries-filter-row" }, !isMobile && filterControls, isMobile && /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        onClick: () => setShowMobileFilters(true),
-        "aria-haspopup": "dialog",
-        className: "entries-mobile-filter-btn",
-        style: {
-          border: "1.5px solid " + (activeFilterCount > 0 ? "var(--navy)" : "var(--border)"),
-          background: activeFilterCount > 0 ? "rgba(28,43,58,0.07)" : "var(--bgCard)",
-          color: activeFilterCount > 0 ? "var(--navy)" : "var(--text)"
-        }
-      },
-      "⚙️ Filters",
-      activeFilterCount > 0 && /* @__PURE__ */ React.createElement("span", { className: "entries-filter-count-badge" }, activeFilterCount)
-    ), globalSearch && /* @__PURE__ */ React.createElement("label", { className: "entries-allyears-label" }, /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        type: "checkbox",
-        checked: searchAllYears,
-        onChange: (e) => setSearchAllYears(e.target.checked),
-        className: "cursor-pointer"
-      }
-    ), "All years"), /* @__PURE__ */ React.createElement("div", { className: "entries-search-wrap" }, /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 13, className: "entries-search-icon" }), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        placeholder: `Search ${activeYear} entries…`,
-        value: globalSearch,
-        onChange: (e) => setGlobalSearch(e.target.value),
-        "aria-label": `Search ${activeYear} entries`,
-        type: "search",
-        className: "entries-search-input"
-      }
-    )), /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        onClick: () => setShowCsvImport(true),
-        className: "cf-btn cf-btn--secondary cf-btn--md cf-btn--nowrap"
-      },
-      "Import CSV"
-    ), /* @__PURE__ */ React.createElement("button", { onClick: openNew, className: "cf-btn cf-btn--primary cf-btn--md cf-btn--nowrap" }, "+ Add Entry"), globalSearch && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm", "data-tone": "warn", role: "status" }, /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 12, style: { marginRight: 4, verticalAlign: -2 } }), 'Filtering by "', globalSearch, '" — ', filtered.length, " match", filtered.length !== 1 ? "es" : "")), isMobile && showMobileFilters && /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement(
       "div",
-      {
-        className: "modal-overlay",
-        role: "dialog",
-        "aria-modal": "true",
-        "aria-label": "Filters"
-      },
-      /* @__PURE__ */ React.createElement("div", { className: "modal-card entries-mobilefilters-card" }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setShowMobileFilters(false) }), /* @__PURE__ */ React.createElement(
-        "div",
-        { className: "cf-row-between mb-16" },
-        /* @__PURE__ */ React.createElement("span", { className: "csv-title" }, "Filters"),
-        // The button that opens this sheet shows a count badge, but there was
-        // no way to act on it \u2014 clearing meant reopening each pill and
-        // unticking. Only offered when something is actually set.
-        /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8" }, activeFilterCount > 0 && /* @__PURE__ */ React.createElement(
-          "button",
-          {
-            onClick: () => {
-              setFilterCats([]);
-              setFilterScheds([]);
-              setFilterStatus([]);
-              setDateFrom("");
-              setDateTo("");
-            },
-            className: "cf-btn cf-btn--secondary cf-btn--sm"
-          },
-          "Clear all"
-        ), /* @__PURE__ */ React.createElement(
-          "button",
-          {
-            onClick: () => setShowMobileFilters(false),
-            "aria-label": "Close filters",
-            title: "Close filters",
-            className: "cf-close-x"
-          },
-          "✕"
-        ))
-      ), /* @__PURE__ */ React.createElement("div", { className: "entries-mobilefilters-stack" }, filterControls), /* @__PURE__ */ React.createElement(
+      { className: "cf-page" },
+      /* @__PURE__ */ React.createElement("div", { className: "entries-toptools-row" }, /* @__PURE__ */ React.createElement(
+        PillToggle,
+        {
+          options: [{ id: "all", label: "All Types" }, { id: "income", label: "Income" }, { id: "expense", label: "Expenses" }],
+          value: filter,
+          onChange: setFilter
+        }
+      )),
+      /* @__PURE__ */ React.createElement("div", { className: "entries-filter-row" }, !isMobile && filterControls, isMobile && /* @__PURE__ */ React.createElement(
         "button",
         {
-          onClick: () => setShowMobileFilters(false),
-          className: "cf-btn cf-btn--primary entries-showresults-btn"
-        },
-        "Show results"
-      ))
-    ), showForm && /* @__PURE__ */ React.createElement(
-      "div",
-      {
-        className: "modal-overlay",
-        role: "dialog",
-        "aria-modal": "true",
-        "aria-label": editing ? "Edit entry" : "Add entry"
-      },
-      /* @__PURE__ */ React.createElement("div", { className: "modal-card entryform-modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: close }), /* @__PURE__ */ React.createElement("div", { className: "cf-row-between mb-16" }, /* @__PURE__ */ React.createElement("div", { className: "modal-title-lg", style: { marginBottom: 0 } }, editing ? "Edit Entry" : "Add Entry"), /* @__PURE__ */ React.createElement("button", { onClick: close, "aria-label": "Close", className: "cf-close-x" }, "✕")), /* @__PURE__ */ React.createElement(
-        EntryForm,
-        {
-          initial: editing,
-          onSave: handleSave,
-          onCancel: close,
-          categories,
-          apiKey,
-          isOffline,
-          templates: templates || [],
-          onSaveTemplate: (t) => setTemplates && setTemplates((prev) => [...prev.filter((x) => x.desc !== t.desc), t])
-        }
-      ))
-    ), selIds.size > 0 && /* @__PURE__ */ React.createElement("div", { className: "budget-bulkbar budget-bulkbar--accent", role: "status" }, /* @__PURE__ */ React.createElement("span", { className: "budget-bulkbar-count" }, selIds.size, " selected"), /* @__PURE__ */ React.createElement(
-      "select",
-      {
-        "aria-label": "Move selected entries to a category",
-        className: "entries-bulk-cat",
-        value: bulkCat,
-        onChange: (e) => bulkRecategorise(e.target.value)
-      },
-      /* @__PURE__ */ React.createElement("option", { value: "" }, "Move to category…"),
-      [...categories].sort((a, b) => a.localeCompare(b)).map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, c))
-    ), /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        onClick: () => setConfirmBulkDelete(true),
-        className: "budget-bulk-markpaid-btn entries-bulk-delete"
-      },
-      "Delete"
-    ), /* @__PURE__ */ React.createElement("button", { onClick: clearSel, "aria-label": "Clear selection", className: "budget-bulk-clear-btn" }, "Clear")), /* @__PURE__ */ React.createElement(Card, { className: "cf-card--flush" }, /* @__PURE__ */ React.createElement("div", { className: "entries-table-wrap", tabIndex: 0, role: "region", "aria-label": "Entries table" }, /* @__PURE__ */ React.createElement("table", { className: "entries-table" }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { className: "thead-row" }, /* @__PURE__ */ React.createElement("th", { className: "entries-th entries-th--select" }, /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        type: "checkbox",
-        "aria-label": paged.length && paged.every((e) => selIds.has(e.id)) ? "Clear selection" : "Select all rows on this page",
-        title: "Select every row on this page",
-        checked: paged.length > 0 && paged.every((e) => selIds.has(e.id)),
-        onChange: (ev) => {
-          const all = ev.target.checked;
-          setSelIds((prev) => {
-            const next = new Set(prev);
-            paged.forEach((e) => all ? next.add(e.id) : next.delete(e.id));
-            return next;
-          });
-        }
-      }
-    )), visibleCols.map((col) => /* @__PURE__ */ React.createElement(
-      "th",
-      {
-        key: col,
-        className: "entries-th entries-th--col entries-th--" + col,
-        tabIndex: 0,
-        "aria-label": `${ENTRIES_COL_LABELS[col] || col} column${isCoarsePointer ? "" : " — press left or right arrow to reorder"}`,
-        draggable: !isCoarsePointer,
-        "aria-sort": sortCol === col ? sortDir === "asc" ? "ascending" : "descending" : void 0,
-        onKeyDown: (e) => {
-          if (e.key === "ArrowLeft") {
-            e.preventDefault();
-            moveCol(col, -1);
-          } else if (e.key === "ArrowRight") {
-            e.preventDefault();
-            moveCol(col, 1);
-          } else if ((e.key === "Enter" || e.key === " ") && ["desc", "amount", "startDate", "category", "schedule"].includes(col)) {
-            e.preventDefault();
-            toggleSort(col);
+          onClick: () => setShowMobileFilters(true),
+          "aria-haspopup": "dialog",
+          className: "entries-mobile-filter-btn",
+          style: {
+            border: "1.5px solid " + (activeFilterCount > 0 ? "var(--navy)" : "var(--border)"),
+            background: activeFilterCount > 0 ? "rgba(28,43,58,0.07)" : "var(--bgCard)",
+            color: activeFilterCount > 0 ? "var(--navy)" : "var(--text)"
           }
         },
-        onDragStart: () => onDragStart(col),
-        onDragOver: (e) => onDragOver(e, col),
-        onDrop: () => onDrop(col),
-        style: {
-          background: dragOver === col ? "#3d5570" : "var(--navy)"
-        }
-      },
-      ["desc", "amount", "startDate", "category", "schedule"].includes(col) ? /* @__PURE__ */ React.createElement(
-        "span",
-        {
-          onClick: (e) => {
-            e.stopPropagation();
-            toggleSort(col);
-          },
-          className: "entries-th-sort-label",
-          title: `Sort by ${ENTRIES_COL_LABELS[col]}`
-        },
-        ENTRIES_COL_LABELS[col],
-        /* @__PURE__ */ React.createElement("span", { className: "entries-sort-arrow", style: { opacity: sortCol === col ? 1 : 0.35 } }, sortCol === col ? sortDir === "asc" ? "▲" : "▼" : "⠿")
-      ) : /* @__PURE__ */ React.createElement(React.Fragment, null, ENTRIES_COL_LABELS[col], col !== "actions" && col !== "notes" ? /* @__PURE__ */ React.createElement("span", { className: "entries-th-drag-hint" }, " ⠿") : "")
-    )), /* @__PURE__ */ React.createElement("th", { key: "actions-hdr", className: "entries-th entries-th--actions", "aria-label": "Actions" }))), /* @__PURE__ */ React.createElement("tbody", null, paged.map((e, i) => /* @__PURE__ */ React.createElement(
-      "tr",
-      {
-        key: e.id,
-        onContextMenu: (ev) => openCtx(ev, e),
-        className: "entries-tr",
-        style: { background: selIds.has(e.id) ? "var(--stripe)" : i % 2 === 0 ? "var(--bgCard)" : "var(--stripe)" }
-      },
-      /* @__PURE__ */ React.createElement("td", { className: "entries-col-select" }, /* @__PURE__ */ React.createElement(
+        "⚙️ Filters",
+        activeFilterCount > 0 && /* @__PURE__ */ React.createElement("span", { className: "entries-filter-count-badge" }, activeFilterCount)
+      ), globalSearch && /* @__PURE__ */ React.createElement("label", { className: "entries-allyears-label" }, /* @__PURE__ */ React.createElement(
         "input",
         {
           type: "checkbox",
-          "aria-label": `Select ${e.desc}`,
-          checked: selIds.has(e.id),
-          onChange: () => toggleSel(e.id)
+          checked: searchAllYears,
+          onChange: (e) => setSearchAllYears(e.target.checked),
+          className: "cursor-pointer"
         }
-      )),
-      visibleCols.map((col) => cellVal(e, col)),
-      /* @__PURE__ */ React.createElement("td", { key: "actions", className: "entries-actions" }, /* @__PURE__ */ React.createElement(
+      ), "All years"), /* @__PURE__ */ React.createElement("div", { className: "entries-search-wrap" }, /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 13, className: "entries-search-icon" }), /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          placeholder: `Search ${activeYear} entries…`,
+          value: globalSearch,
+          onChange: (e) => setGlobalSearch(e.target.value),
+          "aria-label": `Search ${activeYear} entries`,
+          onKeyDown: (e) => {
+            if (e.key === "Enter" && globalSearch && filtered.length === 1) openEdit(filtered[0]);
+          },
+          title: "Enter opens the entry when only one matches",
+          type: "search",
+          className: "entries-search-input"
+        }
+      )), /* @__PURE__ */ React.createElement(
         "button",
         {
-          onClick: (ev) => openCtx(ev, e),
-          "aria-label": `${e.desc} actions`,
-          title: `${e.desc} actions`,
-          className: "cf-checkbtn row-menu-btn"
+          onClick: () => setShowCsvImport(true),
+          className: "cf-btn cf-btn--secondary cf-btn--md cf-btn--nowrap"
         },
-        "⋮"
-      ))
-    )), filtered.length === 0 && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: visibleCols.length + 2, className: "entries-empty-cell" }, /* @__PURE__ */ React.createElement(
-      EmptyState,
-      {
-        icon: /* @__PURE__ */ React.createElement(Icon, { name: globalSearch ? "search" : "clipboard", size: 26, className: "c-textLt" }),
-        message: globalSearch ? `No entries matching "${globalSearch}"` : "No entries found matching your filters.",
-        actionLabel: !globalSearch && "+ Add Entry",
-        onAction: openNew
-      }
-    )))))), /* @__PURE__ */ React.createElement("div", { className: "entries-cards" }, paged.map((e, i) => {
-      const archived = isArchived(e, activeYear);
-      const arcStyle = {
-        color: archived ? "var(--textLt)" : "var(--text)",
-        textDecoration: archived ? "line-through" : "none"
-      };
-      const isInc = signedAmount(e) >= 0;
-      return /* @__PURE__ */ React.createElement("div", { key: e.id, onContextMenu: (ev) => openCtx(ev, e), className: "entries-mobile-card" }, /* @__PURE__ */ React.createElement("div", { className: "entries-mobile-card-toprow" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "entries-mobile-desc", style: arcStyle }, e.desc, archived && /* @__PURE__ */ React.createElement("span", { className: "historical-tag" }, " · historical"))), /* @__PURE__ */ React.createElement(
+        "Import CSV"
+      ), /* @__PURE__ */ React.createElement("button", { onClick: openNew, className: "cf-btn cf-btn--primary cf-btn--md cf-btn--nowrap" }, "+ Add Entry"), globalSearch && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm", "data-tone": "warn", role: "status" }, /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 12, style: { marginRight: 4, verticalAlign: -2 } }), 'Filtering by "', globalSearch, '" — ', filtered.length, " match", filtered.length !== 1 ? "es" : "")),
+      // Review §2.7: every filter that is on, as a chip you can take off one
+      // at a time, so what the list is hiding is never more than a glance away.
+      (() => {
+        const chips = [
+          ...filter !== "all" ? [{ k: "type", label: filter === "income" ? "Income only" : "Expenses only", off: () => setFilter("all") }] : [],
+          ...filterCats.map((c) => ({ k: "c:" + c, label: c, off: () => setFilterCats(filterCats.filter((x) => x !== c)) })),
+          ...filterScheds.map((c) => ({ k: "s:" + c, label: c === "recurring" ? "Recurring" : "One-time", off: () => setFilterScheds(filterScheds.filter((x) => x !== c)) })),
+          ...filterStatus.map((c) => ({ k: "t:" + c, label: c === "active" ? "Active" : "Historical", off: () => setFilterStatus(filterStatus.filter((x) => x !== c)) })),
+          ...dateFrom ? [{ k: "from", label: "From " + dateFrom, off: () => setDateFrom("") }] : [],
+          ...dateTo ? [{ k: "to", label: "To " + dateTo, off: () => setDateTo("") }] : []
+        ];
+        if (!chips.length) return null;
+        return /* @__PURE__ */ React.createElement("div", { className: "filter-chips", role: "group", "aria-label": "Active filters" }, chips.map((c) => /* @__PURE__ */ React.createElement("button", { key: c.k, type: "button", className: "filter-chip", onClick: c.off, "aria-label": `Remove filter: ${c.label}` }, c.label, /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", className: "filter-chip-x" }, "✕"))), chips.length > 1 && /* @__PURE__ */ React.createElement("button", { type: "button", className: "link-btn-sm", onClick: () => {
+          setFilter("all");
+          setFilterCats([]);
+          setFilterScheds([]);
+          setFilterStatus([]);
+          setDateFrom("");
+          setDateTo("");
+        } }, "Clear all"));
+      })(),
+      isMobile && showMobileFilters && /* @__PURE__ */ React.createElement(
         "div",
         {
-          className: "cf-text-mono-13 entries-mobile-amount",
-          style: {
-            color: archived ? "var(--textLt)" : e.type === "transfer" ? "var(--accent)" : isInc ? "var(--greenDk)" : "var(--text)",
-            textDecoration: archived ? "line-through" : "none"
-          }
+          className: "modal-overlay",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": "Filters"
         },
-        e.monthlyAmounts ? (isInc ? "+" : MINUS) + fmtVarRange(e.monthlyAmounts) : fmt(signedAmount(e), true)
+        /* @__PURE__ */ React.createElement("div", { className: "modal-card entries-mobilefilters-card" }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setShowMobileFilters(false) }), /* @__PURE__ */ React.createElement(
+          "div",
+          { className: "cf-row-between mb-16" },
+          /* @__PURE__ */ React.createElement("span", { className: "csv-title" }, "Filters"),
+          // The button that opens this sheet shows a count badge, but there was
+          // no way to act on it \u2014 clearing meant reopening each pill and
+          // unticking. Only offered when something is actually set.
+          /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8" }, activeFilterCount > 0 && /* @__PURE__ */ React.createElement(
+            "button",
+            {
+              onClick: () => {
+                setFilterCats([]);
+                setFilterScheds([]);
+                setFilterStatus([]);
+                setDateFrom("");
+                setDateTo("");
+              },
+              className: "cf-btn cf-btn--secondary cf-btn--sm"
+            },
+            "Clear all"
+          ), /* @__PURE__ */ React.createElement(
+            "button",
+            {
+              onClick: () => setShowMobileFilters(false),
+              "aria-label": "Close filters",
+              title: "Close filters",
+              className: "cf-close-x"
+            },
+            "✕"
+          ))
+        ), /* @__PURE__ */ React.createElement("div", { className: "entries-mobilefilters-stack" }, filterControls), /* @__PURE__ */ React.createElement(
+          "button",
+          {
+            onClick: () => setShowMobileFilters(false),
+            className: "cf-btn cf-btn--primary entries-showresults-btn"
+          },
+          "Show results"
+        ))
+      ),
+      showForm && /* @__PURE__ */ React.createElement(
+        "div",
+        {
+          className: "modal-overlay",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": editing ? "Edit entry" : "Add entry"
+        },
+        /* @__PURE__ */ React.createElement("div", { className: "modal-card entryform-modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: close }), /* @__PURE__ */ React.createElement("div", { className: "cf-row-between mb-16" }, /* @__PURE__ */ React.createElement("div", { className: "modal-title-lg", style: { marginBottom: 0 } }, editing ? "Edit Entry" : "Add Entry"), /* @__PURE__ */ React.createElement("button", { onClick: close, "aria-label": "Close", className: "cf-close-x" }, "✕")), /* @__PURE__ */ React.createElement(
+          EntryForm,
+          {
+            initial: editing,
+            onSave: handleSave,
+            onCancel: close,
+            categories,
+            apiKey,
+            isOffline,
+            templates: templates || [],
+            onSaveTemplate: (t) => setTemplates && setTemplates((prev) => [...prev.filter((x) => x.desc !== t.desc), t])
+          }
+        ))
+      ),
+      selIds.size > 0 && /* @__PURE__ */ React.createElement("div", { className: "budget-bulkbar budget-bulkbar--accent", role: "status" }, /* @__PURE__ */ React.createElement("span", { className: "budget-bulkbar-count" }, selIds.size, " selected"), /* @__PURE__ */ React.createElement(
+        "select",
+        {
+          "aria-label": "Move selected entries to a category",
+          className: "entries-bulk-cat",
+          value: bulkCat,
+          onChange: (e) => bulkRecategorise(e.target.value)
+        },
+        /* @__PURE__ */ React.createElement("option", { value: "" }, "Move to category…"),
+        [...categories].sort((a, b) => a.localeCompare(b)).map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, c))
       ), /* @__PURE__ */ React.createElement(
         "button",
         {
-          onClick: (ev) => {
-            ev.stopPropagation();
-            openCtx(ev, e);
-          },
-          "aria-label": `${e.desc} actions`,
-          className: "cf-checkbtn row-menu-btn"
+          onClick: () => setConfirmBulkDelete(true),
+          className: "budget-bulk-markpaid-btn entries-bulk-delete"
         },
-        "⋮"
-      )), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, e.category && /* @__PURE__ */ React.createElement(
-        CatChip,
+        "Delete"
+      ), /* @__PURE__ */ React.createElement("button", { onClick: clearSel, "aria-label": "Clear selection", className: "budget-bulk-clear-btn" }, "Clear")),
+      /* @__PURE__ */ React.createElement(Card, { className: "cf-card--flush" }, /* @__PURE__ */ React.createElement("div", { className: "entries-table-wrap", tabIndex: 0, role: "region", "aria-label": "Entries table" }, /* @__PURE__ */ React.createElement("table", { className: "entries-table" }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { className: "thead-row" }, /* @__PURE__ */ React.createElement("th", { className: "entries-th entries-th--select" }, /* @__PURE__ */ React.createElement(
+        "input",
         {
-          category: e.category,
-          categories,
-          categoryColors
+          type: "checkbox",
+          "aria-label": paged.length && paged.every((e) => selIds.has(e.id)) ? "Clear selection" : "Select all rows on this page",
+          title: "Select every row on this page",
+          checked: paged.length > 0 && paged.every((e) => selIds.has(e.id)),
+          onChange: (ev) => {
+            const all = ev.target.checked;
+            setSelIds((prev) => {
+              const next = new Set(prev);
+              paged.forEach((e) => all ? next.add(e.id) : next.delete(e.id));
+              return next;
+            });
+          }
         }
-      ), e.startDate && /* @__PURE__ */ React.createElement("span", { className: "entries-mobile-date" }, fmtDate(e.startDate, null), e.repeats && ` · ${recurLabel(e)}`), e.notes && /* @__PURE__ */ React.createElement("span", { className: "entries-mobile-notes" }, e.notes)));
-    }), filtered.length === 0 && /* @__PURE__ */ React.createElement("div", { className: "entries-empty-cell" }, /* @__PURE__ */ React.createElement(
-      EmptyState,
-      {
-        icon: /* @__PURE__ */ React.createElement(Icon, { name: globalSearch ? "search" : "clipboard", size: 26, className: "c-textLt" }),
-        message: globalSearch ? `No entries matching "${globalSearch}"` : "No entries found matching your filters.",
-        actionLabel: !globalSearch && "+ Add Entry",
-        onAction: openNew
-      }
-    ))), /* @__PURE__ */ React.createElement(
-      GridPagination,
-      {
-        pageInfo: pgInfo,
-        setPage: setPgPage,
-        pageSize: pgSize,
-        setPageSize: changePageSize,
-        label: "entries",
-        isMobile
-      }
-    )), confirmDelEntry !== null && /* @__PURE__ */ React.createElement(
-      ConfirmDialog,
-      {
-        title: delTargetEnd ? "End Repeating Entry?" : "Delete Entry?",
-        message: delTargetEnd ? `"${delTarget.desc}" repeats and has already been used, so it isn't removed: it ends on ${fmtDate(delTargetEnd, null)}. Every earlier date, including past budget years, is kept; nothing is scheduled from today on. The toast that follows offers an undo.` : "This will permanently remove this entry and all its scheduled occurrences. The toast that follows offers an undo.",
-        confirmLabel: delTargetEnd ? "End entry" : "Delete",
-        onConfirm: confirmDelete,
-        onCancel: () => setConfirmDelEntry(null)
-      }
-    ), ctxMenu && /* @__PURE__ */ React.createElement(
-      ContextMenu,
-      {
-        x: ctxMenu.x,
-        y: ctxMenu.y,
-        onClose: () => setCtxMenu(null),
-        items: [
-          { icon: "✎", label: "Edit entry", action: () => openEdit(ctxMenu.entry) },
-          { icon: "⎘", label: "Duplicate", action: () => {
-            doCopy(ctxMenu.entry);
-          } },
-          "---",
-          { icon: "✕", label: "Delete entry", action: () => setConfirmDelEntry(ctxMenu.entry.id), danger: true }
-        ]
-      }
-    ), /* @__PURE__ */ React.createElement(
-      CsvImportModal,
-      {
-        show: showCsvImport,
-        onClose: () => setShowCsvImport(false),
-        onImport: handleCsvImport,
-        categories,
-        existingEntries: entries,
-        scheduledOccurrences: csvScheduled,
-        apiKey,
-        isOffline
-      }
-    ), confirmBulkDelete && /* @__PURE__ */ React.createElement(
-      ConfirmDialog,
-      {
-        title: `Delete ${selIds.size} ${selIds.size === 1 ? "entry" : "entries"}?`,
-        message: bulkEnding ? `${bulkEnding === selIds.size ? selIds.size === 1 ? "This entry repeats" : "These entries repeat" : `${bulkEnding} of ${selIds.size} repeat`} and ${bulkEnding === 1 ? "has" : "have"} already been used, so ${bulkEnding === 1 ? "it is" : "they are"} ended yesterday instead of removed: earlier dates, including past budget years, are kept.${bulkEnding < selIds.size ? " The rest disappear from the budget completely." : ""} The toast that follows offers one undo.` : `Every scheduled occurrence of ${selIds.size === 1 ? "this entry" : "these entries"} disappears from the budget. The toast that follows offers one undo.`,
-        confirmLabel: "Delete",
-        confirmVariant: "danger",
-        onCancel: () => setConfirmBulkDelete(false),
-        onConfirm: bulkDelete
-      }
-    ));
+      )), visibleCols.map((col) => /* @__PURE__ */ React.createElement(
+        "th",
+        {
+          key: col,
+          className: "entries-th entries-th--col entries-th--" + col,
+          tabIndex: 0,
+          "aria-label": `${ENTRIES_COL_LABELS[col] || col} column${isCoarsePointer ? "" : " — press left or right arrow to reorder"}`,
+          draggable: !isCoarsePointer,
+          "aria-sort": sortCol === col ? sortDir === "asc" ? "ascending" : "descending" : void 0,
+          onKeyDown: (e) => {
+            if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              moveCol(col, -1);
+            } else if (e.key === "ArrowRight") {
+              e.preventDefault();
+              moveCol(col, 1);
+            } else if ((e.key === "Enter" || e.key === " ") && ["desc", "amount", "startDate", "category", "schedule"].includes(col)) {
+              e.preventDefault();
+              toggleSort(col);
+            }
+          },
+          onDragStart: () => onDragStart(col),
+          onDragOver: (e) => onDragOver(e, col),
+          onDrop: () => onDrop(col),
+          style: {
+            background: dragOver === col ? "#3d5570" : "var(--navy)"
+          }
+        },
+        ["desc", "amount", "startDate", "category", "schedule"].includes(col) ? /* @__PURE__ */ React.createElement(
+          "span",
+          {
+            onClick: (e) => {
+              e.stopPropagation();
+              toggleSort(col);
+            },
+            className: "entries-th-sort-label",
+            title: `Sort by ${ENTRIES_COL_LABELS[col]}`
+          },
+          ENTRIES_COL_LABELS[col],
+          /* @__PURE__ */ React.createElement("span", { className: "entries-sort-arrow" + (sortCol === col ? "" : " entries-grip") }, sortCol === col ? sortDir === "asc" ? "▲" : "▼" : "⠿")
+        ) : /* @__PURE__ */ React.createElement(React.Fragment, null, ENTRIES_COL_LABELS[col], col !== "actions" && col !== "notes" ? /* @__PURE__ */ React.createElement("span", { className: "entries-th-drag-hint entries-grip" }, " ⠿") : "")
+      )), /* @__PURE__ */ React.createElement("th", { key: "actions-hdr", className: "entries-th entries-th--actions", "aria-label": "Actions" }))), /* @__PURE__ */ React.createElement("tbody", null, paged.map((e, i) => /* @__PURE__ */ React.createElement(
+        "tr",
+        {
+          key: e.id,
+          onContextMenu: (ev) => openCtx(ev, e),
+          className: "entries-tr",
+          style: { background: selIds.has(e.id) ? "var(--stripe)" : i % 2 === 0 ? "var(--bgCard)" : "var(--stripe)" }
+        },
+        /* @__PURE__ */ React.createElement("td", { className: "entries-col-select" }, /* @__PURE__ */ React.createElement(
+          "input",
+          {
+            type: "checkbox",
+            "aria-label": `Select ${e.desc}`,
+            checked: selIds.has(e.id),
+            onChange: () => toggleSel(e.id)
+          }
+        )),
+        visibleCols.map((col) => cellVal(e, col)),
+        /* @__PURE__ */ React.createElement("td", { key: "actions", className: "entries-actions" }, /* @__PURE__ */ React.createElement(
+          "button",
+          {
+            onClick: (ev) => openCtx(ev, e),
+            "aria-label": `${e.desc} actions`,
+            title: `${e.desc} actions`,
+            className: "cf-checkbtn row-menu-btn"
+          },
+          "⋮"
+        ))
+      )), filtered.length === 0 && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: visibleCols.length + 2, className: "entries-empty-cell" }, /* @__PURE__ */ React.createElement(
+        EmptyState,
+        {
+          icon: /* @__PURE__ */ React.createElement(Icon, { name: globalSearch ? "search" : "clipboard", size: 26, className: "c-textLt" }),
+          message: globalSearch ? `No entries matching "${globalSearch}"` : "No entries found matching your filters.",
+          actionLabel: !globalSearch && "+ Add Entry",
+          onAction: openNew
+        }
+      )))))), /* @__PURE__ */ React.createElement("div", { className: "entries-cards" }, paged.map((e, i) => {
+        const archived = isArchived(e, activeYear);
+        const arcStyle = {
+          color: archived ? "var(--textLt)" : "var(--text)",
+          textDecoration: archived ? "line-through" : "none"
+        };
+        const isInc = signedAmount(e) >= 0;
+        return /* @__PURE__ */ React.createElement("div", { key: e.id, onContextMenu: (ev) => openCtx(ev, e), className: "entries-mobile-card" }, /* @__PURE__ */ React.createElement("div", { className: "entries-mobile-card-toprow" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "entries-mobile-desc", style: arcStyle }, e.desc, archived && /* @__PURE__ */ React.createElement("span", { className: "historical-tag" }, " · historical"))), /* @__PURE__ */ React.createElement(
+          "div",
+          {
+            className: "cf-text-mono-13 entries-mobile-amount",
+            style: {
+              color: archived ? "var(--textLt)" : e.type === "transfer" ? "var(--accent)" : isInc ? "var(--greenDk)" : "var(--text)",
+              textDecoration: archived ? "line-through" : "none"
+            }
+          },
+          e.monthlyAmounts ? (isInc ? "+" : MINUS) + fmtVarRange(e.monthlyAmounts) : fmt(signedAmount(e), true)
+        ), /* @__PURE__ */ React.createElement(
+          "button",
+          {
+            onClick: (ev) => {
+              ev.stopPropagation();
+              openCtx(ev, e);
+            },
+            "aria-label": `${e.desc} actions`,
+            className: "cf-checkbtn row-menu-btn"
+          },
+          "⋮"
+        )), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, e.category && /* @__PURE__ */ React.createElement(
+          CatChip,
+          {
+            category: e.category,
+            categories,
+            categoryColors
+          }
+        ), e.startDate && /* @__PURE__ */ React.createElement("span", { className: "entries-mobile-date" }, fmtDate(e.startDate, null), e.repeats && ` · ${recurLabel(e)}`), e.notes && /* @__PURE__ */ React.createElement("span", { className: "entries-mobile-notes" }, e.notes)));
+      }), filtered.length === 0 && /* @__PURE__ */ React.createElement("div", { className: "entries-empty-cell" }, /* @__PURE__ */ React.createElement(
+        EmptyState,
+        {
+          icon: /* @__PURE__ */ React.createElement(Icon, { name: globalSearch ? "search" : "clipboard", size: 26, className: "c-textLt" }),
+          message: globalSearch ? `No entries matching "${globalSearch}"` : "No entries found matching your filters.",
+          actionLabel: !globalSearch && "+ Add Entry",
+          onAction: openNew
+        }
+      ))), /* @__PURE__ */ React.createElement(
+        GridPagination,
+        {
+          pageInfo: pgInfo,
+          setPage: setPgPage,
+          pageSize: pgSize,
+          setPageSize: changePageSize,
+          label: "entries",
+          isMobile
+        }
+      )),
+      confirmDelEntry !== null && delTargetEnd && /* @__PURE__ */ React.createElement(
+        RepeatingDeleteDialog,
+        {
+          desc: delTarget.desc,
+          startDate: delTarget.startDate,
+          defaultEnd: delTargetEnd,
+          onEnd: (d) => confirmDelete({ endOn: d }),
+          onDeleteAll: () => confirmDelete({ everywhere: true }),
+          onCancel: () => setConfirmDelEntry(null)
+        }
+      ),
+      confirmDelEntry !== null && !delTargetEnd && /* @__PURE__ */ React.createElement(
+        ConfirmDialog,
+        {
+          title: "Delete Entry?",
+          message: "This will permanently remove this entry and all its scheduled occurrences. The toast that follows offers an undo.",
+          confirmLabel: "Delete",
+          onConfirm: () => confirmDelete(),
+          onCancel: () => setConfirmDelEntry(null)
+        }
+      ),
+      ctxMenu && /* @__PURE__ */ React.createElement(
+        ContextMenu,
+        {
+          x: ctxMenu.x,
+          y: ctxMenu.y,
+          onClose: () => setCtxMenu(null),
+          items: [
+            { icon: "✎", label: "Edit entry", action: () => openEdit(ctxMenu.entry) },
+            { icon: "⎘", label: "Duplicate", action: () => {
+              doCopy(ctxMenu.entry);
+            } },
+            "---",
+            { icon: "✕", label: "Delete entry", action: () => setConfirmDelEntry(ctxMenu.entry.id), danger: true }
+          ]
+        }
+      ),
+      /* @__PURE__ */ React.createElement(
+        CsvImportModal,
+        {
+          show: showCsvImport,
+          onClose: () => setShowCsvImport(false),
+          onImport: handleCsvImport,
+          categories,
+          existingEntries: entries,
+          scheduledOccurrences: csvScheduled,
+          apiKey,
+          isOffline
+        }
+      ),
+      confirmBulkDelete && /* @__PURE__ */ React.createElement(
+        ConfirmDialog,
+        {
+          title: `Delete ${selIds.size} ${selIds.size === 1 ? "entry" : "entries"}?`,
+          message: bulkEnding ? `${bulkEnding === selIds.size ? selIds.size === 1 ? "This entry repeats" : "These entries repeat" : `${bulkEnding} of ${selIds.size} repeat`} and ${bulkEnding === 1 ? "has" : "have"} already been used, so ${bulkEnding === 1 ? "it is" : "they are"} ended yesterday instead of removed: earlier dates, including past budget years, are kept.${bulkEnding < selIds.size ? " The rest disappear from the budget completely." : ""} The toast that follows offers one undo.` : `Every scheduled occurrence of ${selIds.size === 1 ? "this entry" : "these entries"} disappears from the budget. The toast that follows offers one undo.`,
+          confirmLabel: "Delete",
+          confirmVariant: "danger",
+          onCancel: () => setConfirmBulkDelete(false),
+          onConfirm: bulkDelete
+        }
+      )
+    );
   }
 
   // src/lib/cat-detail.ts
@@ -9838,6 +10159,18 @@ ${list}` }],
     };
   }
 
+  // src/lib/envelopes.ts
+  function moveTarget(budgetTargets, monthKey, from, to, cents) {
+    if (!from || !to) return { ok: false, reason: "Pick both envelopes." };
+    if (from === to) return { ok: false, reason: "Pick a different envelope to move it to." };
+    if (!Number.isInteger(cents) || cents <= 0) return { ok: false, reason: "Enter an amount above zero." };
+    const month = budgetTargets && budgetTargets[monthKey] || {};
+    const have = Number(month[from]) || 0;
+    if (cents > have) return { ok: false, reason: "That's more than the envelope holds." };
+    const nextMonth = { ...month, [from]: have - cents, [to]: (Number(month[to]) || 0) + cents };
+    return { ok: true, next: { ...budgetTargets, [monthKey]: nextMonth } };
+  }
+
   // src/components/budget.tsx
   var TodayLine = () => /* @__PURE__ */ React.createElement("tr", { key: "today-marker" }, /* @__PURE__ */ React.createElement("td", { colSpan: 8, className: "today-line-td" }, /* @__PURE__ */ React.createElement("div", { className: "today-line-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "today-line-strip" }), /* @__PURE__ */ React.createElement("span", { className: "today-label" }, "TODAY"), /* @__PURE__ */ React.createElement("div", { className: "today-line-strip" }))));
   var TodayLineCard = () => /* @__PURE__ */ React.createElement("div", { key: "today-marker-card", className: "today-line-card-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "today-line-strip" }), /* @__PURE__ */ React.createElement("span", { className: "today-label" }, "TODAY"), /* @__PURE__ */ React.createElement("div", { className: "today-line-strip" }));
@@ -9846,7 +10179,7 @@ ${list}` }],
   }, monthIdx, setMonthIdx, alertThreshold = DEFAULT_ALERT_THRESHOLD, globalSearch = "", templates = [], setTemplates, budgetTargets = {}, setBudgetTargets, completed = {}, toggleComplete = () => {
   }, markOccurrencesPaid = () => {
   }, activeYear = (/* @__PURE__ */ new Date()).getFullYear(), budgetColOrder = DEFAULT_BUDGET_COLS, setBudgetColOrder = () => {
-  }, deleteEntries = null, onAddNextYear = null, skippedOccurrences = [] }) {
+  }, deleteEntries = null, onAddNextYear = null, skippedOccurrences = [], skipOccurrenceAction = null }) {
     const isMobile = useIsMobile();
     const isCoarsePointer = useIsCoarsePointer();
     const { logActivity, accounts: hhAccounts } = useContext(HouseholdContext);
@@ -9880,10 +10213,13 @@ ${list}` }],
       setEditingEv(null);
     };
     const skipOccurrence = (ev) => {
-      if (!setOverride) return;
+      if (!setOverride && !skipOccurrenceAction) return;
       haptic();
-      setOverride(ev.id, { skipped: true });
-      toast(`Skipped "${ev.desc}" — ${MONTHS[ev.month]} ${ev.day}`);
+      if (skipOccurrenceAction) skipOccurrenceAction(ev.id);
+      else {
+        setOverride(ev.id, { skipped: true });
+        toast(`Skipped "${ev.desc}" — ${MONTHS[ev.month]} ${ev.day}`);
+      }
       setShowOccurrenceForm(false);
       setEditingEv(null);
     };
@@ -9893,10 +10229,10 @@ ${list}` }],
     };
     const [confirmDelEv, setConfirmDelEv] = useState(null);
     const requestDeleteEntry = (ev) => setConfirmDelEv(ev);
-    const confirmDeleteEntry = () => {
+    const confirmDeleteEntry = (opts = {}) => {
       if (!confirmDelEv) return;
       const orig = entries.find((e) => e.id === confirmDelEv.entryId);
-      const res = deleteEntries ? deleteEntries([confirmDelEv.entryId]) : (setEntries((prev) => prev.filter((e) => e.id !== confirmDelEv.entryId)), null);
+      const res = deleteEntries ? deleteEntries([confirmDelEv.entryId], opts) : (setEntries((prev) => prev.filter((e) => e.id !== confirmDelEv.entryId)), null);
       setConfirmDelEv(null);
       setShowOccurrenceForm(false);
       setEditingEv(null);
@@ -10100,6 +10436,7 @@ ${list}` }],
     }, [monthIdx, flowSub, activeYear]);
     const [bvaModalData, setBvaModalData] = useState({ cat: "", target: "", editCat: null });
     const [bvaCtxMenu, setBvaCtxMenu] = useState(null);
+    const [moveMoney, setMoveMoney] = useState(null);
     const [bvaDetailCat, setBvaDetailCat] = useState(null);
     const [bvaOpenRows, setBvaOpenRows] = useState({});
     const openBvaDetail = (cat) => {
@@ -10245,7 +10582,7 @@ ${list}` }],
               category: ev.category,
               categories,
               categoryColors,
-              className: "text-9"
+              className: "budget-cat-chip"
             }
           ));
           if (col === "income") {
@@ -10389,82 +10726,89 @@ ${list}` }],
     }, [monthEvents, s, monthIdx, activeYear, openBal]);
     const calSelected = calSelDay == null ? null : calendar.flat().find((c) => c && c.day === calSelDay) || null;
     const CAL_DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const renderCalendar = () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Card, { className: "cf-card--flush" }, /* @__PURE__ */ React.createElement(
-      "div",
-      {
-        className: "cal-grid",
-        role: "grid",
-        "aria-label": `${MONTHS[monthIdx]} ${activeYear}, balance by day`
-      },
-      /* @__PURE__ */ React.createElement("div", { className: "cal-row cal-row--head", role: "row" }, CAL_DOW.map((d) => /* @__PURE__ */ React.createElement("div", { key: d, className: "cal-dow", role: "columnheader" }, /* @__PURE__ */ React.createElement("span", { className: "cal-dow-full" }, d), /* @__PURE__ */ React.createElement("span", { className: "cal-dow-short", "aria-hidden": true }, d[0])))),
-      calendar.map((week, wi) => /* @__PURE__ */ React.createElement("div", { key: wi, className: "cal-row", role: "row" }, week.map((cell, ci) => {
-        if (!cell) return /* @__PURE__ */ React.createElement(
-          "div",
-          {
-            key: ci,
-            className: "cal-cell cal-cell--blank",
-            role: "gridcell",
-            "aria-hidden": true
-          }
-        );
-        const low = cell.balance < 0 ? "neg" : cell.balance < alertThreshold ? "warn" : "";
-        const today = isToday(cell.day);
-        const openDay = calSelDay === cell.day;
-        const label = `${MONTHS[monthIdx]} ${cell.day}` + (today ? ", today" : "") + ", " + (cell.events.length === 0 ? "nothing scheduled" : `${cell.events.length} event${cell.events.length === 1 ? "" : "s"}, net ${fmt(cell.net, true)}`) + `, balance ${fmt(cell.balance)}` + (low === "neg" ? ", overdrawn" : low === "warn" ? ", below your alert threshold" : "");
-        return /* @__PURE__ */ React.createElement(
-          "button",
-          {
-            key: ci,
-            type: "button",
-            role: "gridcell",
-            className: "cal-cell" + (low ? " cal-cell--" + low : "") + (today ? " cal-cell--today" : "") + (openDay ? " cal-cell--open" : "") + (cell.events.length === 0 ? " cal-cell--quiet" : ""),
-            "aria-label": label,
-            "aria-pressed": openDay,
-            onClick: () => {
-              haptic();
-              setCalSelDay(openDay ? null : cell.day);
-            }
-          },
-          /* @__PURE__ */ React.createElement("span", { className: "cal-daynum" }, cell.day),
-          /* @__PURE__ */ React.createElement("span", { className: "cal-bal mno" }, fmt(cell.balance)),
-          /* @__PURE__ */ React.createElement("span", { className: "cal-events" }, cell.events.slice(0, 3).map((ev) => /* @__PURE__ */ React.createElement(
-            "span",
+    const renderCalendar = () => {
+      const calMaxOut = Math.max(1, ...calendar.flat().filter(Boolean).map((c) => Math.max(0, -c.net)));
+      return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Card, { className: "cf-card--flush" }, /* @__PURE__ */ React.createElement(
+        "div",
+        {
+          className: "cal-grid",
+          role: "grid",
+          "aria-label": `${MONTHS[monthIdx]} ${activeYear}, balance by day`
+        },
+        /* @__PURE__ */ React.createElement("div", { className: "cal-row cal-row--head", role: "row" }, CAL_DOW.map((d) => /* @__PURE__ */ React.createElement("div", { key: d, className: "cal-dow", role: "columnheader" }, /* @__PURE__ */ React.createElement("span", { className: "cal-dow-full" }, d), /* @__PURE__ */ React.createElement("span", { className: "cal-dow-short", "aria-hidden": true }, d[0])))),
+        calendar.map((week, wi) => /* @__PURE__ */ React.createElement("div", { key: wi, className: "cal-row", role: "row" }, week.map((cell, ci) => {
+          if (!cell) return /* @__PURE__ */ React.createElement(
+            "div",
             {
-              key: ev.id,
-              className: "cal-ev" + (completed[ev.id] ? " cal-ev--done" : ""),
-              title: `${ev.desc} ${fmt(signedAmount(ev), true)}`
+              key: ci,
+              className: "cal-cell cal-cell--blank",
+              role: "gridcell",
+              "aria-hidden": true
+            }
+          );
+          const low = cell.balance < 0 ? "neg" : cell.balance < alertThreshold ? "warn" : "";
+          const today = isToday(cell.day);
+          const openDay = calSelDay === cell.day;
+          const label = `${MONTHS[monthIdx]} ${cell.day}` + (today ? ", today" : "") + ", " + (cell.events.length === 0 ? "nothing scheduled" : `${cell.events.length} event${cell.events.length === 1 ? "" : "s"}, net ${fmt(cell.net, true)}`) + `, balance ${fmt(cell.balance)}` + (low === "neg" ? ", overdrawn" : low === "warn" ? ", below your alert threshold" : "");
+          return /* @__PURE__ */ React.createElement(
+            "button",
+            {
+              key: ci,
+              type: "button",
+              role: "gridcell",
+              className: "cal-cell" + (low ? " cal-cell--" + low : "") + (today ? " cal-cell--today" : "") + (openDay ? " cal-cell--open" : "") + (cell.events.length === 0 ? " cal-cell--quiet" : ""),
+              "aria-label": label,
+              "aria-pressed": openDay,
+              style: cell.net < 0 && !low ? { "--heat": String(Math.round(-cell.net / calMaxOut * 100) / 100) } : void 0,
+              "data-heat": cell.net < 0 && !low ? "1" : void 0,
+              title: `Balance ${fmt(cell.balance)}`,
+              onClick: () => {
+                haptic();
+                setCalSelDay(openDay ? null : cell.day);
+              }
             },
-            /* @__PURE__ */ React.createElement(
+            /* @__PURE__ */ React.createElement("span", { className: "cal-daynum" }, cell.day),
+            /* @__PURE__ */ React.createElement("span", { className: "cal-bal mno" }, fmt(cell.balance)),
+            cell.events.length > 0 && cell.net !== 0 && /* @__PURE__ */ React.createElement("span", { className: "cal-net mno " + (cell.net > 0 ? "c-greenDk" : "") }, fmt(cell.net, true)),
+            /* @__PURE__ */ React.createElement("span", { className: "cal-events" }, cell.events.slice(0, 3).map((ev) => /* @__PURE__ */ React.createElement(
               "span",
               {
-                className: "cal-ev-dot",
+                key: ev.id,
+                className: "cal-ev" + (completed[ev.id] ? " cal-ev--done" : ""),
+                title: `${ev.desc} ${fmt(signedAmount(ev), true)}`
+              },
+              /* @__PURE__ */ React.createElement(
+                "span",
+                {
+                  className: "cal-ev-dot",
+                  style: { background: getCatColor(ev.category, categories, categoryColors) }
+                }
+              ),
+              /* @__PURE__ */ React.createElement("span", { className: "cal-ev-desc" }, ev.desc),
+              /* @__PURE__ */ React.createElement("span", { className: "cal-ev-amt mno" }, fmt(signedAmount(ev), true))
+            )), cell.events.length > 3 && /* @__PURE__ */ React.createElement("span", { className: "cal-ev-more" }, "+", cell.events.length - 3, " more")),
+            // The phone cell has no room for the lines above; it gets a dot per
+            // event (capped) and the same tint, and opens the day below on tap.
+            cell.events.length > 0 && /* @__PURE__ */ React.createElement("span", { className: "cal-dots", "aria-hidden": true }, cell.events.slice(0, 4).map((ev) => /* @__PURE__ */ React.createElement(
+              "span",
+              {
+                key: ev.id,
+                className: "cal-dot",
                 style: { background: getCatColor(ev.category, categories, categoryColors) }
               }
-            ),
-            /* @__PURE__ */ React.createElement("span", { className: "cal-ev-desc" }, ev.desc),
-            /* @__PURE__ */ React.createElement("span", { className: "cal-ev-amt mno" }, fmt(signedAmount(ev), true))
-          )), cell.events.length > 3 && /* @__PURE__ */ React.createElement("span", { className: "cal-ev-more" }, "+", cell.events.length - 3, " more")),
-          // The phone cell has no room for the lines above; it gets a dot per
-          // event (capped) and the same tint, and opens the day below on tap.
-          cell.events.length > 0 && /* @__PURE__ */ React.createElement("span", { className: "cal-dots", "aria-hidden": true }, cell.events.slice(0, 4).map((ev) => /* @__PURE__ */ React.createElement(
-            "span",
-            {
-              key: ev.id,
-              className: "cal-dot",
-              style: { background: getCatColor(ev.category, categories, categoryColors) }
-            }
-          )))
-        );
-      })))
-    )), calSelected && /* @__PURE__ */ React.createElement(Card, { className: "cf-card--flush mt-16" }, /* @__PURE__ */ React.createElement("div", { className: "cal-day-hdr" }, /* @__PURE__ */ React.createElement("span", null, MONTHS[monthIdx], " ", calSelected.day, /* @__PURE__ */ React.createElement("span", { className: "cal-day-bal mno" }, "balance ", fmt(calSelected.balance))), /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        type: "button",
-        className: "cf-btn cf-btn--secondary cf-btn--tiny",
-        onClick: () => setCalSelDay(null)
-      },
-      "Close"
-    )), calSelected.events.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "budget-empty-msg" }, "Nothing scheduled on this day.") : calSelected.events.map((ev) => renderEventCard(ev, { hideDayLabel: true }))));
+            )))
+          );
+        })))
+      )), calSelected && /* @__PURE__ */ React.createElement(Card, { className: "cf-card--flush mt-16" }, /* @__PURE__ */ React.createElement("div", { className: "cal-day-hdr" }, /* @__PURE__ */ React.createElement("span", null, MONTHS[monthIdx], " ", calSelected.day, /* @__PURE__ */ React.createElement("span", { className: "cal-day-bal mno" }, "balance ", fmt(calSelected.balance))), /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          type: "button",
+          className: "cf-btn cf-btn--secondary cf-btn--tiny",
+          onClick: () => setCalSelDay(null)
+        },
+        "Close"
+      )), calSelected.events.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "budget-empty-msg" }, "Nothing scheduled on this day.") : calSelected.events.map((ev) => renderEventCard(ev, { hideDayLabel: true }))));
+    };
     const renderYoyCompare = () => {
       const deltaCls = (d) => d > 0 ? "yoy-delta-pos" : d < 0 ? "yoy-delta-neg" : "";
       const amtCell = (v) => v === 0 ? /* @__PURE__ */ React.createElement("span", { className: "c-textLt" }, "—") : fmt(v, true);
@@ -10541,7 +10885,8 @@ ${list}` }],
           alertThreshold,
           matchingMonths: gq ? matchingMonths : null,
           onAddNextYear,
-          nextYear: onAddNextYear ? activeYear + 1 : null
+          nextYear: onAddNextYear ? activeYear + 1 : null,
+          year: activeYear || (/* @__PURE__ */ new Date()).getFullYear()
         }
       ),
       (lens === "list" || lens === "calendar") && skippedThisMonth.length > 0 && /* @__PURE__ */ React.createElement(
@@ -10609,6 +10954,7 @@ ${list}` }],
             },
             fmt(s.surplus, true)
           ), s.surplus >= 0 ? " surplus" : " shortfall"),
+          /* @__PURE__ */ React.createElement("span", { className: "month-summary-io" }, "in ", /* @__PURE__ */ React.createElement("strong", { className: "cf-text-mono-13 c-greenDk" }, fmt(s.income)), " · out ", /* @__PURE__ */ React.createElement("strong", { className: "cf-text-mono-13" }, fmt(s.expense))),
           /* @__PURE__ */ React.createElement("span", { className: "month-summary-close" }, "closes ", /* @__PURE__ */ React.createElement("strong", { className: "cf-text-mono-13" }, fmt(s.close))),
           /* @__PURE__ */ React.createElement("span", { className: "month-summary-chev" + (monthSummaryOpen ? " month-summary-chev--open" : "") }, /* @__PURE__ */ React.createElement(Icon, { name: "chevron-down", size: 15, strokeWidth: 2.25 }))
         ),
@@ -10871,13 +11217,23 @@ ${list}` }],
           },
           onSkip: editingEv.repeats ? () => skipOccurrence(editingEv) : null
         }
-      ), confirmDelEv && /* @__PURE__ */ React.createElement(
+      ), confirmDelEv && delEvEnd && /* @__PURE__ */ React.createElement(
+        RepeatingDeleteDialog,
+        {
+          desc: confirmDelEv.desc,
+          startDate: delEvEntry?.startDate,
+          defaultEnd: delEvEnd,
+          onEnd: (d) => confirmDeleteEntry({ endOn: d }),
+          onDeleteAll: () => confirmDeleteEntry({ everywhere: true }),
+          onCancel: () => setConfirmDelEv(null)
+        }
+      ), confirmDelEv && !delEvEnd && /* @__PURE__ */ React.createElement(
         ConfirmDialog,
         {
-          title: delEvEnd ? "End Repeating Entry?" : "Delete Entry?",
-          message: delEvEnd ? `"${confirmDelEv.desc}" repeats and has already been used, so it isn't removed: it ends on ${fmtDate(delEvEnd, null)}. Every earlier date, including past budget years, is kept; nothing is scheduled from today on.` : confirmDelEv.repeats ? `This permanently removes "${confirmDelEv.desc}" and every scheduled occurrence in all months — not just this one.` : `This permanently removes "${confirmDelEv.desc}".`,
-          confirmLabel: delEvEnd ? "End entry" : "Delete",
-          onConfirm: confirmDeleteEntry,
+          title: "Delete Entry?",
+          message: confirmDelEv.repeats ? `This permanently removes "${confirmDelEv.desc}" and every scheduled occurrence in all months — not just this one.` : `This permanently removes "${confirmDelEv.desc}".`,
+          confirmLabel: "Delete",
+          onConfirm: () => confirmDeleteEntry(),
           onCancel: () => setConfirmDelEv(null)
         }
       ), budgetCtx && /* @__PURE__ */ React.createElement(
@@ -10938,6 +11294,7 @@ ${list}` }],
           onClose: () => setBvaCtxMenu(null),
           items: [
             { icon: "🔍", label: "Show the expenses", action: () => openBvaDetail(bvaCtxMenu.cat) },
+            ...bvaCtxMenu.target > 0 ? [{ icon: "⇄", label: "Move money…", action: () => setMoveMoney({ from: bvaCtxMenu.cat, to: "", amount: "", err: "" }) }] : [],
             { icon: "✎", label: "Edit target", action: () => {
               setBvaModalData({ cat: bvaCtxMenu.cat, target: bvaCtxMenu.target ? String(centsToDollars(bvaCtxMenu.target)) : "", editCat: bvaCtxMenu.cat, rollover: !!(budgetTargets._rollover || {})[bvaCtxMenu.cat] });
               setShowBvaModal(true);
@@ -10975,6 +11332,56 @@ ${list}` }],
           year: activeYear
         }
       ),
+      moveMoney && (() => {
+        const bKey = `${activeYear || (/* @__PURE__ */ new Date()).getFullYear()}:${monthIdx}`;
+        const month = budgetTargets[bKey] || {};
+        const have = month[moveMoney.from] || 0;
+        const dests = [...categories].filter((c) => c !== moveMoney.from).sort((a, b) => {
+          const ha = a in month ? 0 : 1, hb = b in month ? 0 : 1;
+          return ha - hb || a.localeCompare(b);
+        });
+        const doMove = () => {
+          const cents = dollarsToCents(moveMoney.amount);
+          const r = moveTarget(budgetTargets, bKey, moveMoney.from, moveMoney.to, cents);
+          if (!r.ok) {
+            setMoveMoney((m) => ({ ...m, err: r.reason }));
+            return;
+          }
+          const before = budgetTargets;
+          setBudgetTargets(r.next);
+          logActivity("target", `Moved ${fmt(cents)} from ${moveMoney.from} to ${moveMoney.to} in ${MONTHS[monthIdx]}`);
+          pushUndo(`Moved ${fmt(cents)} to ${moveMoney.to}`, () => setBudgetTargets(before));
+          setMoveMoney(null);
+        };
+        return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Move money between envelopes", onClick: () => setMoveMoney(null) }, /* @__PURE__ */ React.createElement("div", { className: "modal-card confirm-dialog-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "modal-title-lg" }, "Move money"), /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-14" }, /* @__PURE__ */ React.createElement("div", { className: "txm" }, "From ", /* @__PURE__ */ React.createElement("strong", { className: "c-text" }, moveMoney.from), ` — ${fmt(have)} in ${MONTHS[monthIdx]}`), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "mm-to" }, "To", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
+          "select",
+          {
+            id: "mm-to",
+            className: "field-input",
+            value: moveMoney.to,
+            autoFocus: autoFocusOnDesktop(),
+            onChange: (e) => setMoveMoney((m) => ({ ...m, to: e.target.value, err: "" }))
+          },
+          /* @__PURE__ */ React.createElement("option", { value: "" }, "— Select envelope —"),
+          dests.map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, c, c in month ? ` (${fmt(month[c])})` : ""))
+        )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "mm-amt" }, "Amount $", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
+          "input",
+          {
+            id: "mm-amt",
+            type: "number",
+            inputMode: "decimal",
+            min: "0",
+            step: "0.01",
+            className: "field-input field-input--mono",
+            placeholder: centsToDollars(have).toFixed(2),
+            value: moveMoney.amount,
+            onChange: (e) => setMoveMoney((m) => ({ ...m, amount: e.target.value, err: "" })),
+            onKeyDown: (e) => {
+              if (e.key === "Enter") doMove();
+            }
+          }
+        )), moveMoney.err && /* @__PURE__ */ React.createElement("div", { role: "alert", className: "error-text-mt6" }, moveMoney.err)), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 justify-end mt-20" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setMoveMoney(null), className: "cf-btn cf-btn--secondary" }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: doMove, disabled: !moveMoney.to || !moveMoney.amount, className: "cf-btn cf-btn--primary btn-pad-24" }, "Move"))));
+      })(),
       showBvaModal && (() => {
         const bKey = `${activeYear || (/* @__PURE__ */ new Date()).getFullYear()}:${monthIdx}`;
         const availCats = !bvaModalData.editCat ? [...categories].sort((a, b) => a.localeCompare(b)).filter((c) => !(c in (budgetTargets[bKey] || {}))) : null;
@@ -11142,7 +11549,7 @@ ${list}` }],
           const target = roundMoney(baseTarget + carry);
           const diff = roundMoney(actual - target);
           const over = target > 0 && diff > 0;
-          const color = !over ? "color-mix(in srgb, var(--primary) 45%, transparent)" : diff <= 5e3 ? "var(--amberInk)" : "var(--red)";
+          const color = over ? "var(--red)" : target > 0 && diff === 0 ? "var(--green)" : target > 0 && actual >= target * 0.9 ? "var(--amberInk)" : "color-mix(in srgb, var(--primary) 45%, transparent)";
           const pct = target > 0 ? Math.min(actual / target * 100, 100) : 0;
           const spentPct = target > 0 ? Math.min(spent / target * 100, pct) : 0;
           return /* @__PURE__ */ React.createElement(
@@ -11196,13 +11603,13 @@ ${list}` }],
                   }
                 },
                 "Set a target"
-              ), carry > 0 && /* @__PURE__ */ React.createElement("span", { className: "carry-note" }, "incl. ", fmt(carry), " carried"), scheduled > 0 && /* @__PURE__ */ React.createElement("span", { className: "bva-scheduled-note" }, "+ ", fmt(scheduled), " scheduled"), target > 0 && (over ? /* @__PURE__ */ React.createElement("span", { className: "over-note", style: { color } }, fmt(diff) + (scheduled > 0 ? " over plan" : " over")) : /* @__PURE__ */ React.createElement(
+              ), target > 0 && /* @__PURE__ */ React.createElement(Icon, { name: "chevron-right", size: 14, className: "bva-chevron" }), /* @__PURE__ */ React.createElement("span", { className: "bva-sub" }, carry > 0 && /* @__PURE__ */ React.createElement("span", { className: "carry-note" }, "incl. ", fmt(carry), " carried"), scheduled > 0 && /* @__PURE__ */ React.createElement("span", { className: "bva-scheduled-note" }, fmt(scheduled), " scheduled"), target > 0 && (over ? /* @__PURE__ */ React.createElement("span", { className: "over-note" }, fmt(diff) + (scheduled > 0 ? " over plan" : " over")) : /* @__PURE__ */ React.createElement(
                 "span",
                 {
                   className: "left-note"
                 },
-                diff === 0 ? scheduled > 0 ? "All planned" : "Fully spent" : fmt(roundMoney(target - actual)) + (scheduled > 0 ? " unplanned" : " left")
-              ))),
+                diff === 0 ? scheduled > 0 ? "All planned" : "Fully spent" : fmt(roundMoney(target - actual)) + (scheduled > 0 ? " free" : " left")
+              )))),
               // The kebab is a sibling of .bva-amounts, not a child of it: the
               // amounts group wraps to a second line on a phone once the actual,
               // the target and an overage all have to fit, and a row action that
@@ -11260,12 +11667,12 @@ ${list}` }],
               }
             },
             fmt(totalSpent)
-          ), totalTarget > 0 && /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13 c-textMid" }, "/ ", fmt(totalTarget)), totalScheduled > 0 && /* @__PURE__ */ React.createElement("span", { className: "bva-scheduled-note" }, "+ ", fmt(totalScheduled), " scheduled"), totalTarget > 0 && (tOver ? /* @__PURE__ */ React.createElement("span", { className: "total-over-note", style: { color: tColor } }, fmt(tDiff) + (totalScheduled > 0 ? " over plan" : " over")) : /* @__PURE__ */ React.createElement(
+          ), totalTarget > 0 && /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13 c-textMid" }, "/ ", fmt(totalTarget)), totalScheduled > 0 && /* @__PURE__ */ React.createElement("span", { className: "bva-scheduled-note" }, fmt(totalScheduled), " scheduled"), totalTarget > 0 && (tOver ? /* @__PURE__ */ React.createElement("span", { className: "total-over-note", style: { color: tColor } }, fmt(tDiff) + (totalScheduled > 0 ? " over plan" : " over")) : /* @__PURE__ */ React.createElement(
             "span",
             {
               className: "total-over-note left-note"
             },
-            tDiff === 0 ? totalScheduled > 0 ? "All planned" : "Fully spent" : fmt(roundMoney(totalTarget - totalActual)) + (totalScheduled > 0 ? " unplanned" : " left")
+            tDiff === 0 ? totalScheduled > 0 ? "All planned" : "Fully spent" : fmt(roundMoney(totalTarget - totalActual)) + (totalScheduled > 0 ? " free" : " left")
           ))));
         })()));
       })()
@@ -12224,10 +12631,10 @@ Fill every field of the response schema. Rules:
       // describing something the reader is already looking at, and it
       // costs three lines above it on a phone.
       !report && /* @__PURE__ */ React.createElement("div", { className: "ai-subtitle" }, "Claude reviews your ", activeYear, " budget data and provides personalised suggestions on spending, debt, cash flow and financial health.")
-    ), lastRun && /* @__PURE__ */ React.createElement("div", { className: "ai-lastrun" }, "Last run: ", lastRun.toLocaleTimeString())), blockedReason && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm", "data-tone": "warn", role: "status" }, /* @__PURE__ */ React.createElement("span", { className: "notice-icon", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement(Icon, { name: isOffline ? "alert-triangle" : "key", size: 16 })), /* @__PURE__ */ React.createElement("div", { className: "txm notice-msg" }, blockedReason, !canRun && !isOffline && /* @__PURE__ */ React.createElement(React.Fragment, null, " Add your Anthropic API key in", " ", /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    ), lastRun && /* @__PURE__ */ React.createElement("div", { className: "ai-lastrun" }, "Last run: ", lastRun.toLocaleTimeString())), blockedReason && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm", "data-tone": "warn", role: "status" }, /* @__PURE__ */ React.createElement("span", { className: "notice-icon", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement(Icon, { name: isOffline ? "alert-triangle" : "key", size: 16 })), /* @__PURE__ */ React.createElement("div", { className: "txm notice-msg" }, blockedReason, !canRun && !isOffline && /* @__PURE__ */ React.createElement("ul", { className: "ai-setup-options" }, /* @__PURE__ */ React.createElement("li", null, /* @__PURE__ */ React.createElement("strong", null, "Your own key:"), " add an Anthropic API key in ", /* @__PURE__ */ React.createElement("button", { onClick: () => {
       setTab("you");
       window.location.hash = "#/you/ai";
-    }, className: "ai-settings-link" }, "Settings → AI key"), ", or deploy the ai-proxy Edge Function so this household shares one server-side key."))), canRun && /* @__PURE__ */ React.createElement("div", { className: "ai-disclaimer-row" }, /* @__PURE__ */ React.createElement("span", { className: "ai-disclaimer-icon" }, /* @__PURE__ */ React.createElement(Icon, { name: "key", size: 12 })), /* @__PURE__ */ React.createElement("span", null, proxyReady ? "Running this sends your budget data to Claude through your project's ai-proxy function. Your API key stays on the server." : "Running this sends your budget data and API key straight to Anthropic from this browser.")), /* @__PURE__ */ React.createElement("div", { className: "ai-actionrow" }, /* @__PURE__ */ React.createElement(
+    }, className: "ai-settings-link" }, "Settings → AI key"), " — it stays on this device and bills your account."), /* @__PURE__ */ React.createElement("li", null, /* @__PURE__ */ React.createElement("strong", null, "A shared key:"), " deploy the ai-proxy Edge Function, and everyone in the household uses one server-side key.")))), canRun && /* @__PURE__ */ React.createElement("div", { className: "ai-disclaimer-row" }, /* @__PURE__ */ React.createElement("span", { className: "ai-disclaimer-icon" }, /* @__PURE__ */ React.createElement(Icon, { name: "key", size: 12 })), /* @__PURE__ */ React.createElement("span", null, proxyReady ? "Running this sends your budget data to Claude through your project's ai-proxy function. Your API key stays on the server." : "Running this sends your budget data and API key straight to Anthropic from this browser.")), /* @__PURE__ */ React.createElement("div", { className: "ai-actionrow" }, /* @__PURE__ */ React.createElement(
       "button",
       {
         onClick: runAssessment,
@@ -12640,7 +13047,19 @@ Fill every field of the response schema. Rules:
           actionLabel: "+ Add Goal",
           onAction: () => openGoalForm(null)
         }
-      )) : /* @__PURE__ */ React.createElement(React.Fragment, null, gq && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm mb-12", "data-tone": "warn", role: "status" }, /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 12, style: { marginRight: 4, verticalAlign: -2 } }), 'Filtering goals by "', globalSearch, '" — ', goalsFiltered.length, " match", goalsFiltered.length !== 1 ? "es" : ""), goalsFiltered.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "goal-empty-wrap" }, gq ? "No goals match your search." : "All goals are archived.") : /* @__PURE__ */ React.createElement(
+      ), (() => {
+        const yearOut = (flow || []).filter((r) => isOutflowEvent(r)).reduce((a, r) => a + (r.amount || 0), 0);
+        const monthly = Math.round(yearOut / 12);
+        if (monthly <= 0) return null;
+        const target = Math.ceil(monthly * 3 / 1e4) * 1e4;
+        const d = /* @__PURE__ */ new Date();
+        d.setFullYear(d.getFullYear() + 1);
+        const by = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+        return /* @__PURE__ */ React.createElement("div", { className: "goal-suggest" }, /* @__PURE__ */ React.createElement("div", { className: "goal-suggest-ex" }, "For example: ", /* @__PURE__ */ React.createElement("strong", null, "Emergency fund"), ` — ${fmt(target)} by ${MONTHS[d.getMonth()]} ${d.getFullYear()}, about ${fmt(Math.ceil(target / 12 / 100) * 100)} a month (three months of your spending).`), /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--secondary cf-btn--md", onClick: () => {
+          openGoalForm(null);
+          setGoalForm((f) => ({ ...f, name: "Emergency fund", target: String(centsToDollars(target)), monthly: String(centsToDollars(Math.ceil(target / 12 / 100) * 100)), targetDate: by }));
+        } }, "Suggest a goal"));
+      })()) : /* @__PURE__ */ React.createElement(React.Fragment, null, gq && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm mb-12", "data-tone": "warn", role: "status" }, /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 12, style: { marginRight: 4, verticalAlign: -2 } }), 'Filtering goals by "', globalSearch, '" — ', goalsFiltered.length, " match", goalsFiltered.length !== 1 ? "es" : ""), goalsFiltered.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "goal-empty-wrap" }, gq ? "No goals match your search." : "All goals are archived.") : /* @__PURE__ */ React.createElement(
         "div",
         {
           className: "goal-list"
@@ -12941,13 +13360,13 @@ Fill every field of the response schema. Rules:
               const e = ev.recurEvery || 1;
               if (u === "semimonth") return `2×/mo`;
               if (u === "monthend" || u === "monthweekday") return `Monthly`;
-              if (u === "week" && e === 2) return "Bi-weekly";
-              if (u === "week") return `Every ${e} wk`;
-              if (u === "month") return e === 1 ? "Monthly" : `Every ${e} mo`;
+              if (u === "week" && e === 2) return "Every 2 weeks";
+              if (u === "week") return e === 1 ? "Weekly" : `Every ${e} weeks`;
+              if (u === "month") return e === 1 ? "Monthly" : `Every ${e} months`;
               if (u === "year") return "Yearly";
             }
             if (count === 24) return "2×/mo";
-            if (count === 26) return "Bi-weekly";
+            if (count === 26) return "Every 2 weeks";
             return `${count}×/yr`;
           })(),
           isAuto: true
@@ -15622,9 +16041,21 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         const visible = pageOrder.filter((id) => !dashHidden[id] && !(GLANCE_IDS.includes(id) && (!glance || entries.length === 0)));
         const sizeOf = (id) => (DASH_WIDGET_DEFS.find((w) => w.id === id) || {}).size || "full";
         const rows = [];
+        const SIDE_IDS = ["drift", "endingSoon", "monthlyBrief", "netWorth"];
+        const sideIds = view === "today" && visible.includes("upcoming") ? visible.filter((id) => SIDE_IDS.includes(id)) : [];
+        const sideEls = sideIds.map((id) => [id, WIDGET_RENDER[id]()]).filter(([, el]) => el);
         let i = 0;
         while (i < visible.length) {
           const id = visible[i], sz = sizeOf(id);
+          if (sideIds.includes(id)) {
+            i += 1;
+            continue;
+          }
+          if (id === "upcoming" && sideEls.length) {
+            rows.push(/* @__PURE__ */ React.createElement("div", { key: "dash-columns", className: "dash-columns" }, /* @__PURE__ */ React.createElement("div", { className: "dash-col-main" }, WIDGET_RENDER[id]()), /* @__PURE__ */ React.createElement("div", { className: "dash-col-side", "aria-label": "Alerts and insights", role: "region" }, sideEls.map(([sid, el]) => /* @__PURE__ */ React.createElement(React.Fragment, { key: sid }, el)))));
+            i += 1;
+            continue;
+          }
           if (sz === "third") {
             const run = [id];
             while (run.length < 3 && i + run.length < visible.length && sizeOf(visible[i + run.length]) === "third") run.push(visible[i + run.length]);
@@ -19303,7 +19734,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     "Gifts / Events": "#8E4585",
     "Other": "#8F8A26"
   };
-  var DEFAULT_ENTRIES_COLS = ["desc", "type", "amount", "startDate", "schedule", "until", "category", "notes"];
+  var DEFAULT_ENTRIES_COLS = ["desc", "amount", "startDate", "schedule", "until", "category", "notes"];
   var DEFAULT_BUDGET_COLS = ["desc", "category", "income", "expense", "balance"];
   var BUDGET_COL_LABELS = { desc: "Description", category: "Category", income: "Income", expense: "Expense", balance: "Balance" };
   var ENTRIES_COL_LABELS = {
@@ -19624,6 +20055,10 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       // swapping in a second glyph, so the two states are the same shape.
       case "chevron-down":
         return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("path", { d: "M6 9.5 12 15.5 18 9.5" }));
+      case "chevron-left":
+        return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("path", { d: "M14.5 6 8.5 12l6 6" }));
+      case "chevron-right":
+        return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("path", { d: "M9.5 6l6 6-6 6" }));
       case "home":
         return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("path", { d: "M4 11.5 12 4l8 7.5" }), /* @__PURE__ */ React.createElement("path", { d: "M6 10v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9" }), /* @__PURE__ */ React.createElement("path", { d: "M10 20v-6h4v6" }));
       case "calendar":
@@ -20807,11 +21242,13 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     });
     return events;
   }
-  function splitEntryEditFromCurrentMonth(entries, editedId, data, now = /* @__PURE__ */ new Date()) {
+  function splitEntryEditFromCurrentMonth(entries, editedId, data, now = /* @__PURE__ */ new Date(), from = null) {
     const old = entries.find((e) => e.id === editedId);
     const inPlace = () => ({ entries: entries.map((e) => e.id === editedId ? { ...data, id: editedId } : e), newId: null, splitDate: null });
     if (!old) return { entries, newId: null, splitDate: null };
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    if (from === "all") return inPlace();
+    const fromD = from ? parseDate(from) : null;
+    const monthStart = fromD ? new Date(fromD.getFullYear(), fromD.getMonth(), 1) : new Date(now.getFullYear(), now.getMonth(), 1);
     const monthStartStr = localDateStr(monthStart);
     const oldStart = parseDate(old.startDate);
     if (!old.repeats || !oldStart || oldStart >= monthStart) return inPlace();
@@ -20847,7 +21284,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       const unit = data.recurUnit || "month";
       const semiSecond = anchorDay <= 14 ? anchorDay + 14 : anchorDay - 14;
       const dayOk = (ev) => unit === "month" || unit === "year" ? ev.day === anchorDay : unit === "semimonth" ? ev.day === anchorDay || ev.day === semiSecond : true;
-      for (let yr = now.getFullYear(); yr <= now.getFullYear() + 10 && !newStartD; yr++) {
+      for (let yr = monthStart.getFullYear(); yr <= monthStart.getFullYear() + 10 && !newStartD; yr++) {
         const hit = expandEntries([probe], yr, {}).find((ev) => ev.date >= monthStart && dayOk(ev));
         if (hit) newStartD = hit.date;
       }
@@ -22450,9 +22887,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       const dark = !!(sessionUser && darkMode);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
       try {
-        const meta = document.querySelector('meta[name="theme-color"]');
         const headerBg = getComputedStyle(document.documentElement).getPropertyValue("--headerBg").trim();
-        if (meta && headerBg) meta.setAttribute("content", headerBg);
+        if (headerBg) document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute("content", headerBg));
       } catch (e) {
       }
     }, [darkMode, sessionUser]);
@@ -22541,8 +22977,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const t = String(d == null ? "" : d).trim() || "Entry";
     return t.length > 40 ? t.slice(0, 39) + "…" : t;
   };
-  function useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo }) {
-    const deleteEntries = useCallback((ids) => {
+  function useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, completed = {}, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo }) {
+    const deleteEntries = useCallback((ids, opts = {}) => {
       const want = new Set(ids);
       const targets = entries.filter((e) => want.has(e.id));
       if (!targets.length) return { removed: [], expired: [] };
@@ -22551,7 +22987,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       const removed = [];
       const expired = [];
       targets.forEach((e) => {
-        const end = expireDateForDelete(e, now);
+        const end = opts.everywhere ? null : opts.endOn && e.repeats ? e.startDate && opts.endOn < e.startDate ? null : opts.endOn : expireDateForDelete(e, now);
         if (end) {
           endById.set(e.id, end);
           expired.push(e);
@@ -22589,8 +23025,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       logActivity("entry", `Added ${logDesc(entry.desc)} — ${fmt(signedAmount(entry), true)}`);
       return entry;
     };
-    const saveEntryEdit = (editedId, data) => {
-      const res = splitEntryEditFromCurrentMonth(entries, editedId, data);
+    const saveEntryEdit = (editedId, rawData) => {
+      const { _applyFrom, ...data } = rawData || {};
+      const res = splitEntryEditFromCurrentMonth(entries, editedId, data, /* @__PURE__ */ new Date(), _applyFrom || null);
       setEntries(res.entries);
       const before = entries.find((e) => e.id === editedId);
       const renamed = before && before.desc !== data.desc;
@@ -22649,30 +23086,69 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         });
         return next;
       });
+      pushUndo(`${occIds.length} marked paid`, () => setCompleted((prev) => {
+        const next = { ...prev };
+        occIds.forEach((id) => {
+          delete next[id];
+        });
+        return next;
+      }));
     };
     const toggleComplete = (occId) => {
+      const wasPaid = !!(completed && completed[occId]);
       setCompleted((prev) => {
         const next = { ...prev };
         if (next[occId]) delete next[occId];
         else next[occId] = true;
         return next;
       });
+      const { src } = occurrenceOf(occId);
+      pushUndo(`${logDesc(src ? src.desc : "Payment")} ${wasPaid ? "marked unpaid" : "marked paid"}`, () => setCompleted((prev) => {
+        const next = { ...prev };
+        if (wasPaid) next[occId] = true;
+        else delete next[occId];
+        return next;
+      }));
+    };
+    const skipOccurrence = (eventId) => {
+      const year = activeYear;
+      const before = (overridesByYr[year] || {})[eventId];
+      setOverride(eventId, { skipped: true });
+      const { src, when } = occurrenceOf(eventId);
+      pushUndo(`Skipped ${logDesc(src ? src.desc : "a date")}${when ? " on " + when : ""}`, () => setOverridesByYr((prev) => {
+        const yOvs = { ...prev[year] || {} };
+        if (before === void 0) delete yOvs[eventId];
+        else yOvs[eventId] = before;
+        return { ...prev, [year]: yOvs };
+      }));
     };
     const latestYear = yearConfigs.length ? Math.max(...yearConfigs.map((yc) => yc.year)) : activeYear;
-    const addNextYearInline = ({ stay = false } = {}) => {
+    const addNextYearInline = ({ stay = false, keepClone = null, includeTargets = true } = {}) => {
       const y = latestYear + 1;
       if (yearConfigs.find((yc) => yc.year === y)) return;
-      const plan = planYearRollforward({ entries, overridesByYr, budgetTargets, fromYear: latestYear, toYear: y, deletedCopyIds });
+      let plan = planYearRollforward({ entries, overridesByYr, budgetTargets, fromYear: latestYear, toYear: y, deletedCopyIds });
+      if (keepClone) plan = { ...plan, clones: plan.clones.filter(keepClone) };
+      if (!includeTargets) plan = { ...plan, targetAdds: {} };
+      plan = { ...plan, counts: { ...plan.counts, clones: plan.clones.length, targets: includeTargets ? plan.counts.targets : 0 } };
+      const before = { entries, overridesByYr, budgetTargets, yearConfigs, activeYear };
       applyYearRollforward(plan, y, { setEntries, setOverridesByYr, setBudgetTargets });
       setYearConfigs((prev) => [...prev, { year: y, openingBalance: 0 }].sort((a, b) => a.year - b.year));
       if (!stay) {
         setActiveYear(y);
         setBudgetMonth(0);
       }
+      logActivity("year", `Added budget year ${y}`);
+      pushUndo(`Year ${y} added`, () => {
+        setEntries(before.entries);
+        setOverridesByYr(before.overridesByYr);
+        setBudgetTargets(before.budgetTargets);
+        setYearConfigs(before.yearConfigs);
+        setActiveYear(before.activeYear);
+      });
       const parts = yearRollforwardParts(plan.counts, latestYear);
       toast(parts.length ? `Year ${y} added — ${parts.join(", ")}.` : `Year ${y} added — recurring entries carry forward automatically.`);
     };
-    return { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline };
+    return { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, skipOccurrence, latestYear, addNextYearInline };
   }
 
   // src/app/use-goal-rollovers.ts
@@ -22892,7 +23368,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         const d = String(e.desc || "").trim();
         if (!d || seen.has(d.toLowerCase())) return;
         seen.add(d.toLowerCase());
-        out.push({ id: "entry:" + e.id, label: d, group: "Entries", hint: fmt(signedAmount(e), true), run: () => findEntry(d) });
+        out.push({ id: "entry:" + e.id, label: d, group: "Entries", hint: fmt(signedAmount(e), true), run: () => findEntry(d, e.id) });
       });
       return out;
     }, [years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, toggleDark, findEntry]);
@@ -22970,6 +23446,64 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       })),
       /* @__PURE__ */ React.createElement("div", { className: "palette-foot" }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("kbd", null, "↑"), " ", /* @__PURE__ */ React.createElement("kbd", null, "↓"), " move"), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("kbd", null, "Enter"), " open"), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("kbd", null, "⌘K"), " / ", /* @__PURE__ */ React.createElement("kbd", null, "Ctrl K"), " anywhere"))
     ));
+  }
+
+  // src/lib/whats-new.ts
+  var WHATS_NEW = [
+    { version: "v198", items: [
+      "The menu on the left folds down to icons (press [ or the arrow at its top) and the page uses the full width of the screen.",
+      "Alerts moved to the bell beside your picture, and a small chip there says when a change is still syncing.",
+      "Flow and Envelopes show the month as ‹ September 2026 ›; press the month name to jump to any other.",
+      "The calendar shows each day's net and tints the heavy days; hover a day for its balance.",
+      "Envelopes say “$520 scheduled · $40 free”, turn green when spent exactly as planned and coral when over, and money can be moved between them.",
+      "Type a sum in an amount — 120+45 — and it is worked out for you.",
+      "Delete a repeating entry and choose: end it today, end it on a date, or delete it everywhere.",
+      "Undo now covers marking a bill paid and skipping a date.",
+      "From 1 December, Today offers to set up next year."
+    ] },
+    { version: "v197", items: [
+      "Today leads with your balance and what is safe to spend; the charts moved to Reports.",
+      "A sidebar on wide screens and a ⌘K palette to jump anywhere or add an entry.",
+      "A new entry form: type as a segmented control, a searchable category, schedule chips and a sentence that reads back what you set."
+    ] },
+    { version: "v196", items: [
+      "Bank CSVs with day/month dates import correctly.",
+      "Deleting a repeating entry ends it instead of erasing the years it already ran in."
+    ] }
+  ];
+
+  // src/components/year-rollover.tsx
+  function YearRolloverCard({ latestYear, closeBalance, entries, overridesByYr, budgetTargets, deletedCopyIds, canWrite, onRoll, now = /* @__PURE__ */ new Date() }) {
+    const next = latestYear + 1;
+    const dismissKey = "cf_rollover_later_" + next;
+    const [later, setLater] = useState(() => safeStorage.get(dismissKey) === "1");
+    const [step, setStep] = useState(0);
+    const [skip, setSkip] = useState(() => /* @__PURE__ */ new Set());
+    const [withTargets, setWithTargets] = useState(true);
+    const due = canWrite && now.getFullYear() === latestYear && now.getMonth() === 11;
+    const plan = useMemo(
+      () => due && step > 0 ? planYearRollforward({ entries, overridesByYr, budgetTargets, fromYear: latestYear, toYear: next, deletedCopyIds }) : null,
+      [due, step, entries, overridesByYr, budgetTargets, latestYear, next, deletedCopyIds]
+    );
+    if (!due || later) return null;
+    const close = () => setStep(0);
+    const finish = () => {
+      onRoll({ keepClone: (c) => !skip.has(String(c.copiedFrom)), includeTargets: withTargets });
+      setStep(0);
+    };
+    const targetMonths = plan ? Object.keys(plan.targetAdds).length : 0;
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Card, { className: "rollover-card", "data-noprint": true }, /* @__PURE__ */ React.createElement("div", { className: "rollover-card-row" }, /* @__PURE__ */ React.createElement("span", { className: "rollover-card-icon", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement(Icon, { name: "calendar", size: 18 })), /* @__PURE__ */ React.createElement("div", { className: "flex-1" }, /* @__PURE__ */ React.createElement("div", { className: "rollover-card-title" }, `Set up ${next}`), /* @__PURE__ */ React.createElement("div", { className: "hint" }, "Your recurring entries carry over; review the one-offs and targets.")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--secondary cf-btn--md", onClick: () => {
+      safeStorage.set(dismissKey, "1");
+      setLater(true);
+    } }, "Later"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--primary cf-btn--md", onClick: () => setStep(1) }, `Set up ${next}`))), step > 0 && plan && /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": `Set up ${next}` }, /* @__PURE__ */ React.createElement("div", { className: "modal-card rollover-sheet", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: close }), /* @__PURE__ */ React.createElement("div", { className: "cf-row-between mb-12" }, /* @__PURE__ */ React.createElement("div", { className: "modal-title-lg" }, `Set up ${next}`), /* @__PURE__ */ React.createElement("span", { className: "hint" }, `Step ${step} of 3`)), step === 1 && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "rollover-step-title" }, "Opening balance"), /* @__PURE__ */ React.createElement("p", { className: "txm" }, `${next} opens with `, /* @__PURE__ */ React.createElement("strong", null, fmt(closeBalance)), ` — where ${latestYear} is planned to close on 31 December. It follows ${latestYear} automatically, so a change to December carries into January.`)), step === 2 && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "rollover-step-title" }, "One-time entries"), plan.clones.length === 0 ? /* @__PURE__ */ React.createElement("p", { className: "txm" }, `Nothing one-time in ${latestYear} to copy.`) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "txm" }, `These happened once in ${latestYear}. Untick any that won't happen again in ${next}.`), /* @__PURE__ */ React.createElement("div", { className: "rollover-list" }, plan.clones.map((c) => {
+      const k = String(c.copiedFrom);
+      return /* @__PURE__ */ React.createElement("label", { key: k, className: "rollover-item" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: !skip.has(k), onChange: () => setSkip((prev) => {
+        const n = new Set(prev);
+        if (n.has(k)) n.delete(k);
+        else n.add(k);
+        return n;
+      }) }), /* @__PURE__ */ React.createElement("span", { className: "flex-1" }, c.desc), /* @__PURE__ */ React.createElement("span", { className: "hint" }, fmtDate(c.startDate, null)), /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13" }, fmt(c.amount)));
+    })))), step === 3 && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "rollover-step-title" }, "Budget targets"), targetMonths === 0 ? /* @__PURE__ */ React.createElement("p", { className: "txm" }, `No envelope targets to bring from ${latestYear}.`) : /* @__PURE__ */ React.createElement("label", { className: "rollover-item" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: withTargets, onChange: (e) => setWithTargets(e.target.checked) }), /* @__PURE__ */ React.createElement("span", { className: "flex-1" }, `Copy ${plan.counts.targets} target${plan.counts.targets === 1 ? "" : "s"} across ${targetMonths} month${targetMonths === 1 ? "" : "s"} (${MONTHS[0]}–${MONTHS[11]}). Months you've already set in ${next} are left alone.`))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 justify-end mt-20" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--secondary", onClick: step === 1 ? close : () => setStep(step - 1) }, step === 1 ? "Cancel" : "Back"), step < 3 ? /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--primary", onClick: () => setStep(step + 1) }, "Next") : /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--primary", onClick: finish }, `Add ${next}`)))));
   }
 
   // src/App.tsx
@@ -23103,6 +23637,32 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const [budgetMonth, setBudgetMonth] = useLS("cf_budgetMonth", (/* @__PURE__ */ new Date()).getMonth());
     const { globalSearch, setGlobalSearch, searchScopeLabel, searchPlaceholder } = useGlobalSearch({ tab, flowSub, activeYear, setTab, setFlowSub });
     const [menuOpen, setMenuOpen] = useState(false);
+    const [showWhatsNew, setShowWhatsNew] = useState(false);
+    const [sidebarCompact, setSidebarCompact] = useState(() => {
+      try {
+        return localStorage.getItem("cf_sidebar_compact") === "1";
+      } catch {
+        return false;
+      }
+    });
+    useEffect(() => {
+      document.documentElement.toggleAttribute("data-sidebar-compact", sidebarCompact);
+      try {
+        localStorage.setItem("cf_sidebar_compact", sidebarCompact ? "1" : "0");
+      } catch {
+      }
+    }, [sidebarCompact]);
+    useEffect(() => {
+      const onKey = (e) => {
+        if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey) return;
+        const t = e.target;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        if (!window.matchMedia("(min-width:1200px)").matches) return;
+        setSidebarCompact((v) => !v);
+      };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, []);
     const [profileForm, setProfileForm] = useState(null);
     useEffect(() => {
       if (!profileForm && !menuOpen) return;
@@ -23143,13 +23703,15 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       if (t === "you") setYouSub(sub || null);
       setTab(t);
     }, [setTab, setFlowSub, setPlanSub, setYouSub]);
-    const paletteFindEntry = useCallback((desc) => {
+    const [entryEditRequest, setEntryEditRequest] = useState(null);
+    const paletteFindEntry = useCallback((desc, id) => {
       setFlowSub("entries");
       setTab("flow");
       setGlobalSearch(desc);
+      if (id !== void 0) setEntryEditRequest({ id });
     }, [setTab, setFlowSub, setGlobalSearch]);
     const householdCtx = useMemo(() => ({ members, sessionUser, accounts, logActivity, canWrite, myRole }), [members, sessionUser, accounts, logActivity, canWrite, myRole]);
-    const { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
+    const { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, skipOccurrence, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, completed, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
     useThemeAndFormat({ darkMode, sessionUser, locale, currency });
     const yearRoving = useRovingTabs(".year-pill-btn");
     const { forecastFlows, projectedYears, yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioFlows, sortedConfigs, setAccountFilter, activeAccount, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow } = useFlows({ entries, yearConfigs, overridesByYr, holidays, holidayRegionCode, accounts, activeYear });
@@ -23200,6 +23762,13 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     useEffect(() => {
       const h = () => setShowQuickAdd(true);
       window.addEventListener("cf:quickadd", h);
+      try {
+        if (new URLSearchParams(location.search).get("add") === "1") {
+          setShowQuickAdd(true);
+          history.replaceState(null, "", location.pathname + location.hash);
+        }
+      } catch (e) {
+      }
       return () => window.removeEventListener("cf:quickadd", h);
     }, []);
     useKeyboardShortcuts({ setTab, setFlowSub, setPlanSub, setBudgetMonth, setGlobalSearch, undoStackRef, undoLast, tab });
@@ -23216,7 +23785,6 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       { id: "reports", label: "Reports", icon: "chart-grouped" }
     ];
     const sideTabs = [
-      { id: "alerts", label: "Alerts", icon: "bell" },
       { id: "you", label: "Settings", icon: "settings" },
       { id: "help", label: "Help", icon: "help" }
     ];
@@ -23317,6 +23885,15 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         /* @__PURE__ */ React.createElement("span", { className: "offline-chip-dot", "aria-hidden": "true" }),
         /* @__PURE__ */ React.createElement("span", { className: "offline-chip-text" }, "Offline"),
         houseUnsaved && /* @__PURE__ */ React.createElement("span", { className: "offline-chip-more" }, "— changes pending")
+      ), !isOffline && household && (houseStatus === "error" || houseStatus === "syncing" || houseUnsaved) && /* @__PURE__ */ React.createElement(
+        "div",
+        {
+          className: "sync-chip sync-chip--" + (houseStatus === "error" ? "error" : "busy"),
+          role: "status",
+          title: houseStatus === "error" ? "The last save didn't reach the cloud. Your changes are kept on this device and will be retried." : "Saving your changes to the cloud…"
+        },
+        /* @__PURE__ */ React.createElement(Icon, { name: houseStatus === "error" ? "alert-triangle" : "upload", size: 12 }),
+        /* @__PURE__ */ React.createElement("span", { className: "sync-chip-text" }, houseStatus === "error" ? "Not saved" : "Syncing")
       ), /* @__PURE__ */ React.createElement("div", { className: "header-search" }, /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 14, className: "header-search-icon" }), /* @__PURE__ */ React.createElement(
         "input",
         {
@@ -23327,6 +23904,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           autoComplete: "off",
           value: globalSearch,
           onChange: (e) => setGlobalSearch(e.target.value),
+          onKeyDown: (e) => {
+            if (e.key === "Enter" && tab === "flow" && flowSub === "entries") window.dispatchEvent(new CustomEvent("cf:entries-search-enter"));
+          },
           className: "header-search-input"
         }
       ), globalSearch && /* @__PURE__ */ React.createElement(
@@ -23339,28 +23919,28 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         "✕"
       )), (() => {
         const episodes = lowBalanceEpisodes(activeFlow, alertThresh);
-        if (!episodes.length) return null;
         const critical = episodes.filter((e) => e.tone === "critical");
         const warning = episodes.filter((e) => e.tone !== "critical");
         const hasCritical = critical.length > 0;
         const count = episodes.length;
-        const color = hasCritical ? "var(--red)" : "var(--amberInk)";
-        const label = hasCritical ? warning.length ? `${critical.length} critical, ${warning.length} warning alert${count > 1 ? "s" : ""}` : `${critical.length} critical alert${critical.length > 1 ? "s" : ""}` : `${warning.length} warning alert${warning.length > 1 ? "s" : ""}`;
+        const color = !count ? "var(--headerText)" : hasCritical ? "var(--red)" : "var(--amberInk)";
+        const label = !count ? "Alerts — nothing to report" : hasCritical ? warning.length ? `${critical.length} critical, ${warning.length} warning alert${count > 1 ? "s" : ""}` : `${critical.length} critical alert${critical.length > 1 ? "s" : ""}` : `${warning.length} warning alert${warning.length > 1 ? "s" : ""}`;
         return /* @__PURE__ */ React.createElement(
           "button",
           {
             "aria-label": label,
             onClick: () => setTab((prev) => prev === "alerts" ? "today" : "alerts"),
             title: label,
-            className: "alert-bell-btn",
+            className: "alert-bell-btn" + (count ? "" : " alert-bell-btn--quiet"),
+            "aria-current": tab === "alerts" ? "page" : void 0,
             style: {
               background: tab === "alerts" ? "rgba(255,255,255,0.15)" : "transparent",
-              borderColor: color,
+              borderColor: count ? color : "transparent",
               color
             }
           },
           /* @__PURE__ */ React.createElement(Icon, { name: "bell", size: 17 }),
-          /* @__PURE__ */ React.createElement("span", { className: "alert-bell-badge", style: { background: color } }, count > 9 ? "9+" : count)
+          count > 0 && /* @__PURE__ */ React.createElement("span", { className: "alert-bell-badge", style: { background: color } }, count > 9 ? "9+" : count)
         );
       })(), (() => {
         const initials = (sessionUser?.fullName || "?").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -23376,7 +23956,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             style: { background: menuOpen ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.15)" }
           },
           initials
-        ), menuOpen && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { onClick: () => setMenuOpen(false), className: "user-menu-backdrop" }), /* @__PURE__ */ React.createElement("div", { className: "user-menu-panel" }, /* @__PURE__ */ React.createElement("div", { className: "user-menu-header" }, /* @__PURE__ */ React.createElement("div", { className: "user-menu-name" }, sessionUser?.fullName || ""), /* @__PURE__ */ React.createElement("div", { className: "user-menu-email" }, sessionUser?.email || "")), [
+        ), menuOpen && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { onClick: () => setMenuOpen(false), className: "user-menu-backdrop" }), /* @__PURE__ */ React.createElement("div", { className: "user-menu-panel" }, /* @__PURE__ */ React.createElement("div", { className: "user-menu-header" }, /* @__PURE__ */ React.createElement("div", { className: "user-menu-name" }, sessionUser?.fullName || ""), /* @__PURE__ */ React.createElement("div", { className: "user-menu-email" }, sessionUser?.email || ""), household?.name && /* @__PURE__ */ React.createElement("div", { className: "user-menu-household" }, /* @__PURE__ */ React.createElement(Icon, { name: "home", size: 11 }), " ", household.name)), [
           { label: "Settings", icon: "settings", action: () => {
             setMenuOpen(false);
             setTab("you");
@@ -23537,10 +24117,37 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       })())), /* @__PURE__ */ React.createElement(
         "nav",
         { className: "cf-page tab-bar", "aria-label": "Primary", "data-noprint": true },
+        /* @__PURE__ */ React.createElement(
+          "button",
+          {
+            className: "tab-bar-btn tab-bar-btn--side tab-bar-collapse",
+            onClick: () => setSidebarCompact((v) => !v),
+            "aria-pressed": sidebarCompact,
+            "aria-label": sidebarCompact ? "Expand menu" : "Collapse menu",
+            title: sidebarCompact ? "Expand menu ( [ )" : "Collapse menu ( [ )",
+            "aria-keyshortcuts": "["
+          },
+          /* @__PURE__ */ React.createElement(Icon, { name: sidebarCompact ? "chevron-right" : "chevron-left", size: 16, className: "tab-bar-icon" }),
+          /* @__PURE__ */ React.createElement("span", { className: "tab-bar-label" }, "Collapse menu")
+        ),
+        /* @__PURE__ */ React.createElement(
+          "button",
+          {
+            className: "tab-bar-btn tab-bar-btn--side tab-bar-palette",
+            onClick: () => window.dispatchEvent(new CustomEvent("cf:palette")),
+            "aria-label": "Search and commands",
+            title: "Search and commands (⌘K)",
+            "aria-keyshortcuts": "Meta+K Control+K"
+          },
+          /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 16, className: "tab-bar-icon" }),
+          /* @__PURE__ */ React.createElement("span", { className: "tab-bar-label" }, "Jump to…"),
+          /* @__PURE__ */ React.createElement("kbd", { className: "tab-bar-kbd" }, "⌘K")
+        ),
         tabs.map((t) => /* @__PURE__ */ React.createElement(
           "button",
           {
             key: t.id,
+            title: sidebarCompact ? t.label : void 0,
             onClick: () => setTab(t.id),
             "aria-current": tab === t.id ? "page" : void 0,
             className: "tab-bar-btn"
@@ -23570,25 +24177,14 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           "button",
           {
             key: t.id,
+            title: sidebarCompact ? t.label : void 0,
             onClick: () => setTab(t.id),
             "aria-current": tab === t.id ? "page" : void 0,
             className: "tab-bar-btn tab-bar-btn--side"
           },
           /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 16, className: "tab-bar-icon" }),
           /* @__PURE__ */ React.createElement("span", { className: "tab-bar-label" }, t.label)
-        )),
-        /* @__PURE__ */ React.createElement(
-          "button",
-          {
-            className: "tab-bar-btn tab-bar-btn--side tab-bar-palette",
-            onClick: () => window.dispatchEvent(new CustomEvent("cf:palette")),
-            "aria-label": "Search and commands",
-            "aria-keyshortcuts": "Meta+K Control+K"
-          },
-          /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 16, className: "tab-bar-icon" }),
-          /* @__PURE__ */ React.createElement("span", { className: "tab-bar-label" }, "Search & commands"),
-          /* @__PURE__ */ React.createElement("kbd", { className: "tab-bar-kbd" }, "⌘K")
-        )
+        ))
       )), (pullProgress > 0 || pullActive) && /* @__PURE__ */ React.createElement(
         "div",
         {
@@ -23621,7 +24217,22 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           toggleDark: () => setDarkMode((v) => !v),
           findEntry: paletteFindEntry
         }
-      ), /* @__PURE__ */ React.createElement("main", { id: "main-content", tabIndex: -1, className: "cf-page content-area" }, /* @__PURE__ */ React.createElement("h1", { className: "cf-visually-hidden" }, viewName(tab, flowSub, planSub)), /* @__PURE__ */ React.createElement(NoticeStack, { notices: appNotices }), /* @__PURE__ */ React.createElement(ErrorBoundary, null, (tab === "today" || tab === "reports") && /* @__PURE__ */ React.createElement(
+      ), /* @__PURE__ */ React.createElement("main", { id: "main-content", tabIndex: -1, className: "cf-page content-area" }, /* @__PURE__ */ React.createElement("h1", { className: "cf-visually-hidden" }, viewName(tab, flowSub, planSub)), /* @__PURE__ */ React.createElement(NoticeStack, { notices: appNotices }), tab === "today" && /* @__PURE__ */ React.createElement(
+        YearRolloverCard,
+        {
+          latestYear,
+          closeBalance: (() => {
+            const f = yearFlows[latestYear] || [];
+            return f.length ? f[f.length - 1].balance : 0;
+          })(),
+          entries,
+          overridesByYr,
+          budgetTargets,
+          deletedCopyIds,
+          canWrite,
+          onRoll: (o) => addNextYearInline({ stay: true, ...o })
+        }
+      ), /* @__PURE__ */ React.createElement(ErrorBoundary, null, (tab === "today" || tab === "reports") && /* @__PURE__ */ React.createElement(
         DashboardView,
         {
           key: tab,
@@ -23691,6 +24302,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           completed,
           toggleComplete,
           markOccurrencesPaid,
+          skipOccurrenceAction: skipOccurrence,
           activeYear,
           budgetColOrder,
           setBudgetColOrder,
@@ -23728,6 +24340,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       ), tab === "flow" && flowSub === "entries" && /* @__PURE__ */ React.createElement(
         EntriesView,
         {
+          editRequest: entryEditRequest,
+          onEditRequestDone: () => setEntryEditRequest(null),
           entries,
           setEntries,
           saveEntryEdit,
@@ -23918,7 +24532,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         // Help. It is not a setting — it is the thing you read out when something
         // is wrong — so it belongs where the other every-page small print already
         // is, reachable from any view rather than from two particular ones.
-        /* @__PURE__ */ React.createElement("span", { className: "build-version-tag" }, "Build ", APP_VERSION)
+        /* @__PURE__ */ React.createElement("button", { type: "button", className: "build-version-tag", onClick: () => setShowWhatsNew(true), title: "What's new in this build", "aria-haspopup": "dialog" }, "Build ", APP_VERSION),
+        showWhatsNew && /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "What's new", onClick: () => setShowWhatsNew(false) }, /* @__PURE__ */ React.createElement("div", { className: "modal-card whats-new-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "cf-row-between mb-12" }, /* @__PURE__ */ React.createElement("div", { className: "modal-title-lg" }, "What's new"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--secondary cf-btn--tiny", autoFocus: true, onClick: () => setShowWhatsNew(false) }, "Close")), WHATS_NEW.map((r) => /* @__PURE__ */ React.createElement("section", { key: r.version, className: "whats-new-rel" }, /* @__PURE__ */ React.createElement("h3", { className: "whats-new-ver" }, r.version, r.version === APP_VERSION ? " · this build" : ""), /* @__PURE__ */ React.createElement("ul", null, r.items.map((t, i) => /* @__PURE__ */ React.createElement("li", { key: i }, t)))))))
       ))
     ));
   }

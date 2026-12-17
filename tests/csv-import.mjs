@@ -10,7 +10,7 @@
 //   node tests/csv-import.mjs
 import { loadSrc } from './load-src.mjs';
 
-const { parseCSV: parseCsv, parseCsvDate, parseCsvAmount, detectCsvDateOrder, csvYmd } = loadSrc(['src/components/csv-import.tsx']);
+const { parseCSV: parseCsv, parseCsvDate, parseCsvAmount, detectCsvDateOrder, csvYmd, csvLayoutKey, usableCsvMapping } = loadSrc(['src/components/csv-import.tsx']);
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -60,6 +60,16 @@ eq('csv: quoted field with a comma', parseCsv('Date,Description,Amount\n2026-03-
 eq('csv: escaped quote', parseCsv('a\n"He said ""hi"""'), [['a'], ['He said "hi"']]);
 eq('csv: CRLF line endings', parseCsv('a,b\r\n1,2\r\n'), [['a', 'b'], ['1', '2']]);
 eq('csv: no trailing newline', parseCsv('a,b\n1,2'), [['a', 'b'], ['1', '2']]);
+
+// Remembering a bank's layout (review §3).
+eq('layout key: case and spacing of the headers do not matter', csvLayoutKey([' Date', 'Description ', 'AMOUNT']), csvLayoutKey(['date', 'description', 'amount']));
+check('layout key: a different header row is a different bank', csvLayoutKey(['Date', 'Desc', 'Debit', 'Credit']) !== csvLayoutKey(['Date', 'Desc', 'Amount']));
+const good = { dateCol: 0, descCol: 1, amountMode: 'split', amountCol: -1, debitCol: 2, creditCol: 3, flipSign: false, dateOrder: 'dmy' };
+eq('mapping: a saved one that fits the file is used', usableCsvMapping(good, 4), good);
+eq('mapping: a column past the end of the file is refused', usableCsvMapping({ ...good, creditCol: 4 }, 4), null);
+eq('mapping: a mangled mode is refused', usableCsvMapping({ ...good, amountMode: 'both' }, 4), null);
+eq('mapping: an unknown date order falls back to detection', usableCsvMapping({ ...good, dateOrder: 'ymd' }, 4).dateOrder, null);
+eq('mapping: nothing saved', usableCsvMapping(undefined, 4), null);
 
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} passed, ${failed} failed`);

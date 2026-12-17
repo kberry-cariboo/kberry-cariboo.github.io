@@ -1,8 +1,8 @@
-import { genId, useEffect, useMemo, useState } from "../lib/runtime.js";
+import { genId, useEffect, useMemo, useRef, useState } from "../lib/runtime.js";
 import { expireDateForDelete, isArchived, signedAmount } from "../lib/dates.js";
 import { MINUS, fmt, fmtDate, fmtVarRange } from "../lib/format.js";
 import { DEFAULT_ENTRIES_COLS, ENTRIES_COL_LABELS, WEEKDAYS, eventMatchesSearch, scheduleSentence, useIsCoarsePointer, useIsMobile, useLS } from "../lib/app-data.js";
-import { Card, CatChip, ConfirmDialog, EmptyState, GridPagination, PillToggle, SheetHandle, cumulativeRows, paginateRows, useInfiniteScroll } from "./primitives.js";
+import { Card, CatChip, ConfirmDialog, EmptyState, RepeatingDeleteDialog, GridPagination, PillToggle, SheetHandle, cumulativeRows, paginateRows, useInfiniteScroll } from "./primitives.js";
 import { ContextMenu, EntryForm, FilterPill } from "./forms.js";
 import { CsvImportModal } from "./csv-import.js";
 import { Icon } from "./misc-ui.js";
@@ -18,7 +18,9 @@ import type { Entry } from "../types.js";
     apiKey?: string;
     isOffline?: boolean;
     /** Deletes entries by id: repeating ones that have already run are ended instead (useBudgetActions). */
-    deleteEntries?: (ids: any[]) => any;
+    deleteEntries?: (ids: any[], opts?: any) => any;
+    editRequest?: { id: any } | null;
+    onEditRequestDone?: () => void;
     templates?: any[];
     setTemplates?: (...args: any[]) => any;
     globalSearch?: string;
@@ -36,7 +38,7 @@ import type { Entry } from "../types.js";
     filterStatus?: any[];
     setFilterStatus?: (...args: any[]) => any;
   }
-  export function EntriesView({ entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, deleteEntries = null, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
+  export function EntriesView({ editRequest = null, onEditRequestDone = null, entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, deleteEntries = null, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
   }, filter = "all", setFilter = () => {
   }, filterCats = [], setFilterCats = () => {
   }, filterScheds = [], setFilterScheds = () => {
@@ -44,7 +46,7 @@ import type { Entry } from "../types.js";
   }, setGlobalSearch = () => {
   }, filterStatus = [], setFilterStatus = () => {
   } }: EntriesViewProps) {
-    const cols = Array.isArray(colOrder) && colOrder.length ? colOrder : DEFAULT_ENTRIES_COLS;
+    const cols = (Array.isArray(colOrder) && colOrder.length ? colOrder : DEFAULT_ENTRIES_COLS).filter((c) => c !== "type");
     const [showForm, setShowForm] = useState(false);
     const [editing, setEditing] = useState(null);
     const [searchAllYears, setSearchAllYears] = useState(false);
@@ -116,6 +118,23 @@ import type { Entry } from "../types.js";
       setEditing(e);
       setShowForm(true);
     };
+    // Opened from search (the ⌘K palette's entry results, or Enter on a
+    // search with one match): straight into the editor.
+    const singleMatch = useRef(null);
+    useEffect(() => {
+      const h = () => { if (singleMatch.current) openEdit(singleMatch.current); };
+      window.addEventListener("cf:entries-search-enter", h);
+      return () => window.removeEventListener("cf:entries-search-enter", h);
+    }, []);
+    const lastEditReq = useRef(null);
+    useEffect(() => {
+      if (!editRequest || lastEditReq.current === editRequest) return;
+      lastEditReq.current = editRequest;
+      const e = entries.find((x) => x.id === editRequest.id);
+      if (e) openEdit(e);
+      // Consumed: coming back to Entries later must not reopen it.
+      if (onEditRequestDone) onEditRequestDone();
+    }, [editRequest, entries]);
     const close = () => {
       setShowForm(false);
       setEditing(null);
@@ -175,8 +194,8 @@ import type { Entry } from "../types.js";
     };
     // Without the app's deleteEntries (a view rendered on its own), a plain
     // removal with one undo for the whole selection.
-    const removeEntries = (idList) => {
-      if (deleteEntries) return deleteEntries(idList);
+    const removeEntries = (idList, opts = {}) => {
+      if (deleteEntries) return deleteEntries(idList, opts);
       const ids = new Set(idList);
       const removed = entries.filter((e) => ids.has(e.id));
       setEntries((prev) => prev.filter((e) => !ids.has(e.id)));
@@ -190,8 +209,8 @@ import type { Entry } from "../types.js";
       clearSel();
     };
     const [confirmDelEntry, setConfirmDelEntry] = useState(null);
-    const confirmDelete = () => {
-      removeEntries([confirmDelEntry]);
+    const confirmDelete = (opts = {}) => {
+      removeEntries([confirmDelEntry], opts);
       setConfirmDelEntry(null);
     };
     // What the confirm dialogs say depends on whether a delete removes the
@@ -228,6 +247,7 @@ import type { Entry } from "../types.js";
       else cmp = (a.desc || "").localeCompare(b.desc || "");
       return sortDir === "asc" ? cmp : -cmp;
     }), [entries, yearScoped, activeYear, filter, filterCats, filterScheds, filterStatus, globalSearch, dateFrom, dateTo, sortCol, sortDir]);
+    singleMatch.current = globalSearch && filtered.length === 1 ? filtered[0] : null;
     const pgInfo = isMobile ? cumulativeRows(filtered, mobileLoaded, pgSize) : paginateRows(filtered, pgPage, pgSize);
     useInfiniteScroll(isMobile && pgInfo.hasMore, () => setMobileLoaded((l) => l + 1));
     const paged = pgInfo.rows;
@@ -237,11 +257,14 @@ import type { Entry } from "../types.js";
       if (u === "semimonth") return "Semi-monthly";
       if (u === "monthend") return "Month end";
       if (u === "monthweekday") return "Monthly (weekday)";
-      if (u === "week" && e.recurDays?.length > 1) return `Every ${ev}w \xB7 ${e.recurDays.map((d) => WEEKDAYS[d].slice(0, 2)).join("/")}`;
-      if (u === "week") return `Every ${ev}wk`;
-      if (u === "day") return `Every ${ev}d`;
-      if (u === "month") return ev === 1 ? "Monthly" : `Every ${ev}mo`;
-      if (u === "year") return ev === 1 ? "Annually" : `Every ${ev}yr`;
+      // Words, not "Every 1wk" (review §2.7) — the same phrasing as the
+      // entry form's schedule chips.
+      const weeks = ev === 1 ? "Weekly" : ev === 2 ? "Every 2 weeks" : `Every ${ev} weeks`;
+      if (u === "week" && e.recurDays?.length > 1) return `${weeks} \xB7 ${e.recurDays.map((d) => WEEKDAYS[d].slice(0, 2)).join("/")}`;
+      if (u === "week") return weeks;
+      if (u === "day") return ev === 1 ? "Daily" : `Every ${ev} days`;
+      if (u === "month") return ev === 1 ? "Monthly" : `Every ${ev} months`;
+      if (u === "year") return ev === 1 ? "Yearly" : `Every ${ev} years`;
       return "\u2014";
     };
     const onDragStart = (col) => {
@@ -428,6 +451,10 @@ import type { Entry } from "../types.js";
             value={globalSearch}
             onChange={(e) => setGlobalSearch(e.target.value)}
             aria-label={`Search ${activeYear} entries`}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && globalSearch && filtered.length === 1) openEdit(filtered[0]);
+            }}
+            title="Enter opens the entry when only one matches"
             type="search"
             className="entries-search-input"
           />
@@ -451,6 +478,28 @@ import type { Entry } from "../types.js";
           {filtered.length !== 1 ? "es" : ""}
         </div>}
       </div>
+      {// Review §2.7: every filter that is on, as a chip you can take off one
+      // at a time, so what the list is hiding is never more than a glance away.
+      (() => {
+        const chips = [
+          ...filter !== "all" ? [{ k: "type", label: filter === "income" ? "Income only" : "Expenses only", off: () => setFilter("all") }] : [],
+          ...filterCats.map((c) => ({ k: "c:" + c, label: c, off: () => setFilterCats(filterCats.filter((x) => x !== c)) })),
+          ...filterScheds.map((c) => ({ k: "s:" + c, label: c === "recurring" ? "Recurring" : "One-time", off: () => setFilterScheds(filterScheds.filter((x) => x !== c)) })),
+          ...filterStatus.map((c) => ({ k: "t:" + c, label: c === "active" ? "Active" : "Historical", off: () => setFilterStatus(filterStatus.filter((x) => x !== c)) })),
+          ...dateFrom ? [{ k: "from", label: "From " + dateFrom, off: () => setDateFrom("") }] : [],
+          ...dateTo ? [{ k: "to", label: "To " + dateTo, off: () => setDateTo("") }] : []
+        ];
+        if (!chips.length) return null;
+        return <div className="filter-chips" role="group" aria-label="Active filters">
+          {chips.map((c) => <button key={c.k} type="button" className="filter-chip" onClick={c.off} aria-label={`Remove filter: ${c.label}`}>
+            {c.label}
+            <span aria-hidden="true" className="filter-chip-x">{"\u2715"}</span>
+          </button>)}
+          {chips.length > 1 && <button type="button" className="link-btn-sm" onClick={() => {
+            setFilter("all"); setFilterCats([]); setFilterScheds([]); setFilterStatus([]); setDateFrom(""); setDateTo("");
+          }}>Clear all</button>}
+        </div>;
+      })()}
       {isMobile && showMobileFilters && <div
         className="modal-overlay"
         role="dialog"
@@ -608,12 +657,12 @@ import type { Entry } from "../types.js";
                     title={`Sort by ${ENTRIES_COL_LABELS[col]}`}
                   >
                     {ENTRIES_COL_LABELS[col]}
-                    <span className="entries-sort-arrow" style={{ opacity: sortCol === col ? 1 : 0.35 }}>
+                    <span className={"entries-sort-arrow" + (sortCol === col ? "" : " entries-grip")}>
                       {sortCol === col ? sortDir === "asc" ? "\u25B2" : "\u25BC" : "\u283F"}
                     </span>
                   </span> : <>
         {ENTRIES_COL_LABELS[col]}
-        {col !== "actions" && col !== "notes" ? <span className="entries-th-drag-hint">{" \u283F"}</span> : ""}
+        {col !== "actions" && col !== "notes" ? <span className="entries-th-drag-hint entries-grip">{" \u283F"}</span> : ""}
       </>}
                 </th>)}
                 <th key="actions-hdr" className="entries-th entries-th--actions" aria-label="Actions" />
@@ -727,11 +776,19 @@ import type { Entry } from "../types.js";
           isMobile={isMobile}
         />
       </Card>
-      {confirmDelEntry !== null && <ConfirmDialog
-        title={delTargetEnd ? "End Repeating Entry?" : "Delete Entry?"}
-        message={delTargetEnd ? `"${delTarget.desc}" repeats and has already been used, so it isn't removed: it ends on ${fmtDate(delTargetEnd, null)}. Every earlier date, including past budget years, is kept; nothing is scheduled from today on. The toast that follows offers an undo.` : "This will permanently remove this entry and all its scheduled occurrences. The toast that follows offers an undo."}
-        confirmLabel={delTargetEnd ? "End entry" : "Delete"}
-        onConfirm={confirmDelete}
+      {confirmDelEntry !== null && delTargetEnd && <RepeatingDeleteDialog
+        desc={delTarget.desc}
+        startDate={delTarget.startDate}
+        defaultEnd={delTargetEnd}
+        onEnd={(d) => confirmDelete({ endOn: d })}
+        onDeleteAll={() => confirmDelete({ everywhere: true })}
+        onCancel={() => setConfirmDelEntry(null)}
+      />}
+      {confirmDelEntry !== null && !delTargetEnd && <ConfirmDialog
+        title="Delete Entry?"
+        message="This will permanently remove this entry and all its scheduled occurrences. The toast that follows offers an undo."
+        confirmLabel="Delete"
+        onConfirm={() => confirmDelete()}
         onCancel={() => setConfirmDelEntry(null)}
       />}
       {ctxMenu && <ContextMenu

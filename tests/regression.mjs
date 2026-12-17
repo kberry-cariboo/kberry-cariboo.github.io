@@ -185,6 +185,16 @@ const pickCategory = async (page, name) => {
   if (!got) throw new Error('category picker chose nothing');
 };
 
+// The month is a header now (‹ September 2026 ›) and the twelve months are a
+// grid under its label. Opens the grid if it is closed, then picks `mon`
+// ("Jan".."Dec"), and waits for the header to say it.
+const MONTH_LONG = { Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April', May: 'May', Jun: 'June', Jul: 'July', Aug: 'August', Sep: 'September', Oct: 'October', Nov: 'November', Dec: 'December' };
+const pickMonth = async (page, mon) => {
+  if (await page.locator('.month-grid').count() === 0) await page.locator('.month-current').first().click();
+  await page.locator('.month-grid .month-pill', { hasText: new RegExp('^' + mon + '$') }).first().click();
+  await page.locator('.month-current-name', { hasText: MONTH_LONG[mon] }).first().waitFor({ timeout: 4000 });
+};
+
 await test('self-test: the app\'s own in-page check suite passes', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(BASE + '?selftest', { waitUntil: 'load' });
@@ -262,13 +272,13 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
   await test('budget monthly: changing the month reloads the ledger', async () => {
     await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
     await page.waitForTimeout(800);
-    await page.getByRole('button', { name: /^Mar$/ }).click();
+    await pickMonth(page, 'Mar');
     await page.waitForTimeout(400);
     await page.getByText('Mar 1–14', { exact: false }).waitFor(V).catch(() => page.getByText('MAR 1', { exact: false }).first().waitFor(V));
   });
 
   await test('budget monthly: the occurrence edit modal opens and closes', async () => {
-    await page.getByRole('button', { name: /^Jul$/ }).click();
+    await pickMonth(page, 'Jul');
     await page.waitForTimeout(400);
     await page.getByText('Rent', { exact: true }).first().click();
     await page.locator('.modal-card').waitFor(V);
@@ -306,7 +316,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
   // figure is *spent* and "+ $X scheduled" is the rest of the month's plan.
   // What can go over is the whole plan, so every note is checked against
   // spent + scheduled; "left" and "Fully spent" are only for a month with
-  // nothing still scheduled, "unplanned" and "All planned" for one with some.
+  // nothing still scheduled, "free" and "All planned" for one with some.
   await test('envelopes: every row says what is left in it, and the figures add up', async () => {
     await page.goto(BASE + '#/envelopes', { waitUntil: 'load' });
     await page.waitForTimeout(800);
@@ -329,7 +339,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
             return 'left';
           }
           if (plan === target) bad.push(`${who}: "${t}" on an exactly-planned envelope`);
-          if (scheduled && !/unplanned/.test(t)) bad.push(`${who}: "${t}" — room in a month with bills still to come is unplanned, not left`);
+          if (scheduled && !/free/.test(t)) bad.push(`${who}: "${t}" — room in a month with bills still to come is free (unplanned), not left`);
           if (!scheduled && !/left/.test(t)) bad.push(`${who}: "${t}" — a month with nothing scheduled has money left`);
           const said = cents(t);
           if (Math.abs(said - (target - plan)) > 1) bad.push(`${who}: says ${said}, target ${target} - planned ${plan} = ${target - plan}`);
@@ -383,6 +393,37 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
   // same `flow`, and a sheet that answered for the year would look entirely
   // correct beside a row that means one month — $19,800 of Housing under a row
   // saying $1,650, with every line in it true.
+  // Review §2.4. Moving money is two writes that must stay one: a target
+  // lowered without the other raised loses money from the month's plan.
+  await test('envelopes: moving money keeps the month total and undoes cleanly', async () => {
+    await page.goto(BASE + '#/envelopes', { waitUntil: 'load' });
+    await page.locator('.bva-row').first().waitFor(V);
+    const nudge = page.getByRole('button', { name: 'Remind me later' });
+    if (await nudge.count() > 0) await nudge.click().catch(() => {});
+    const cents = (t) => Math.round(parseFloat(String(t).replace(/[^0-9.]/g, '')) * 100);
+    const targetOf = async (cat) => cents(await page.locator('.bva-row', { hasText: cat }).first().locator('.bva-target').innerText());
+    const total = async () => cents(await page.locator('.bva-totals-row .cf-text-mono-13').nth(1).innerText());
+    const [food0, pers0, tot0] = [await targetOf('Food'), await targetOf('Personal'), await total()];
+    await page.locator('.bva-body>.context-menu-cursor', { hasText: 'Food' }).first().locator('.row-menu-btn').click();
+    await page.getByRole('menuitem', { name: /Move money/ }).click();
+    const dlg = page.getByRole('dialog', { name: 'Move money between envelopes' });
+    await dlg.waitFor(V);
+    // More than the envelope holds is refused, with a reason, and writes nothing.
+    await dlg.locator('#mm-to').selectOption('Personal');
+    await dlg.locator('#mm-amt').fill(String(food0 / 100 + 1));
+    await dlg.getByRole('button', { name: 'Move', exact: true }).click();
+    await dlg.getByRole('alert').waitFor(V);
+    await dlg.locator('#mm-amt').fill('40');
+    await dlg.getByRole('button', { name: 'Move', exact: true }).click();
+    await dlg.waitFor({ state: 'detached', timeout: 3000 });
+    const [food1, pers1, tot1] = [await targetOf('Food'), await targetOf('Personal'), await total()];
+    if (food1 !== food0 - 4000 || pers1 !== pers0 + 4000) throw new Error(`Food ${food0}→${food1}, Personal ${pers0}→${pers1}`);
+    if (tot1 !== tot0) throw new Error(`the month total moved: ${tot0} → ${tot1}`);
+    await page.getByRole('button', { name: /Undo/i }).first().click();
+    await page.waitForTimeout(300);
+    if (await targetOf('Food') !== food0 || await targetOf('Personal') !== pers0) throw new Error('undo did not put both targets back');
+  });
+
   await test('envelopes: a row opens onto the payments behind it, for that month only', async () => {
     await page.goto(BASE + '#/envelopes', { waitUntil: 'load' });
     await page.waitForTimeout(900);
@@ -598,7 +639,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
   await test('budget monthly: skipping an occurrence hides it and restoring brings it back', async () => {
     await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
     await page.waitForTimeout(400);
-    await page.getByRole('button', { name: /^Jul$/ }).click();
+    await pickMonth(page, 'Jul');
     await page.waitForTimeout(400);
     await page.getByText('Rent', { exact: true }).first().click();
     await page.locator('.modal-card').waitFor(V);
@@ -1041,7 +1082,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
 
     await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
     await page.waitForTimeout(400);
-    await page.getByRole('button', { name: /^Jul$/ }).click();
+    await pickMonth(page, 'Jul');
     await page.waitForTimeout(400);
     await dismissBackupNudge();
     await page.getByText('Rent', { exact: true }).first().click();
@@ -1078,7 +1119,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
     // Reset back to the scheduled amount so later tests see the original fixture.
     await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
     await page.waitForTimeout(400);
-    await page.getByRole('button', { name: /^Jul$/ }).click();
+    await pickMonth(page, 'Jul');
     await page.waitForTimeout(400);
     await dismissBackupNudge();
     await page.locator('tr', { hasText: 'Rent' }).filter({ hasText: '✎' }).first().click();
@@ -2001,6 +2042,14 @@ await test('app icons: the manifest matches the app, and the maskable icon is ma
   const meta = await page.evaluate(() =>
     (document.querySelector('meta[name=theme-color]') || {}).content || '');
   if (meta.toUpperCase() !== navy) problems.push('<meta theme-color> is ' + meta + ', the app header is ' + navy);
+
+  // Review §2.7: long-press shortcuts on the installed icon.
+  const sc = (manifest.shortcuts || []).map((x) => x.name + ' ' + x.url).join(' | ');
+  if (!/Add entry .*\?add=1/.test(sc) || !/Today .*#\/today/.test(sc) || !/Envelopes .*#\/envelopes/.test(sc)) {
+    problems.push('manifest shortcuts are ' + (sc || 'missing'));
+  }
+  const metas = await page.evaluate(() => [...document.querySelectorAll('meta[name=theme-color]')].map((m) => m.getAttribute('media') || ''));
+  if (!metas.some((m) => /dark/.test(m)) || !metas.some((m) => /light/.test(m))) problems.push('theme-color is not given for both schemes: ' + JSON.stringify(metas));
 
   const maskables = (manifest.icons || []).filter((i) => /maskable/.test(i.purpose || ''));
   const anys = (manifest.icons || []).filter((i) => /(^|\s)any(\s|$)/.test(i.purpose || 'any'));
@@ -3172,6 +3221,8 @@ await test('the month strip marks the months that close below the alert threshol
   const { ctx, page } = await ctxPage({ stub: (x) => x.replace(/alertThreshold: 50000/g, 'alertThreshold: 3000000') });
   await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
   await page.waitForTimeout(1200);
+  await page.locator('.month-current').first().click();
+  await page.locator('.month-grid').waitFor(V);
   const pills = await page.evaluate(() => [...document.querySelectorAll('.month-pill')]
     .filter((b) => /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/.test(b.textContent.trim()))
     .map((b) => ({ m: b.textContent.trim(), title: b.getAttribute('title'),
@@ -3510,7 +3561,7 @@ await test('envelopes: "Use the plan as targets" fills the empty months only, an
   // Targets for January to August only; September onward has none.
   const { ctx, page } = await ctxPage({ stub: (t) => t.replace('for (let m = 0; m <= 11; m++) budgetTargets', 'for (let m = 0; m <= 7; m++) budgetTargets') });
   await page.goto(BASE + '#/envelopes', { waitUntil: 'load' });
-  await page.getByRole('button', { name: /^Sep$/ }).first().click().catch(() => {});
+  await pickMonth(page, 'Sep').catch(() => {});
   const btn = page.getByRole('button', { name: 'Use the plan as targets' });
   await btn.waitFor(V).catch(() => { throw new Error('a month with spending and no targets offers no way to set them'); });
   const read = () => page.evaluate((y) => {
@@ -3893,7 +3944,7 @@ await test('payroll: a payday on a weekend or a stat holiday stays put and is ma
 
   await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
   await page.waitForTimeout(1200);
-  await page.getByRole('button', { name: /^Aug$/ }).click();
+  await pickMonth(page, 'Aug');
   await page.waitForTimeout(500);
 
   // The row stays on the payday — moving it would drag the money into
@@ -3920,7 +3971,7 @@ await test('payroll: a payday on a weekend or a stat holiday stays put and is ma
   if (!/weekend/i.test(why)) throw new Error('marker does not say why: ' + why);
 
   // September's 15th is a Tuesday — no marker at all.
-  await page.getByRole('button', { name: /^Sep$/ }).click();
+  await pickMonth(page, 'Sep');
   await page.waitForTimeout(500);
   const sepRow = page.locator('tr', { hasText: 'Ken - Payroll (15th)' }).first();
   if (!(await sepRow.locator('.budget-day-cell').innerText()).trim().startsWith('15')) throw new Error('a weekday payday moved off the 15th');
@@ -3928,7 +3979,7 @@ await test('payroll: a payday on a weekend or a stat holiday stays put and is ma
 
   // A BC statutory holiday counts the same as a weekend: Canada Day 2026 is a
   // Wednesday, so a 1 July payday is in the account on Tuesday 30 June.
-  await page.getByRole('button', { name: /^Jul$/ }).click();
+  await pickMonth(page, 'Jul');
   await page.waitForTimeout(500);
   const holRow = page.locator('tr', { hasText: 'Mel - Payroll (1st)' }).first();
   if (!(await holRow.locator('.budget-day-cell').innerText()).trim().startsWith('1')) throw new Error('the Canada Day payday moved off the 1st');
@@ -4043,7 +4094,7 @@ await test('holidays: Settings lists the BC dates the app is using, and a manual
   // It reaches the budget: the September payday is now marked.
   await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
   await page.waitForTimeout(900);
-  await page.getByRole('button', { name: /^Sep$/ }).click();
+  await pickMonth(page, 'Sep');
   await page.waitForTimeout(500);
   const row = page.locator('tr', { hasText: 'Ken - Payroll (15th)' }).first();
   const mark = row.locator('.helptip-btn--mark');
@@ -4064,7 +4115,7 @@ await test('holidays: Settings lists the BC dates the app is using, and a manual
   if (await section.locator('.holiday-row', { hasText: 'QA Company Shutdown' }).count() > 0) throw new Error('the holiday was not removed');
   await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
   await page.waitForTimeout(900);
-  await page.getByRole('button', { name: /^Sep$/ }).click();
+  await pickMonth(page, 'Sep');
   await page.waitForTimeout(500);
   if (await page.locator('tr', { hasText: 'Ken - Payroll (15th)' }).first().locator('.helptip-btn--mark').count() > 0) {
     throw new Error('the marker survived removing the holiday');
@@ -4105,7 +4156,7 @@ await test('holidays: fetching a year on demand replaces the list and re-marks t
 
   await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
   await page.waitForTimeout(900);
-  await page.getByRole('button', { name: /^Sep$/ }).click();
+  await pickMonth(page, 'Sep');
   await page.waitForTimeout(500);
   const mark = page.locator('tr', { hasText: 'Ken - Payroll (15th)' }).first().locator('.helptip-btn--mark');
   if (await mark.count() === 0) throw new Error('the fetched holiday never reached the budget');
@@ -4444,7 +4495,7 @@ await test('sync: editing a holiday schedules a save of its own', async () => {
     await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
     await page.waitForTimeout(1600);
     // The pill only appears once the month picker is late in the year.
-    await page.locator('.month-picker').getByRole('button', { name: 'Dec', exact: true }).click();
+    await pickMonth(page, 'Dec');
     await page.waitForTimeout(500);
     const pill = page.locator('.month-nextyear-pill');
     if (await pill.count() === 0) throw new Error('no "+ Add 2027" pill on December');
@@ -4455,6 +4506,37 @@ await test('sync: editing a holiday schedules a save of its own', async () => {
     if (JSON.stringify(s.singles2027) !== JSON.stringify(SINGLES)) throw new Error('one-time entries did not come with the year: ' + JSON.stringify(s.singles2027));
     if (s.copies.length !== 3) throw new Error('copies not stamped with provenance: ' + JSON.stringify(s.copies));
     if (s.targetMonths2027 !== 12) throw new Error('budget target months copied: ' + s.targetMonths2027);
+    await ctx.close();
+  });
+
+  // Review §3: from 1 December, Today offers the year with a three-step
+  // review. Unticking a one-off and the targets keeps them out; one undo
+  // takes the whole year back off.
+  await test('year rollover: the December card sets up next year as reviewed, and undoes', async () => {
+    const { ctx, page } = await ctxPage();
+    await page.clock.setFixedTime(new Date(`${FIXTURE_YEAR}-12-05T12:00:00`));
+    await page.goto(BASE + '#/today', { waitUntil: 'load' });
+    await page.waitForTimeout(1500);
+    const card = page.locator('.rollover-card');
+    await card.waitFor(V);
+    await card.getByRole('button', { name: `Set up ${FIXTURE_YEAR + 1}` }).click();
+    const sheet = page.getByRole('dialog', { name: `Set up ${FIXTURE_YEAR + 1}` });
+    await sheet.getByText('Opening balance').waitFor(V);
+    await sheet.getByRole('button', { name: 'Next' }).click();
+    await sheet.locator('.rollover-item', { hasText: 'Vet checkup' }).locator('input').uncheck();
+    await sheet.getByRole('button', { name: 'Next' }).click();
+    await sheet.locator('.rollover-item input').uncheck();
+    await sheet.getByRole('button', { name: `Add ${FIXTURE_YEAR + 1}` }).click();
+    await page.waitForTimeout(900);
+    const s1 = await yearState(page);
+    if (JSON.stringify(s1.years) !== JSON.stringify([FIXTURE_YEAR, FIXTURE_YEAR + 1])) throw new Error('years: ' + JSON.stringify(s1.years));
+    if (JSON.stringify(s1.singles2027) !== JSON.stringify(['Summer vacation', 'Tax refund'])) throw new Error('one-offs copied: ' + JSON.stringify(s1.singles2027));
+    if (s1.targetMonths2027 !== 0) throw new Error('targets came although unticked: ' + s1.targetMonths2027);
+    if (await page.locator('.rollover-card').count()) throw new Error('the card is still offered once the year exists');
+    await page.locator('.undo-btn').click();
+    await page.waitForTimeout(700);
+    const s2 = await yearState(page);
+    if (JSON.stringify(s2.years) !== JSON.stringify([FIXTURE_YEAR]) || s2.singles2027.length) throw new Error('undo left ' + JSON.stringify(s2));
     await ctx.close();
   });
 
@@ -4553,6 +4635,37 @@ await test('entries: deleting a repeating entry that has run ends it yesterday; 
   await page.waitForTimeout(500);
   const back = await stored('Internet');
   if (!back || back.recurEnd) throw new Error('undo did not restore the open-ended entry: ' + JSON.stringify(back));
+  // Review §3: the dialog's other two choices. "End it on…" keeps it to a
+  // chosen last date; "Delete everywhere" needs the word typed and then
+  // removes it from every year. Each is undone before the next.
+  const open = async (desc) => {
+    await page.getByPlaceholder(/search/i).first().fill(desc);
+    await page.waitForTimeout(500);
+    await page.locator('.entries-table tbody tr', { hasText: desc }).first().locator('.row-menu-btn').click();
+    await page.getByText('Delete entry', { exact: false }).first().click();
+    return page.getByRole('alertdialog', { name: /repeating entry/ });
+  };
+  let dlg = await open('Internet');
+  await dlg.getByText('End it on', { exact: false }).click();
+  await dlg.locator('input[type=date]').fill(`${FIXTURE_YEAR}-08-31`);
+  await dlg.getByRole('button', { name: 'End entry', exact: true }).click();
+  await page.waitForTimeout(600);
+  const endedOn = await stored('Internet');
+  if (!endedOn || endedOn.recurEnd !== `${FIXTURE_YEAR}-08-31`) throw new Error('"End it on" saved ' + JSON.stringify(endedOn && endedOn.recurEnd));
+  await page.locator('.undo-btn').click();
+  await page.waitForTimeout(500);
+  dlg = await open('Internet');
+  await dlg.getByText('Delete everywhere', { exact: false }).first().click();
+  const go = dlg.getByRole('button', { name: 'Delete everywhere', exact: true });
+  if (await go.isEnabled()) throw new Error('"Delete everywhere" ran without the word typed');
+  await dlg.getByLabel(/Type delete to confirm/).fill('delete');
+  await go.click();
+  await page.waitForTimeout(600);
+  if (await stored('Internet')) throw new Error('"Delete everywhere" left the entry in place');
+  await page.locator('.undo-btn').click();
+  await page.waitForTimeout(500);
+  const back2 = await stored('Internet');
+  if (!back2 || back2.recurEnd) throw new Error('undo after "Delete everywhere" did not restore it: ' + JSON.stringify(back2));
   // A one-time entry has nothing to end: it is still removed.
   await del('Tax refund', 'Delete');
   if (await stored('Tax refund')) throw new Error('the one-time entry was not removed');
@@ -5183,7 +5296,7 @@ await test('invariant: every printed surplus agrees with the balances printed be
   await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
   await page.waitForTimeout(1400);
   for (const mon of ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']) {
-    await page.locator('.month-picker button', { hasText: new RegExp('^' + mon + '$') }).first().click();
+    await pickMonth(page, mon);
     await page.waitForTimeout(350);
     // Every row, not just the first page of them.
     const sizeSel = page.locator('.grid-pagination-size select').first();
@@ -5371,7 +5484,7 @@ await test('deposit dates: an entry can opt in or out of the banking-day rule', 
   const marksOnIt = async () => {
     await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
     await page.waitForTimeout(1200);
-    await page.locator('.month-pill', { hasText: new RegExp('^' + MON + '$') }).first().click();
+    await pickMonth(page, MON);
     await page.waitForTimeout(700);
     return page.locator('tbody tr', { hasText: 'Acme deposit' }).first().locator('.helptip-btn--mark').count();
   };
@@ -5589,7 +5702,7 @@ await test('accounts: a transfer moves money between two accounts and nets to no
   // the year's — by August an account has absorbed seven months of movement
   // and no longer opens on the share it was configured with.
   const toJanuary = async (page) => {
-    await page.locator('.month-picker button', { hasText: /^Jan$/ }).first().click();
+    await pickMonth(page, 'Jan');
     await page.waitForTimeout(600);
   };
   const read = async (page) => ({
@@ -5671,7 +5784,7 @@ await test('accounts: a credit card is an ordinary account that runs negative', 
   await page.locator('#account-filter-select').selectOption({ label: 'Visa' });
   await page.waitForTimeout(900);
   // January: by August the card has absorbed seven months of purchases.
-  await page.locator('.month-picker button', { hasText: /^Jan$/ }).first().click();
+  await pickMonth(page, 'Jan');
   await page.waitForTimeout(700);
   const opening = (await page.locator('.openbal-row').innerText()).replace(/\s+/g, ' ');
   if (!/[-\u2212]\$1,200\.00/.test(opening)) throw new Error('the card did not open where it was told to: ' + opening);
@@ -5765,7 +5878,7 @@ await test('carry-through: adding a year keeps the newest entry fields on the co
     await page.waitForTimeout(700);
     await page.locator('#account-filter-select').selectOption({ label: acct });
     await page.waitForTimeout(700);
-    await page.locator('.month-picker button', { hasText: new RegExp('^' + month + '$') }).first().click();
+    await pickMonth(page, month);
     await page.waitForTimeout(700);
   };
   for (const acct of ['Chequing', 'Visa']) {
@@ -6263,6 +6376,63 @@ await test('templates: applying one fills the form with its values', async () =>
   await ctx.close();
 });
 
+// Review §2.5: a sum in the amount field is worked out, shown under the field,
+// and saved as its answer — never as the first number in it.
+await test('entry form: an amount typed as a sum saves as its total', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+  await settled(page);
+  await openAddEntry(page);
+  await page.locator('#ef-desc').fill('Sum Test Groceries');
+  await page.locator('#ef-amount').fill('120+45.50');
+  const calc = await page.locator('#ef-amount-calc').innerText();
+  if (!/165\.50/.test(calc)) throw new Error('the worked-out figure reads "' + calc + '"');
+  await pickCategory(page, 'Food');
+  await page.locator('#ef-desc').click();
+  const after = await page.locator('#ef-amount').inputValue();
+  if (after !== '165.50') throw new Error('on leaving the field it holds "' + after + '"');
+  await page.locator('#ef-amount').fill('12+');
+  await page.getByRole('button', { name: 'Save Entry' }).click();
+  await page.waitForTimeout(300);
+  { const mt = await page.locator('.modal-card').innerText(); if (!/sum doesn/.test(mt)) throw new Error('a broken sum was not refused: ' + mt.replace(/\s+/g, ' ').slice(0, 400)); }
+  await page.locator('#ef-amount').fill('3*12.50');
+  await page.getByRole('button', { name: 'Save Entry' }).click();
+  await page.waitForTimeout(800);
+  const row = page.locator('.entries-tr, .budget-card-row', { hasText: 'Sum Test Groceries' }).first();
+  const t = await row.innerText();
+  if (!/37\.50/.test(t)) throw new Error('the saved row reads ' + t.replace(/\s+/g, ' '));
+  await ctx.close();
+});
+
+// Review §3: finding an entry opens it. From the ⌘K palette the entry's
+// editor opens; on Entries, Enter in a search with one match does the same.
+await test('search: an entry found from the palette opens in its editor', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  await page.keyboard.press('Control+k');
+  const pal = page.getByRole('dialog', { name: 'Command palette' });
+  await pal.waitFor(V).catch(() => { throw new Error('Control+k opened no palette'); });
+  await page.keyboard.type('Internet');
+  await pal.getByRole('option', { name: /Internet/ }).first().click();
+  await page.locator('#ef-desc').waitFor(V).catch(async () => { throw new Error('no editor; url ' + page.url() + ' ; ' + (await page.locator('main').innerText()).slice(0, 200)); });
+  if (await page.locator('#ef-desc').inputValue() !== 'Internet') throw new Error('the editor opened on ' + await page.locator('#ef-desc').inputValue());
+  await page.getByRole('button', { name: 'Cancel' }).first().click();
+  await page.waitForTimeout(300);
+  // Coming back to Entries later does not reopen it.
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+  await page.waitForTimeout(800);
+  if (await page.locator('#ef-desc').count()) throw new Error('the editor reopened on its own');
+  const box = page.locator('#global-search');
+  await box.fill('Phone plan');
+  await page.waitForTimeout(400);
+  await box.press('Enter');
+  await page.locator('#ef-desc').waitFor(V).catch(async () => { throw new Error('Enter opened no editor; rows: ' + await page.locator('.entries-tr').count()); });
+  if (await page.locator('#ef-desc').inputValue() !== 'Phone plan') throw new Error('Enter opened ' + await page.locator('#ef-desc').inputValue());
+  await ctx.close();
+});
+
 await test('entries: duplicating one leaves two', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
@@ -6336,10 +6506,10 @@ await test('entries: an entry with an end date stops after it', async () => {
   const { ctx, page } = await ctxPage({ stub: ends });
   await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
   await settled(page);
-  await page.getByRole('button', { name: /^Jun$/ }).click();
+  await pickMonth(page, 'Jun');
   await page.waitForTimeout(700);
   if (!/Ends In June/.test(await page.locator('main').innerText())) throw new Error('missing from the month it ends in');
-  await page.getByRole('button', { name: /^Jul$/ }).click();
+  await pickMonth(page, 'Jul');
   await page.waitForTimeout(700);
   if (/Ends In June/.test(await page.locator('main').innerText())) throw new Error('still listed after its end date');
   await ctx.close();
@@ -6662,17 +6832,14 @@ await test('entries: a yearly entry happens once a year, on its own date', async
   // Walk the year by its month pills, not the Next arrow: the arrow disables
   // at December, so stepping forward from whatever month today happens to be
   // never reaches the earlier half of the year.
-  const pills = page.locator('.month-pill');
-  if (await pills.count() !== 12) throw new Error(`${await pills.count()} month pills, expected 12`);
+  const MONS = Object.keys(MONTH_LONG);
   const seen = {};
   for (let i = 0; i < 12; i++) {
-    await pills.nth(i).click();
-    // Wait for the pill to actually be the active one rather than guessing at
-    // a timeout: a fixed wait raced the re-render and silently read the
+    // pickMonth waits for the header to name the month rather than guessing
+    // at a timeout: a fixed wait raced the re-render and silently read the
     // previous month's rows, which made every assertion below vacuous — the
     // test passed just as happily with the recurrence gate torn out.
-    await page.waitForFunction(
-      (idx) => (document.querySelectorAll('.month-pill')[idx] || {}).dataset?.active === 'true', i, { timeout: 5000 });
+    await pickMonth(page, MONS[i]);
     const rows = await page.locator('.budget-event-tr, .budget-card-row').allInnerTexts();
     ['QA annual premium', 'QA biennial', 'QA offbeat biennial', 'QA leap day'].forEach((d) => {
       if (rows.some((r) => r.includes(d))) (seen[d] = seen[d] || []).push(i);
@@ -6790,7 +6957,7 @@ await test('budget: an occurrence can be moved to another month', async () => {
   // Pinned to a month rather than starting from today's: the assertion is that
   // the occurrence leaves one month and lands in another, which needs both
   // months named rather than "the one we happen to be in".
-  await page.getByRole('button', { name: /^Mar$/ }).click();
+  await pickMonth(page, 'Mar');
   await page.waitForTimeout(600);
   if (!/Rent/.test(await page.locator('main').innerText())) throw new Error('no Rent in March to move');
   await page.locator('tr.budget-event-tr').filter({ hasText: 'Rent' }).first().click();
@@ -6800,7 +6967,7 @@ await test('budget: an occurrence can be moved to another month', async () => {
   await page.locator('.modal-card').getByRole('button', { name: /^Save$/ }).last().click();
   await page.waitForTimeout(1000);
   if (/Rent/.test(await page.locator('main').innerText())) throw new Error('the moved occurrence is still in March');
-  await page.getByRole('button', { name: /^Oct$/ }).click();
+  await pickMonth(page, 'Oct');
   await page.waitForTimeout(900);
   if (!/Rent/.test(await page.locator('main').innerText())) throw new Error('it did not arrive in October');
   const ov = await page.evaluate((yr) => {
@@ -6854,7 +7021,7 @@ await test('keyboard: the arrow keys step through the budget months', async () =
   // Land on a known month first. The arrows clamp at either end of the year,
   // so starting from "whatever month it is today" makes this test fail every
   // December for a reason that has nothing to do with the arrows.
-  await page.getByRole('button', { name: /^Mar$/ }).click();
+  await pickMonth(page, 'Mar');
   await page.waitForTimeout(500);
   const start = await month();
   if (start !== 2) throw new Error('clicking Mar did not select March: ' + start);
@@ -6934,7 +7101,7 @@ await test('budget: an envelope category carries its unspent target forward', as
   const { ctx, page } = await ctxPage({ stub: optIn });
   await page.goto(BASE + '#/envelopes', { waitUntil: 'load' });
   await settled(page);
-  await page.getByRole('button', { name: /^Mar$/ }).click();
+  await pickMonth(page, 'Mar');
   await page.waitForTimeout(600);
   const row = page.locator('.bva-row', { hasText: 'Utilities' }).first();
   await row.waitFor();
@@ -6947,7 +7114,7 @@ await test('budget: an envelope category carries its unspent target forward', as
   const food = page.locator('.bva-row', { hasText: 'Food' }).first();
   if (await food.locator('.carry-note').count() > 0) throw new Error('Food carried a balance without being opted in');
   // January is the first month, so there is nothing behind it to carry.
-  await page.getByRole('button', { name: /^Jan$/ }).click();
+  await pickMonth(page, 'Jan');
   await page.waitForTimeout(500);
   const janTarget = (await page.locator('.bva-row', { hasText: 'Utilities' }).first().locator('.bva-target').innerText()).replace(/[^0-9.]/g, '');
   if (janTarget !== '290.00') throw new Error('January Utilities target is ' + janTarget + ', not the plain 290.00');
@@ -8021,7 +8188,7 @@ await test('flow: the month arrows either side of the strip step a month at a ti
   const month = () => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('cf_budgetMonth')); } catch { return null; } });
   // June: far enough from either end that both arrows have somewhere to go in
   // any month of the year the suite is run in.
-  await page.getByRole('button', { name: /^Jun$/ }).click();
+  await pickMonth(page, 'Jun');
   await page.waitForTimeout(500);
   if (await month() !== 5) throw new Error('clicking Jun did not select June');
   await page.getByRole('button', { name: 'Next month' }).first().click();

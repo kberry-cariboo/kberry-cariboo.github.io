@@ -1,4 +1,4 @@
-import { genId, useMemo, useState } from "../lib/runtime.js";
+import { genId, safeStorage, useMemo, useState } from "../lib/runtime.js";
 import { dollarsToCents } from "../lib/migrate.js";
 import { humanShortDate, localDateStr, parseDate } from "../lib/dates.js";
 import { fmt } from "../lib/format.js";
@@ -43,6 +43,34 @@ import { toast } from "./auth-misc.js";
     }
     return rows.map((r) => r.map((f) => f.trim()));
   }
+  // Remembering a bank (review §3). Each bank's export has its own header
+  // row, so the header row is the key: the next statement from the same bank
+  // opens with the columns, sign and date order chosen last time. Kept on this
+  // device only — it describes files on this device, not the budget.
+  export const CSV_MAPS_KEY = "cf_csv_maps";
+  export function csvLayoutKey(headers: string[]): string {
+    return (headers || []).map((h) => String(h || "").trim().toLowerCase().replace(/\s+/g, " ")).join("|");
+  }
+  export interface CsvMapping { dateCol: number; descCol: number; amountMode: string; amountCol: number; debitCol: number; creditCol: number; flipSign: boolean; dateOrder: CsvDateOrder | null }
+  // A saved mapping is only used if every column it names still exists.
+  export function usableCsvMapping(m: any, width: number): CsvMapping | null {
+    if (!m || typeof m !== "object") return null;
+    const col = (c) => Number.isInteger(c) && c >= -1 && c < width;
+    if (![m.dateCol, m.descCol, m.amountCol, m.debitCol, m.creditCol].every(col)) return null;
+    if (m.amountMode !== "single" && m.amountMode !== "split") return null;
+    return { dateCol: m.dateCol, descCol: m.descCol, amountMode: m.amountMode, amountCol: m.amountCol, debitCol: m.debitCol, creditCol: m.creditCol,
+      flipSign: !!m.flipSign, dateOrder: m.dateOrder === "dmy" || m.dateOrder === "mdy" ? m.dateOrder : null };
+  }
+  const readCsvMaps = () => { try { return JSON.parse(safeStorage.get(CSV_MAPS_KEY) || "{}") || {}; } catch (e) { return {}; } };
+  export const loadCsvMapping = (headers: string[]) => usableCsvMapping(readCsvMaps()[csvLayoutKey(headers)], (headers || []).length);
+  export const saveCsvMapping = (headers: string[], m: CsvMapping) => {
+    const all = readCsvMaps();
+    all[csvLayoutKey(headers)] = m;
+    // The twenty most recent layouts is plenty for anyone's banks.
+    const keys = Object.keys(all);
+    if (keys.length > 20) keys.slice(0, keys.length - 20).forEach((k) => delete all[k]);
+    safeStorage.set(CSV_MAPS_KEY, JSON.stringify(all));
+  };
   // Which way round a file's nn/nn/yyyy dates are. Canadian banks export
   // both: month-first (US style) and day-first. The two can't be told apart
   // from one ambiguous row, so the order is decided once per file
@@ -164,6 +192,7 @@ import { toast } from "./auth-misc.js";
     const [debitCol, setDebitCol] = useState(-1);
     const [creditCol, setCreditCol] = useState(-1);
     const [flipSign, setFlipSign] = useState(false);
+    const [remembered, setRemembered] = useState(false);
     // The order the file's dates were detected in (null: can't tell), whether
     // it has any dd/mm-or-mm/dd dates at all, and the order actually used.
     const dateValues = useMemo(() => dateCol >= 0 ? dataRows.map((r) => r[dateCol]) : [], [dataRows, dateCol]);
@@ -245,6 +274,18 @@ import { toast } from "./auth-misc.js";
             setAmountMode("single");
             setAmountCol(guessedAmount);
           }
+          const saved = loadCsvMapping(hdr);
+          setRemembered(!!saved);
+          if (saved) {
+            setDateCol(saved.dateCol);
+            setDescCol(saved.descCol);
+            setAmountMode(saved.amountMode);
+            setAmountCol(saved.amountCol);
+            setDebitCol(saved.debitCol);
+            setCreditCol(saved.creditCol);
+            setFlipSign(saved.flipSign);
+            setDateOrderPick(saved.dateOrder);
+          }
           setFileName(file.name);
           setStep("map");
         } catch (err) {
@@ -311,7 +352,7 @@ import { toast } from "./auth-misc.js";
         const matchedOcc = !matchedEntry && valid ? matchOccurrence(date, amountCents) : null;
         const isDuplicate = !!matchedEntry || !!matchedOcc;
         const duplicateReason = matchedOcc ? `Already scheduled: ${matchedOcc.desc} on ${humanShortDate(localDateStr(matchedOcc.date))}` : matchedEntry ? "Already entered with this date and amount" : "";
-        return { i, date, desc, amountCents, type, valid, isDuplicate, duplicateReason };
+        return { i, date, desc, amountCents, type, valid, isDuplicate, duplicateReason, dupKind: matchedOcc ? "scheduled" : matchedEntry ? "entered" : "" };
       });
     }, [dataRows, dateCol, dateOrder, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, step, existingEntries, scheduledOccurrences]);
     // All hooks must run before this — React requires the same hooks in the
@@ -426,6 +467,7 @@ import { toast } from "./auth-misc.js";
         monthlyAmounts: null,
         importedFrom: fileName || "CSV"
       }));
+      saveCsvMapping(headers, { dateCol, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, dateOrder: dateOrderPick });
       onImport(newEntries);
       toast(`Imported ${newEntries.length} entr${newEntries.length === 1 ? "y" : "ies"} from ${fileName}`);
       close();
@@ -459,6 +501,10 @@ import { toast } from "./auth-misc.js";
           {parseErr && <div className="field-error-text mt-8">{parseErr}</div>}
         </>}
         {step === "map" && <>
+          {remembered && <div className="notice notice--sm mb-12" data-tone="info" role="status">
+            <Icon name="check-circle" size={14} />
+            <span className="notice-msg">Set up the way you imported this bank's file last time.</span>
+          </div>}
           <div className="txl mb-14">
             {fileName}
             {" — "}
@@ -547,6 +593,12 @@ import { toast } from "./auth-misc.js";
               {" row"}
               {parsedRows.length !== 1 ? "s" : ""}
               {" will be imported"}
+              {(() => {
+                const v = parsedRows.filter((r) => r.valid);
+                const sch = v.filter((r) => r.dupKind === "scheduled").length;
+                const dup = v.filter((r) => r.dupKind === "entered").length;
+                return <span className="csvimport-counts">{` \u2014 ${v.length - sch - dup} new \u00B7 ${dup} likely duplicate${dup === 1 ? "" : "s"} \u00B7 ${sch} already scheduled`}</span>;
+              })()}
             </span>
             <label className="cf-row cf-gap-6" style={{ fontSize: 12 }}>
               <input

@@ -600,7 +600,10 @@ export const RUNWAY_DAYS = 90;
     "Gifts / Events": "#8E4585",
     "Other": "#8F8A26"
   };
-  export const DEFAULT_ENTRIES_COLS = ["desc", "type", "amount", "startDate", "schedule", "until", "category", "notes"];
+  // No "type" column (review §2.7): an amount's colour and sign already say
+  // income, expense or transfer. A saved order that still lists it is filtered
+  // at render, so nobody's synced preference needs migrating.
+  export const DEFAULT_ENTRIES_COLS = ["desc", "amount", "startDate", "schedule", "until", "category", "notes"];
   export const DEFAULT_BUDGET_COLS = ["desc", "category", "income", "expense", "balance"];
   export const BUDGET_COL_LABELS = { desc: "Description", category: "Category", income: "Income", expense: "Expense", balance: "Balance" };
   export const ENTRIES_COL_LABELS = {

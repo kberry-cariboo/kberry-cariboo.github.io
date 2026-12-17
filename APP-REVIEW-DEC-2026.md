@@ -267,8 +267,10 @@ the September audit.
 > Upcoming is left-aligned, and a "Mark paid" label appears on hover with a
 > mouse. The charts moved to a new **Reports** page (sidebar, bottom of
 > Today, key `5`), and Customize works per page.
-> **Not done:** swipe to mark paid on mobile, and the two-column desktop
-> layout.
+> **Done (v198):** the two-column desktop layout — from 1200 px, Upcoming
+> sits beside an *Alerts and insights* column (ending soon, drift, what
+> changed, net worth). Swipe right to mark paid already works on Upcoming,
+> which uses the same swipeable ledger row as Flow.
 
 Today is three stat tiles, a list and then a full analytics dashboard. Make it
 answer *"am I OK until payday?"* at a glance, and move the analytics to its own
@@ -291,7 +293,20 @@ place.
   **Reports** tab, or behind "Year at a glance ›". Today is 2,900 px tall in
   December.
 
-### 2.3 Flow
+### 2.3 ~~Flow~~ ✅
+
+> **Done (v198).** The month is a header, `‹ September 2026 ▾ ›`; pressing
+> the name opens a grid of the twelve months, which keeps the closing
+> balance on each, the months under the threshold and the months a search
+> matches. Swiping the ledger still changes month. The month summary reads
+> *surplus · in · out · closes* on one line and sticks under the header on
+> desktop. Categories in the list are a dot plus text at the description's
+> size. The calendar shows each day's net in the corner (balance on hover)
+> and tints spending days by how heavy they are. The curve was already
+> auto-scaled and coloured.
+> **Not done:** one signed Amount column on narrow desktops (the list's
+> columns are user-ordered, so this needs its own design), and drag-to-compare
+> on the curve.
 
 - **Merge the month strip into the header** as `‹ September 2026 ›` with swipe,
   and drop the 12-pill row. It costs 50 px, clips on mobile, and never shows
@@ -306,7 +321,15 @@ place.
 - **Curve:** auto-scale the y-axis, colour it, and drag across two dates to
   compare.
 
-### 2.4 Envelopes
+### 2.4 ~~Envelopes~~ ✅
+
+> **Done (v198).** Each row is the name and bar, the figure (`$0.00 /
+> $560.00 ›`), and one quiet line under it: "$520.00 scheduled · $40.00
+> free", or in coral "$60.00 over plan". Bars are green when the plan lands
+> exactly on the target, amber inside the last 10%, coral when over. A
+> chevron says the row opens. **Move money…** (row menu) lowers one target
+> and raises another by the same amount, with undo. Tests:
+> `tests/money-tools.mjs` and a browser test.
 
 - **Simplify the right column.** It currently reads `$0.00 / $560.00 +$520.00
   scheduled $40.00 unplanned`: four numbers in two sizes. Proposal: name and a
@@ -327,9 +350,12 @@ place.
 > Custom…*) replace the Repeats toggle, with a live sentence such as "Every
 > second Thursday · next Sep 3 · ends never". *Save as template* moved into a
 > ⋯ menu. Tests: `tests/entry-form.mjs`.
-> **Not done:** the calculator keypad, and a locale-formatted date field. The
-> date field is the browser's own `<input type="date">`, which follows the
-> browser's language, not the app's.
+> **Done (v198):** the amount takes a sum — `120+45`, `3*12.50` — shows
+> "= $165.00" under the field, and keeps the answer when you leave it.
+> **Not done:** a custom on-screen keypad (phones show their own decimal pad,
+> which has no `+`), and a locale-formatted date field. The date field is the
+> browser's own `<input type="date">`, which follows the browser's language,
+> not the app's.
 
 The form is a stack of native controls. This is the screen to make delightful.
 
@@ -349,7 +375,7 @@ The form is a stack of native controls. This is the screen to make delightful.
 - **Footer:** *Save* as the primary action and *Cancel* secondary. Move
   *Save as Template* into a ⋯ menu.
 
-### 2.6 ~~Navigation and shell~~ ✅ (sidebar and palette)
+### 2.6 ~~Navigation and shell~~ ✅
 
 > **Done (v197).** A desktop sidebar appears at **1400 px**, not 1280: the
 > layout's breakpoint ladder allows only 1000 / 1200 / 1400. It holds Today,
@@ -357,8 +383,15 @@ The form is a stack of native controls. This is the screen to make delightful.
 > **⌘K / Ctrl K** palette jumps to any screen or Settings section, finds an
 > entry, adds one, switches year and exports a backup. Number keys 1–5 open
 > the main pages.
-> **Not done:** the sync indicator, the name in the avatar menu, and year and
-> account switchers in the sidebar.
+> **Done (v198), with your changes to the shell:** the sidebar starts at
+> 1200 px and folds to an icon rail (its top button, or `[`), remembered per
+> device. The logo and year sit at the far left of the header; Alerts is a
+> bell beside the avatar; content and footer use the full width. A sync chip
+> beside the bell appears while a save is in flight ("Syncing") or after one
+> failed ("Not saved"); the offline chip covers offline. The avatar menu
+> shows the household's name.
+> **Not done:** year and account switchers in the sidebar — the year stays
+> beside the logo, where you asked for it.
 
 - **Desktop sidebar** at ≥1280 px: Today, Flow, Envelopes, Plan, Reports,
   Alerts, Settings, with the year and account switchers at the bottom. At
@@ -370,7 +403,18 @@ The form is a stack of native controls. This is the screen to make delightful.
   ⚠ Offline).
 - **The avatar menu:** show the member's name and household on desktop.
 
-### 2.7 Smaller polish
+### 2.7 ~~Smaller polish~~ ✅
+
+> **Done (v198).** Entries: no Type column; schedules read "Weekly", "Every
+> 2 weeks", "Every 3 months"; active filters show as removable chips with
+> *Clear all*; column grips appear only on hover. Goals' empty state offers
+> an example sized to the household (three months of its spending) and
+> *Suggest a goal*. The Insights notice gives the two set-up options one
+> line each, linking to Settings → AI key. The footer's build tag opens
+> **What's new** (kept by hand in `src/lib/whats-new.ts`, checked against
+> the build number, rather than generated from commit titles). `theme-color`
+> is set for both schemes, and the manifest has *Add entry*, *Today* and
+> *Envelopes* shortcuts.
 
 - **Entries:**
   - drop the Type column (colour and sign already carry it);
@@ -387,7 +431,23 @@ The form is a stack of native controls. This is the screen to make delightful.
 
 ---
 
-## 3. Usability
+## 3. ~~Usability~~ ✅
+
+> **Done (v198).** All six:
+> - Deleting a repeating entry that has run offers **End it today**, **End
+>   it on…** and **Delete everywhere, including past years** (type
+>   "delete").
+> - Editing one asks **Apply changes from**: this month, a month you pick, or
+>   all time.
+> - From 1 December, Today shows **Set up 2027** with a three-step sheet:
+>   opening balance, one-offs to copy (untick any), targets.
+> - CSV import remembers each bank's columns, sign and date order (keyed on
+>   the header row), and the preview counts *new · likely duplicates ·
+>   already scheduled*.
+> - Undo now covers marking paid (one or many), skipping a date and adding a
+>   year.
+> - A ⌘K entry result opens its editor; on Entries, Enter in a search with
+>   one match does the same.
 
 - **Deleting repeating entries (after this round's fix).** Delete now *ends* a
   repeating entry that has run. To remove one completely you have to delete it

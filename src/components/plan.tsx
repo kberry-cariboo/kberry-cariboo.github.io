@@ -1,6 +1,6 @@
 import { genId, useContext, useEffect, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
-import { getCurrentBalance, humanShortDate, todayStr } from "../lib/dates.js";
+import { getCurrentBalance, humanShortDate, isOutflowEvent, todayStr } from "../lib/dates.js";
 import { ASSET_KINDS, assetKindLabel, netWorthSummary } from "../lib/networth.js";
 import { ExportBar, downloadCSV, fmt, fmtAxisK, moneySymbol, printView, roundMoney } from "../lib/format.js";
 import { CartesianGrid, DEFAULT_ALERT_THRESHOLD, HouseholdContext, Legend, Line, LineChart, MONTHS, ResponsiveContainer, Tooltip, XAxis, YAxis, autoFocusOnDesktop, debtStrategyFinding, haptic, simulateDebtStrategy, useLS } from "../lib/app-data.js";
@@ -308,6 +308,27 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
             actionLabel="+ Add Goal"
             onAction={() => openGoalForm(null)}
           />
+          {(() => {
+            // Review §2.7: an example to start from, sized to this household —
+            // three months of its own spending, saved over a year.
+            const yearOut = (flow || []).filter((r) => isOutflowEvent(r)).reduce((a, r) => a + (r.amount || 0), 0);
+            const monthly = Math.round(yearOut / 12);
+            if (monthly <= 0) return null;
+            const target = Math.ceil(monthly * 3 / 10000) * 10000;
+            const d = new Date(); d.setFullYear(d.getFullYear() + 1);
+            const by = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+            return <div className="goal-suggest">
+              <div className="goal-suggest-ex">
+                {"For example: "}<strong>Emergency fund</strong>{` \u2014 ${fmt(target)} by ${MONTHS[d.getMonth()]} ${d.getFullYear()}, about ${fmt(Math.ceil(target / 12 / 100) * 100)} a month (three months of your spending).`}
+              </div>
+              <button type="button" className="cf-btn cf-btn--secondary cf-btn--md" onClick={() => {
+                openGoalForm(null);
+                setGoalForm((f) => ({ ...f, name: "Emergency fund", target: String(centsToDollars(target)), monthly: String(centsToDollars(Math.ceil(target / 12 / 100) * 100)), targetDate: by }));
+              }}>
+                Suggest a goal
+              </button>
+            </div>;
+          })()}
         </div> : <>
         {gq && <div className="notice notice--sm mb-12" data-tone="warn" role="status">
           <Icon name="search" size={12} style={{ marginRight: 4, verticalAlign: -2 }} />
@@ -704,13 +725,13 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
               const e = ev.recurEvery || 1;
               if (u === "semimonth") return `2\xD7/mo`;
               if (u === "monthend" || u === "monthweekday") return `Monthly`;
-              if (u === "week" && e === 2) return "Bi-weekly";
-              if (u === "week") return `Every ${e} wk`;
-              if (u === "month") return e === 1 ? "Monthly" : `Every ${e} mo`;
+              if (u === "week" && e === 2) return "Every 2 weeks";
+              if (u === "week") return e === 1 ? "Weekly" : `Every ${e} weeks`;
+              if (u === "month") return e === 1 ? "Monthly" : `Every ${e} months`;
               if (u === "year") return "Yearly";
             }
             if (count === 24) return "2\xD7/mo";
-            if (count === 26) return "Bi-weekly";
+            if (count === 26) return "Every 2 weeks";
             return `${count}\xD7/yr`;
           })(),
           isAuto: true

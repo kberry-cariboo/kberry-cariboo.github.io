@@ -74,7 +74,7 @@ export interface CommandPaletteProps {
   addNextYear?: () => void;
   exportBackup?: () => void;
   toggleDark?: () => void;
-  findEntry: (desc: string) => void;
+  findEntry: (desc: string, id?: unknown) => void;
 }
 
 export function CommandPalette({ years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, toggleDark, findEntry }: CommandPaletteProps) {
@@ -138,7 +138,7 @@ export function CommandPalette({ years, activeYear, entries, youTitles, go, setA
       const d = String(e.desc || "").trim();
       if (!d || seen.has(d.toLowerCase())) return;
       seen.add(d.toLowerCase());
-      out.push({ id: "entry:" + e.id, label: d, group: "Entries", hint: fmt(signedAmount(e as Parameters<typeof signedAmount>[0]), true), run: () => findEntry(d) });
+      out.push({ id: "entry:" + e.id, label: d, group: "Entries", hint: fmt(signedAmount(e as Parameters<typeof signedAmount>[0]), true), run: () => findEntry(d, e.id) });
     });
     return out;
   }, [years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, toggleDark, findEntry]);

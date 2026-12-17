@@ -131,6 +131,7 @@ node tests/csv-import.mjs     # CSV dates and amounts, browser-free
 node tests/invariants.mjs     # the data rules checked on every entries change, browser-free
 node tests/budget-actions.mjs # add / edit / delete / undo / roll-forward writes, browser-free
 node tests/format.mjs         # money and dates in every offered locale, browser-free
+node tests/money-tools.mjs    # envelope moves and "120+45" amounts, browser-free
 node tests/command-palette.mjs # the ⌘K palette's matching and ranking, browser-free
 node tests/entry-form.mjs     # entry form category picker, schedule chips, next date, browser-free
 node tests/anomaly.mjs        # category anomaly detection, browser-free
