@@ -426,6 +426,33 @@ import type { Cents, Id, DateStr, Entry, FlowEvent, FlowRow, OverridesByYear, Ye
     next.push({ ...data, id: newId, startDate: data.repeats ? localDateStr(newStartD) : data.startDate });
     return { entries: next, newId, splitDate: localDateStr(boundary) };
   }
+  // What deleting an entry should do to it. A repeating entry can run across
+  // several budget years, so removing it outright also wipes every year it
+  // has already been part of. Instead, an entry with an occurrence before
+  // the delete is ended the day before: the months already behind you keep
+  // it, and nothing is scheduled from the delete date on. Returns that end
+  // date, or null when the entry should really be removed: a one-time entry,
+  // a repeating one with no occurrence yet, or one that has already ended
+  // (there is nothing left to stop, so the delete is a deliberate removal).
+  export function expireDateForDelete(e: Entry, now: Date = new Date()): DateStr | null {
+    if (!e || !e.repeats) return null;
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayS = localDateStr(today);
+    const start = parseDate(e.startDate);
+    if (!start || start >= today) return null;
+    if (e.recurEnd && e.recurEnd < todayS) return null;
+    // startDate before today isn't enough on its own: a weekly entry on
+    // Fridays that started Wednesday has no occurrence yet.
+    const probe = { ...e, recurEnd: "" };
+    let hasPast = false;
+    for (let yr = start.getFullYear(); yr <= today.getFullYear() && !hasPast; yr++) {
+      hasPast = expandEntries([probe], yr, {}).some((ev) => ev.date < today);
+    }
+    if (!hasPast) return null;
+    const end = new Date(today);
+    end.setDate(end.getDate() - 1);
+    return localDateStr(end);
+  }
   // After a split, occurrence-keyed data (overrides, mark-paid flags) dated
   // on/after the split boundary belongs to the new segment; earlier keys stay
   // with the original. Remapped keys whose dates the new pattern doesn't

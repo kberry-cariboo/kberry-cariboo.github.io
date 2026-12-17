@@ -135,7 +135,7 @@ import { SectionNav } from "./misc-ui.js";
           ["Edit recurring entry", "Changes the entry, and so every occurrence of it."],
           ["Skip this occurrence", "Drops a single date — a month you didn't pay, a bill that was waived. Skipped dates are listed above the grid for that month, each with a Restore button."],
           ["Reset occurrence", "Removes an override and puts the originally scheduled amount back."],
-          ["Delete entry", "Removes the entry and all of its scheduled occurrences. The toast that follows offers an undo."],
+          ["Delete entry", "Removes the entry and all of its scheduled occurrences. A repeating entry that has already been used is ended yesterday instead, so earlier dates — past budget years included — keep it and nothing is scheduled from today on. The toast that follows offers an undo."],
           ["Undo, generally", "Removing a category or a budget year, resetting a year of targets, removing a budget target and restoring a backup all raise the same undo toast. Ctrl+Z (Cmd+Z on a Mac) does the same thing as its button. Marking an occurrence paid has no toast \u2014 the tick is its own undo."]
         ] },
         { sub: "Marking things paid" },

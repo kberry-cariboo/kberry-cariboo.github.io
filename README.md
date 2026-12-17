@@ -90,7 +90,7 @@ project in `supabase-config.js`, Anthropic and the holiday feed. A new
 external host has to be added there, and the regression suite's `csp:` test
 fails on any violation on the main screens.
 
-The app is **TypeScript** under `src/`: ES modules, components in `.tsx`, entered at `src/main.ts`. `build.js` bundles them with esbuild (pinned in `package.json` and `package-lock.json`) into a single inline script in `index.html`, between `src/bootstrap-head.js` and `src/bootstrap-tail.js`. The page is still one self-contained file with no runtime dependencies. esbuild only strips the types; `npm run typecheck` (tsc, also in CI) is what checks them. Imports keep `.js` specifiers, which both resolve to the `.ts` file.
+The app is **TypeScript** under `src/`: ES modules, components in `.tsx`, entered at `src/main.ts`. `build.js` bundles them with esbuild (pinned in `package.json` and `package-lock.json`) into a single inline script in `index.html`, between `src/bootstrap-head.js` and `src/bootstrap-tail.js`. The page is still one self-contained file with no runtime dependencies. esbuild only strips the types; `npm run typecheck` (tsc, also in CI) is what checks them. Two TypeScripts are installed on purpose: the typecheck runs TypeScript 7 (the native compiler, installed under the alias `typescript7`), while `typescript` stays on 6.0 because typescript-eslint parses with TypeScript's JavaScript API, which 7 doesn't have yet and typescript-eslint doesn't support past 6.0. When typescript-eslint supports 7, drop the alias, move `typescript` to 7 and point the typecheck script back at plain `tsc`. Imports keep `.js` specifiers, which both resolve to the `.ts` file.
 
 Each file imports what it uses from the others. They used to be fragments of one shared scope, joined in a fixed order, and a cross-file reference was invisible until the concatenated whole ran. React, ReactDOM and Recharts stay as the vendored globals from `src/vendor/` (typed in `src/globals.d.ts`), and JSX compiles to `React.createElement` against that React global; there is no automatic JSX runtime to import.
 
@@ -319,7 +319,7 @@ CF_TEST_PG=1 node tests/sync-sql.mjs
 ```
 
 Playwright is resolved from a local install, `PLAYWRIGHT_LIB`, or the global
-npm root. **CI pins the version** (`playwright@1.63.0` in
+npm root. **CI pins the version** (`playwright@1.66.0` in
 `.github/workflows/build.yml`); it used to install whatever npm had published
 that morning, which is how a suite passing locally on 1.56.1 threw on the
 runner when `page.accessibility` was removed upstream. Your global install can
@@ -328,7 +328,7 @@ browser test fails in CI and not here — run the suite against the pinned one:
 
 ```bash
 mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null
-PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright@1.63.0
+PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright@1.66.0
 cd -   # back to the repo
 PLAYWRIGHT_LIB=/tmp/pw/node_modules/playwright/index.mjs \
   CHROMIUM_PATH=/opt/pw-browsers/chromium node tests/regression.mjs
@@ -378,8 +378,8 @@ where those files came from. What's in there now:
 
 | file | package | version |
 | --- | --- | --- |
-| `react-bundle.js` | `react` + `react-dom` | 19.3.0 |
-| `supabase-client.js` | `@supabase/supabase-js` | 2.116.0 |
+| `react-bundle.js` | `react` + `react-dom` | 19.3.1 |
+| `supabase-client.js` | `@supabase/supabase-js` | 2.120.1 |
 | `mini-recharts.js` | — | hand-written, no upstream |
 
 The two packaged bundles are pinned by SHA-256 in `src/vendor/SHA256SUMS`, and

@@ -1,5 +1,5 @@
 import { genId, useEffect, useMemo, useState } from "../lib/runtime.js";
-import { isArchived, signedAmount } from "../lib/dates.js";
+import { expireDateForDelete, isArchived, signedAmount } from "../lib/dates.js";
 import { fmt, fmtDate, fmtVarRange } from "../lib/format.js";
 import { DEFAULT_ENTRIES_COLS, ENTRIES_COL_LABELS, WEEKDAYS, eventMatchesSearch, scheduleSentence, useIsCoarsePointer, useIsMobile, useLS } from "../lib/app-data.js";
 import { Card, CatChip, ConfirmDialog, EmptyState, GridPagination, PillToggle, SheetHandle, cumulativeRows, paginateRows, useInfiniteScroll } from "./primitives.js";
@@ -17,7 +17,8 @@ import type { Entry } from "../types.js";
     activeYear: number;
     apiKey?: string;
     isOffline?: boolean;
-    onDeleted?: (...args: any[]) => any;
+    /** Deletes entries by id: repeating ones that have already run are ended instead (useBudgetActions). */
+    deleteEntries?: (ids: any[]) => any;
     templates?: any[];
     setTemplates?: (...args: any[]) => any;
     globalSearch?: string;
@@ -35,8 +36,7 @@ import type { Entry } from "../types.js";
     filterStatus?: any[];
     setFilterStatus?: (...args: any[]) => any;
   }
-  export function EntriesView({ entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, onDeleted = () => {
-  }, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
+  export function EntriesView({ entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, deleteEntries = null, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
   }, filter = "all", setFilter = () => {
   }, filterCats = [], setFilterCats = () => {
   }, filterScheds = [], setFilterScheds = () => {
@@ -173,23 +173,32 @@ import type { Entry } from "../types.js";
       setBulkCat("");
       clearSel();
     };
-    const bulkDelete = () => {
-      const ids = new Set(selIds);
+    // Without the app's deleteEntries (a view rendered on its own), a plain
+    // removal with one undo for the whole selection.
+    const removeEntries = (idList) => {
+      if (deleteEntries) return deleteEntries(idList);
+      const ids = new Set(idList);
       const removed = entries.filter((e) => ids.has(e.id));
       setEntries((prev) => prev.filter((e) => !ids.has(e.id)));
+      pushUndo(`${removed.length} ${removed.length === 1 ? "entry" : "entries"} deleted`, () => setEntries((prev) => [...prev, ...removed]));
+    };
+    const bulkDelete = () => {
       // One undo for the whole selection rather than one per row, so undoing a
       // ten-row delete is one press.
-      pushUndo(`${removed.length} ${removed.length === 1 ? "entry" : "entries"} deleted`, () => setEntries((prev) => [...prev, ...removed]));
+      removeEntries([...selIds]);
       setConfirmBulkDelete(false);
       clearSel();
     };
     const [confirmDelEntry, setConfirmDelEntry] = useState(null);
     const confirmDelete = () => {
-      const deleted = entries.find((e) => e.id === confirmDelEntry);
-      setEntries((prev) => prev.filter((e) => e.id !== confirmDelEntry));
+      removeEntries([confirmDelEntry]);
       setConfirmDelEntry(null);
-      if (deleted) onDeleted(deleted);
     };
+    // What the confirm dialogs say depends on whether a delete removes the
+    // entry or only ends a repeating one that has already run.
+    const delTarget = confirmDelEntry !== null ? entries.find((e) => e.id === confirmDelEntry) : null;
+    const delTargetEnd = delTarget && deleteEntries ? expireDateForDelete(delTarget) : null;
+    const bulkEnding = confirmBulkDelete && deleteEntries ? entries.filter((e) => selIds.has(e.id) && expireDateForDelete(e)).length : 0;
     const yearScoped = !searchAllYears;
     const visibleCols = cols.filter((c) => c !== "actions");
     // Memoized so opening a context menu, toggling a mobile filter sheet, or
@@ -719,8 +728,9 @@ import type { Entry } from "../types.js";
         />
       </Card>
       {confirmDelEntry !== null && <ConfirmDialog
-        title="Delete Entry?"
-        message="This will permanently remove this entry and all its scheduled occurrences. This cannot be undone."
+        title={delTargetEnd ? "End Repeating Entry?" : "Delete Entry?"}
+        message={delTargetEnd ? `"${delTarget.desc}" repeats and has already been used, so it isn't removed: it ends on ${fmtDate(delTargetEnd, null)}. Every earlier date, including past budget years, is kept; nothing is scheduled from today on. The toast that follows offers an undo.` : "This will permanently remove this entry and all its scheduled occurrences. The toast that follows offers an undo."}
+        confirmLabel={delTargetEnd ? "End entry" : "Delete"}
         onConfirm={confirmDelete}
         onCancel={() => setConfirmDelEntry(null)}
       />}
@@ -752,7 +762,7 @@ import type { Entry } from "../types.js";
       />
       {confirmBulkDelete && <ConfirmDialog
         title={`Delete ${selIds.size} ${selIds.size === 1 ? "entry" : "entries"}?`}
-        message={`Every scheduled occurrence of ${selIds.size === 1 ? "this entry" : "these entries"} disappears from the budget. The toast that follows offers one undo.`}
+        message={bulkEnding ? `${bulkEnding === selIds.size ? (selIds.size === 1 ? "This entry repeats" : "These entries repeat") : `${bulkEnding} of ${selIds.size} repeat`} and ${bulkEnding === 1 ? "has" : "have"} already been used, so ${bulkEnding === 1 ? "it is" : "they are"} ended yesterday instead of removed: earlier dates, including past budget years, are kept.${bulkEnding < selIds.size ? " The rest disappear from the budget completely." : ""} The toast that follows offers one undo.` : `Every scheduled occurrence of ${selIds.size === 1 ? "this entry" : "these entries"} disappears from the budget. The toast that follows offers one undo.`}
         confirmLabel="Delete"
         confirmVariant="danger"
         onCancel={() => setConfirmBulkDelete(false)}

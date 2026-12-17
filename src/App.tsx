@@ -240,7 +240,7 @@ import { useAppNotices } from "./app/use-app-notices.js";
     }, [members, sessionUser]);
     const canWrite = myRole !== "viewer";
     const householdCtx = useMemo(() => ({ members, sessionUser, accounts, logActivity, canWrite, myRole }), [members, sessionUser, accounts, logActivity, canWrite, myRole]);
-    const { pushUndoEntryDelete, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
+    const { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
     useThemeAndFormat({ darkMode, sessionUser, locale, currency });
     const yearRoving = useRovingTabs(".year-pill-btn");
     const { yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioFlows, sortedConfigs, setAccountFilter, activeAccount, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow } = useFlows({ entries, yearConfigs, overridesByYr, holidays, holidayRegionCode, accounts, activeYear });
@@ -793,7 +793,7 @@ import { useAppNotices } from "./app/use-app-notices.js";
                   activeYear={activeYear}
                   budgetColOrder={budgetColOrder}
                   setBudgetColOrder={setBudgetColOrder}
-                  onDeleted={(e) => pushUndoEntryDelete(e)}
+                  deleteEntries={deleteEntries}
                   onAddNextYear={activeYear === latestYear ? addNextYearInline : null}
                   skippedOccurrences={skippedOccurrences}
                 />}
@@ -832,7 +832,7 @@ import { useAppNotices } from "./app/use-app-notices.js";
                   activeYear={activeYear}
                   apiKey={aiApiKey}
                   isOffline={isOffline}
-                  onDeleted={(e) => pushUndoEntryDelete(e)}
+                  deleteEntries={deleteEntries}
                   templates={templates}
                   setTemplates={setTemplates}
                   globalSearch={globalSearch}
