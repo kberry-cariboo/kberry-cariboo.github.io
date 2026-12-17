@@ -1,4 +1,4 @@
-import { useMemo } from "../lib/runtime.js";
+import { useCallback, useMemo } from "../lib/runtime.js";
 import { setHolidayRegion, setStoredHolidays } from "../lib/holidays.js";
 import { accountIdOf, buildYearFlows, computeFlow } from "../lib/dates.js";
 import { accountOpenings, useLS } from "../lib/app-data.js";
@@ -104,12 +104,13 @@ const FORECAST_DAYS = 92;
     // entries expanded into the missing years, for forecasting only. Nothing
     // is stored, and only the views that look ahead read it; year lists,
     // comparisons and search stay on the real years. Events in a projected
-    // year carry `projected: true`.
+    // year carry `projected: true`. `all` is the same for the whole household
+    // (no account filter), which is what notifications are about.
     const forecast = useMemo(() => {
       const last = sortedConfigs.length ? sortedConfigs[sortedConfigs.length - 1].year : null;
       const horizon = new Date();
       horizon.setDate(horizon.getDate() + FORECAST_DAYS);
-      if (last === null || horizon.getFullYear() <= last) return { flows: viewFlows, projectedYears: [] };
+      if (last === null || horizon.getFullYear() <= last) return { flows: viewFlows, all: yearFlows, projectedYears: [] };
       const projectedYears = [];
       for (let y = last + 1; y <= horizon.getFullYear(); y++) projectedYears.push(y);
       const configs = [...sortedConfigs, ...projectedYears.map((year) => ({ year, openingBalance: 0 }))];
@@ -117,9 +118,25 @@ const FORECAST_DAYS = 92;
       projectedYears.forEach((y) => (all[y] || []).forEach((ev) => {
         ev.projected = true;
       }));
-      return { flows: activeAccount ? accountView(all, configs.map((yc) => yc.year)) : all, projectedYears };
+      return { flows: activeAccount ? accountView(all, configs.map((yc) => yc.year)) : all, all, projectedYears };
       // accountView closes over accounts, sortedConfigs and activeAccount.
-    }, [entries, overridesByYr, sortedConfigs, viewFlows, activeAccount, accounts]);
+    }, [entries, overridesByYr, sortedConfigs, viewFlows, yearFlows, activeAccount, accounts]);
+    // The same projection on demand, for a longer look ahead than Today's
+    // (the bills calendar covers twelve months). Household-wide, and only
+    // computed when asked for.
+    const forecastAhead = useCallback((days) => {
+      const last = sortedConfigs.length ? sortedConfigs[sortedConfigs.length - 1].year : null;
+      const horizon = new Date();
+      horizon.setDate(horizon.getDate() + days);
+      if (last === null || horizon.getFullYear() <= last) return yearFlows;
+      const extra = [];
+      for (let y = last + 1; y <= horizon.getFullYear(); y++) extra.push(y);
+      const all = buildYearFlows(entries, [...sortedConfigs, ...extra.map((year) => ({ year, openingBalance: 0 }))], overridesByYr);
+      extra.forEach((y) => (all[y] || []).forEach((ev) => {
+        ev.projected = true;
+      }));
+      return all;
+    }, [entries, overridesByYr, sortedConfigs, yearFlows]);
     const activeFlow = viewFlows[activeYear] || [];
     const activeOpenBal = useMemo(() => {
       if (!activeAccount) return openBalOf(yearFlows);
@@ -130,5 +147,5 @@ const FORECAST_DAYS = 92;
     }, [activeAccount, accounts, sortedConfigs, activeYear, yearConfigs, yearFlows, viewFlows]);
     const prevYearConfigured = yearConfigs.some((yc) => Number(yc.year) === Number(activeYear) - 1);
     const prevYearFlow = prevYearConfigured ? yearFlows[activeYear - 1] || [] : [];
-  return { forecastFlows: forecast.flows, projectedYears: forecast.projectedYears, yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioActive, scenarioFlows, sortedConfigs, openBalOf, accountFilter, setAccountFilter, activeAccount, accountYearFlows, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow };
+  return { forecastAhead, forecastFlows: forecast.flows, forecastAllFlows: forecast.all, projectedYears: forecast.projectedYears, yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioActive, scenarioFlows, sortedConfigs, openBalOf, accountFilter, setAccountFilter, activeAccount, accountYearFlows, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow };
   }

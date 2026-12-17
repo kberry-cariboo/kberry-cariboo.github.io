@@ -251,14 +251,17 @@ import { YearRolloverCard } from "./components/year-rollover.js";
     // ids at read time, because the thing it describes may not exist any more
     // — "Rent deleted" has to keep reading correctly after the entry is gone,
     // which is exactly when someone wants to know about it.
-    const logActivity = useCallback((kind, what) => {
+    // `ref` (optional) ties an entry line to its entry and the version before
+    // the change, for Activity's Open and Restore (lib/entry-history.ts).
+    const logActivity = useCallback((kind, what, ref = void 0) => {
       if (!what) return;
       setActivity((prev) => [{
         id: genId(),
         at: (new Date()).toISOString(),
         by: sessionUser?.id || void 0,
         kind,
-        what
+        what,
+        ...ref ? { ref } : {}
       }, ...Array.isArray(prev) ? prev : []].slice(0, ACTIVITY_LIMIT));
     }, [setActivity, sessionUser]);
     // Whether this account may change anything. The server is the boundary —
@@ -294,10 +297,10 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       if (id !== void 0) setEntryEditRequest({ id });
     }, [setTab, setFlowSub, setGlobalSearch]);
     const householdCtx = useMemo(() => ({ members, sessionUser, accounts, logActivity, canWrite, myRole }), [members, sessionUser, accounts, logActivity, canWrite, myRole]);
-    const { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, skipOccurrence, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, completed, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
+    const { restoreEntryVersion, deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, skipOccurrence, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, completed, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
     useThemeAndFormat({ darkMode, sessionUser, locale, currency });
     const yearRoving = useRovingTabs(".year-pill-btn");
-    const { forecastFlows, projectedYears, yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioFlows, sortedConfigs, setAccountFilter, activeAccount, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow } = useFlows({ entries, yearConfigs, overridesByYr, holidays, holidayRegionCode, accounts, activeYear });
+    const { forecastAhead, forecastFlows, forecastAllFlows, projectedYears, yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioFlows, sortedConfigs, setAccountFilter, activeAccount, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow } = useFlows({ entries, yearConfigs, overridesByYr, holidays, holidayRegionCode, accounts, activeYear });
     // Skipped occurrences never appear in activeFlow (expandEntries drops
     // them before they reach it) — this is the one place that reads
     // overridesByYr directly to surface them so a skip can be found and
@@ -369,7 +372,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       return () => window.removeEventListener("cf:quickadd", h);
     }, []);
     useKeyboardShortcuts({ setTab, setFlowSub, setPlanSub, setBudgetMonth, setGlobalSearch, undoStackRef, undoLast, tab });
-    const { navLowInfo, navLowAlert, lowBannerKey, showLowBanner, setLowBannerDismissed } = useLowBalance({ activeFlow, viewFlows, activeYear, alertThresh });
+    const { navLowInfo, navLowAlert, lowBannerKey, showLowBanner, setLowBannerDismissed } = useLowBalance({ activeFlow, viewFlows: forecastFlows, activeYear, alertThresh });
     // The calendar day *here*, not in UTC. toISOString() was returning the UTC
     // date, which west of Greenwich rolls over in the afternoon — from 5pm
     // local (4pm in winter) every key gated on this already pointed at
@@ -381,7 +384,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
     const todayKey = todayStr();
     useGoalRollovers({ goals, entries, setGoals, setEntries, logActivity });
     const { appFindings, appNotices } = useAppNotices({ activeFlow, activeYear, debtData, debtExtra, canWrite, showLowBanner, tab, navLowInfo, alertThresh, lowBannerKey, setLowBannerDismissed, setTab, showBackupNudge, dismissBackup, entries, setEntries, yearConfigs, setActiveYear, setYouSub });
-    const { notifyEnabled, setNotifyEnabled, notifPerm, notifyHour, setNotifyHour, pushState, enableNotifications, disableNotifications } = useNotifications({ household, yearFlows, completed, alertThresh, activeYear, activeFlow, navLowInfo, todayKey });
+    const { notifyEnabled, setNotifyEnabled, notifPerm, notifyHour, setNotifyHour, pushState, enableNotifications, disableNotifications } = useNotifications({ household, yearFlows: forecastAllFlows, completed, alertThresh, activeYear, activeFlow, navLowInfo, todayKey });
     const tabs = [
       { id: "today", label: "Today", icon: "home" },
       { id: "flow", label: "Flow", icon: "trending-up" },
@@ -889,6 +892,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
                 forecastFlows={forecastFlows}
                 projectedYears={projectedYears}
                 onAddNextYear={() => addNextYearInline({ stay: true })}
+                onOpenEntry={paletteFindEntry}
                 yearConfigs={sortedConfigs}
                 alertThreshold={alertThresh}
                 activeYear={activeYear}
@@ -1070,6 +1074,9 @@ import { YearRolloverCard } from "./components/year-rollover.js";
               />}
               {tab === "help" && <HelpView />}
               {tab === "you" && <SettingsView
+                calendarFlows={forecastAhead}
+                onOpenEntry={paletteFindEntry}
+                restoreEntryVersion={canWrite ? restoreEntryVersion : null}
                 youSub={youSub}
                 setYouSub={setYouSub}
                 categories={categories}

@@ -3,6 +3,13 @@
 // about, not a commit title. Add the new version's entry when CF_VERSION in
 // src/bootstrap-head.js moves; tests/help-ia.mjs checks the two agree.
 export const WHATS_NEW: { version: string; items: string[] }[] = [
+  { version: "v199", items: [
+    "Reports \u2192 Subscriptions lists your repeating charges with what each costs a year, and flags the ones whose price went up.",
+    "Settings \u2192 Notifications can download your bills as a calendar file for Google, Apple or Outlook.",
+    "Import a bank statement as OFX or QFX as well as CSV \u2014 no columns to map.",
+    "Settings \u2192 Activity can open the entry a change was about, and restore the version from before an edit, an end or a delete.",
+    "The low-balance warning and notifications look past 31 December, into a year you haven\u2019t added yet.",
+  ] },
   { version: "v198", items: [
     "The menu on the left folds down to icons (press [ or the arrow at its foot) and the page uses the full width of the screen.",
     "Alerts moved to the bell beside your picture, and a small chip there says when a change is still syncing.",

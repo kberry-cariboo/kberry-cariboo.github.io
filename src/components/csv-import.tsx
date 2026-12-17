@@ -6,6 +6,7 @@ import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { FieldLabel, PillToggle, SheetHandle, Toggle } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
 import { toast } from "./auth-misc.js";
+import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
   // Minimal, dependency-free CSV parser (RFC 4180-ish): handles quoted
   // fields with embedded commas/newlines and doubled-quote escapes, since
   // real bank exports routinely quote the description column. A naive
@@ -193,6 +194,9 @@ import { toast } from "./auth-misc.js";
     const [creditCol, setCreditCol] = useState(-1);
     const [flipSign, setFlipSign] = useState(false);
     const [remembered, setRemembered] = useState(false);
+    // Set when the file was OFX/QFX: its columns are known, so the mapping
+    // step only asks for the category.
+    const [ofxInfo, setOfxInfo] = useState<{ count: number; skipped: number; currency: string | null } | null>(null);
     // The order the file's dates were detected in (null: can't tell), whether
     // it has any dd/mm-or-mm/dd dates at all, and the order actually used.
     const dateValues = useMemo(() => dateCol >= 0 ? dataRows.map((r) => r[dateCol]) : [], [dataRows, dateCol]);
@@ -242,6 +246,7 @@ import { toast } from "./auth-misc.js";
       setRowCats({});
       setCatErr("");
       setCatCount(0);
+      setOfxInfo(null);
     };
     const close = () => {
       reset();
@@ -252,7 +257,34 @@ import { toast } from "./auth-misc.js";
       const reader = new FileReader();
       reader.onload = (ev) => {
         try {
-          const rows = parseCSV(String(ev.target.result || ""));
+          const text = String(ev.target.result || "");
+          if (looksLikeOfx(text) || /\.(ofx|qfx)$/i.test(file.name || "")) {
+            const stmt = parseOfx(text);
+            if (!stmt.transactions.length) {
+              setParseErr(stmt.skipped
+                ? "That OFX file has transactions, but none could be read (missing date or amount)."
+                : "That OFX file has no transactions in it.");
+              return;
+            }
+            setHeaders(OFX_HEADERS);
+            setDataRows(ofxToRows(stmt));
+            setParseErr("");
+            setDateCol(0);
+            setDescCol(1);
+            setAmountMode("single");
+            setAmountCol(2);
+            setDebitCol(-1);
+            setCreditCol(-1);
+            setFlipSign(false);
+            setDateOrderPick(null);
+            setRemembered(false);
+            setOfxInfo({ count: stmt.transactions.length, skipped: stmt.skipped, currency: stmt.currency });
+            setFileName(file.name);
+            setStep("map");
+            return;
+          }
+          setOfxInfo(null);
+          const rows = parseCSV(text);
           if (rows.length < 2) {
             setParseErr("That file doesn't look like a CSV with a header row and at least one data row.");
             return;
@@ -467,7 +499,7 @@ import { toast } from "./auth-misc.js";
         monthlyAmounts: null,
         importedFrom: fileName || "CSV"
       }));
-      saveCsvMapping(headers, { dateCol, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, dateOrder: dateOrderPick });
+      if (!ofxInfo) saveCsvMapping(headers, { dateCol, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, dateOrder: dateOrderPick });
       onImport(newEntries);
       toast(`Imported ${newEntries.length} entr${newEntries.length === 1 ? "y" : "ies"} from ${fileName}`);
       close();
@@ -480,20 +512,20 @@ import { toast } from "./auth-misc.js";
       <option value={-1}>{placeholder}</option>
       {headers.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}
     </select>;
-    return <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Import CSV">
+    return <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Import bank file">
       <div className="modal-card csvimport-modal-card" onClick={(e) => e.stopPropagation()}>
         <SheetHandle onDismiss={close} />
         <div className="cf-row-between mb-16">
-          <div className="modal-title-lg" style={{ marginBottom: 0 }}>Import CSV</div>
+          <div className="modal-title-lg" style={{ marginBottom: 0 }}>Import bank file</div>
           <button onClick={close} aria-label="Close" className="cf-close-x">✕</button>
         </div>
         {step === "upload" && <>
           <label className="csvimport-drop-zone">
             <Icon name="upload" size={22} />
-            <span>Choose a CSV file</span>
+            <span>Choose a CSV, OFX or QFX file</span>
             <input
               type="file"
-              accept=".csv,text/csv"
+              accept=".csv,.ofx,.qfx,text/csv,application/x-ofx,application/vnd.intu.qfx"
               className="hidden"
               onChange={(e) => handleFile(e.target.files[0])}
             />
@@ -505,6 +537,19 @@ import { toast } from "./auth-misc.js";
             <Icon name="check-circle" size={14} />
             <span className="notice-msg">Set up the way you imported this bank's file last time.</span>
           </div>}
+          {ofxInfo ? <div className="txl mb-14">
+            {fileName}
+            {" \u2014 "}
+            {ofxInfo.count}
+            {ofxInfo.count === 1 ? " transaction" : " transactions"}
+            {ofxInfo.currency ? ` in ${ofxInfo.currency}` : ""}
+            {". OFX files say which column is which, so there's nothing to map."}
+            {ofxInfo.skipped > 0 && <div className="hint mt-4">
+              {ofxInfo.skipped}
+              {ofxInfo.skipped === 1 ? " transaction was" : " transactions were"}
+              {" missing a date or amount and will be left out."}
+            </div>}
+          </div> : <>
           <div className="txl mb-14">
             {fileName}
             {" — "}
@@ -555,6 +600,7 @@ import { toast } from "./auth-misc.js";
               {colOptions(creditCol, setCreditCol, "— Select —")}
             </div>
           </div>}
+          </>}
           <div className="mt-12">
             <FieldLabel
               helpLabel="Default category"

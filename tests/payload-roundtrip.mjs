@@ -159,7 +159,11 @@ const payload = {
   // One record has no `by`, which is what a household of one logs, and it has
   // to come back without the key rather than with a null.
   activity: [
-    { id: 'a2', at: '2026-08-01T10:05:00.000Z', by: UID, kind: 'entry', what: 'Added Rent — -$1,650.00' },
+    // An entry line with a ref (review §4.12): the saved version has to come
+    // back field for field, so Activity can still restore it after a reload.
+    { id: 'a3', at: '2026-08-01T10:10:00.000Z', by: UID, kind: 'entry', what: 'Edited Rent — $1,650.00 → $1,700.00',
+      ref: { entryId: 'e9', op: 'edit', snap: { id: 'e1', desc: 'Rent', amount: 165000, repeats: true, recurDays: [], monthlyAmounts: [1, 2] } } },
+    { id: 'a2', at: '2026-08-01T10:05:00.000Z', by: UID, kind: 'entry', what: 'Added Rent — -$1,650.00', ref: { entryId: 'e1', op: 'add' } },
     { id: 'a1', at: '2026-08-01T10:00:00.000Z', kind: 'goal', what: 'Added the goal Roof' },
   ],
   // Three settings that used to be the device's alone.
@@ -289,7 +293,7 @@ for (const k of PREF_KEYS) {
     issues.push({ label: 'a live column stores JSON', sent: '(none)', got: liveJson });
   }
   const acts = psql(`select count(*) from activity_log where household_id='${HID}';`);
-  if (acts !== '2') issues.push({ label: 'activity_log rows', sent: '2', got: acts });
+  if (acts !== '3') issues.push({ label: 'activity_log rows', sent: '3', got: acts });
   const solo = psql(`select coalesce(by_user::text,'NULL') from activity_log where household_id='${HID}' and id='a1';`);
   if (solo !== 'NULL') issues.push({ label: 'an activity record with no author stores null', sent: 'NULL', got: solo });
   const sets = psql(`select array_to_string(dash_hidden_ids,',') || '|' || array_to_string(deleted_copy_id_list,',') || '|' || array_to_string(rollover_categories,',')

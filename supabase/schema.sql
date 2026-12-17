@@ -317,6 +317,39 @@ create table if not exists activity_log (
   what text,
   primary key (household_id, id)
 );
+-- Entry history (review §4.12). An activity line about an entry names the
+-- entry and what happened to it, and for an edit, an end or a delete keeps the
+-- entry as it was before, so Activity can open the entry and put that version
+-- back. One row per such line, keyed by the line's id; it goes when the line
+-- does. The snap_* columns are an entry's own columns, all nullable: a field
+-- the version didn't have comes back absent rather than as a default.
+create table if not exists entry_versions (
+  household_id uuid not null references households(id) on delete cascade,
+  activity_id text not null,                -- activity_log.id of the line
+  entry_id text,                            -- the entry the line is about now
+  op text check (op in ('add', 'edit', 'end', 'delete', 'restore')),
+  snap_id text,                             -- null: no earlier version (an add)
+  description text,
+  type text,
+  amount numeric(14,2),
+  start_date date,
+  repeats boolean,
+  recur_every int,
+  recur_unit text,
+  recur_days int[],
+  recur_nth int,
+  banking_day boolean,
+  account_id text,
+  to_account_id text,
+  recur_end date,
+  category text,
+  notes text,
+  monthly_amounts numeric[],
+  created_by uuid,
+  transfer_direction text,
+  copied_from text,
+  primary key (household_id, activity_id)
+);
 
 -- Statutory holidays, one row per date. These decide when payroll that falls on
 -- a closed day is actually deposited (the budget marks the row rather than
@@ -692,6 +725,7 @@ alter table assets enable row level security;
 alter table goals enable row level security;
 alter table debts enable row level security;
 alter table activity_log enable row level security;
+alter table entry_versions enable row level security;
 alter table entry_override_history enable row level security;
 alter table holidays enable row level security;
 alter table holiday_years enable row level security;
@@ -852,6 +886,10 @@ create policy "member read debts" on debts
 
 drop policy if exists "member read activity_log" on activity_log;
 create policy "member read activity_log" on activity_log
+  for select using (is_household_member(household_id));
+
+drop policy if exists "member read entry_versions" on entry_versions;
+create policy "member read entry_versions" on entry_versions
   for select using (is_household_member(household_id));
 
 drop policy if exists "member read entry_override_history" on entry_override_history;
@@ -1597,6 +1635,47 @@ begin
         select 1 from jsonb_array_elements(d->'activity') x(value)
         where cf_id(x.value->>'id') = l.id
       );
+
+    -- A line's saved version (entry_versions) is written once with the line
+    -- and never changes, so a version already stored is left alone.
+    insert into entry_versions (household_id, activity_id, entry_id, op, snap_id, description, type, amount,
+                                start_date, repeats, recur_every, recur_unit, recur_days, recur_nth, banking_day,
+                                account_id, to_account_id, recur_end, category, notes, monthly_amounts,
+                                created_by, transfer_direction, copied_from)
+    select hid,
+           cf_id(a.value->>'id'),
+           cf_id(r->>'entryId'),
+           case when r->>'op' in ('add', 'edit', 'end', 'delete', 'restore') then r->>'op' end,
+           cf_id(s->>'id'),
+           s->>'desc',
+           case when s->>'type' in ('income', 'expense', 'transfer') then s->>'type' end,
+           cf_num(s->>'amount'),
+           cf_date(s->>'startDate'),
+           cf_bool(s->>'repeats'),
+           cf_int(s->>'recurEvery'),
+           s->>'recurUnit',
+           case when jsonb_typeof(s->'recurDays') = 'array' then cf_int_array(s->'recurDays') end,
+           cf_int(s->>'recurNth'),
+           cf_bool(s->>'bankingDay'),
+           nullif(s->>'accountId', ''),
+           nullif(s->>'toAccountId', ''),
+           cf_date(s->>'recurEnd'),
+           s->>'category',
+           s->>'notes',
+           case when jsonb_typeof(s->'monthlyAmounts') = 'array' then cf_num_array(s->'monthlyAmounts') end,
+           cf_uuid(s->>'userId'),
+           case when s->>'transferDirection' in ('in', 'out') then s->>'transferDirection' end,
+           cf_id(s->>'copiedFrom')
+    from jsonb_array_elements(d->'activity') a(value),
+         lateral (select a.value->'ref' as r) rr,
+         lateral (select case when jsonb_typeof(rr.r->'snap') = 'object' then rr.r->'snap' end as s) ss
+    where cf_id(a.value->>'id') is not null
+      and jsonb_typeof(rr.r) = 'object'
+    on conflict (household_id, activity_id) do nothing;
+
+    delete from entry_versions v
+    where v.household_id = hid
+      and not exists (select 1 from activity_log l where l.household_id = hid and l.id = v.activity_id);
   end if;
 
   -- debts ---------------------------------------------------------------------
@@ -2189,14 +2268,43 @@ begin
       'debtSimExcluded', to_jsonb(s.debt_sim_excluded),
       -- Newest first, the order the client keeps it in and the order the
       -- Activity page reads. jsonb_strip_nulls so a record logged by a
-      -- household of one comes back without a `by` it never had.
+      -- household of one comes back without a `by` it never had, and a line
+      -- with no saved version without a `ref` (strip_nulls is recursive, so a
+      -- version's absent fields stay absent too; the client sends a ref with
+      -- its nulls already stripped, so the round trip is exact).
       'activity', coalesce((
         select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
           'id', cf_id_json(l.id),
           'at', l.at,
           'by', l.by_user,
           'kind', l.kind,
-          'what', l.what
+          'what', l.what,
+          'ref', (select jsonb_build_object(
+                    'entryId', cf_id_json(v.entry_id),
+                    'op', v.op,
+                    'snap', case when v.snap_id is not null then jsonb_build_object(
+                      'id', cf_id_json(v.snap_id),
+                      'desc', v.description,
+                      'type', v.type,
+                      'amount', v.amount,
+                      'startDate', to_char(v.start_date, 'YYYY-MM-DD'),
+                      'repeats', v.repeats,
+                      'recurEvery', v.recur_every,
+                      'recurUnit', v.recur_unit,
+                      'recurDays', to_jsonb(v.recur_days),
+                      'recurNth', v.recur_nth,
+                      'bankingDay', v.banking_day,
+                      'accountId', v.account_id,
+                      'toAccountId', v.to_account_id,
+                      'recurEnd', to_char(v.recur_end, 'YYYY-MM-DD'),
+                      'category', v.category,
+                      'notes', v.notes,
+                      'monthlyAmounts', to_jsonb(v.monthly_amounts),
+                      'userId', v.created_by,
+                      'transferDirection', v.transfer_direction,
+                      'copiedFrom', cf_id_json(v.copied_from)
+                    ) end)
+                  from entry_versions v where v.household_id = hid and v.activity_id = l.id)
         )) order by l.at desc nulls last, l.id desc)
         from activity_log l where l.household_id = hid), '[]'::jsonb),
       -- Rebuilt from the debts table, not read back out of the legacy jsonb

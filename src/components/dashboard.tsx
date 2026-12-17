@@ -2,9 +2,10 @@ import { genId, useEffect, useMemo, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { depositShiftNote, getCurrentBalance, getMonthSummaries, monthlyEquivalent, signedAmount, startOfToday, todayStr } from "../lib/dates.js";
 import { findAmountDrift } from "../lib/drift.js";
+import { auditSubscriptions } from "../lib/subscriptions.js";
 import { netWorthSummary } from "../lib/networth.js";
 import { categoryDetail } from "../lib/cat-detail.js";
-import { ExportBar, MINUS, downloadCSV, fmt, fmtAxisK, printView, roundMoney } from "../lib/format.js";
+import { ExportBar, MINUS, downloadCSV, fmt, fmtAxisK, fmtDate, printView, roundMoney } from "../lib/format.js";
 import { Area, AreaChart, Bar, BarChart, CAT_PALETTE, CartesianGrid, Cell, Legend, Line, LineChart, MONTHS, Pie, PieChart, RUNWAY_DAYS, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, haptic, notifyStorageWriteFailure, railTone, useIsMobile } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { Card, CatChip, CategoryDetailSheet, ChartTip, ChartToggle, HelpTip, LedgerRow, PillToggle, SectionTitle, SheetHandle, Sparkline, getCatColor, useMoreBelow, useTweenedNumber } from "./primitives.js";
@@ -171,6 +172,8 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
     forecastFlows?: any;
     projectedYears?: number[];
     onAddNextYear?: (() => void) | null;
+    /** Open an entry in the Entries editor (the palette's "find entry"). */
+    onOpenEntry?: ((desc: string, id: string | number) => void) | null;
     yearConfigs: YearConfig[];
     alertThreshold: any;
     activeYear: number;
@@ -203,7 +206,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
   }, setEntries = () => {
   }, completed = {}, dashHidden = {}, setDashHidden = () => {
   }, dashOrder = [], setDashOrder = () => {
-  }, debtData = {}, assets = [], forecastFlows = null, projectedYears = [], onAddNextYear = null }: DashboardViewProps) {
+  }, debtData = {}, assets = [], forecastFlows = null, projectedYears = [], onAddNextYear = null, onOpenEntry = null }: DashboardViewProps) {
     // Every event Today can look ahead to, across budget years and into any
     // year not added yet (projected), in date order. The active year's flow
     // alone ends on 31 December, which is where the 90-day strip and the low
@@ -706,6 +709,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       { id: "topCatsChart", label: "Top expense categories", size: "narrow", page: "reports" },
       { id: "incomeSources", label: "Income sources", size: "half", page: "reports" },
       { id: "bvaYear", label: "Envelopes (year)", size: "half", page: "reports" },
+      { id: "subscriptions", label: "Subscriptions", size: "full", page: "reports" },
       { id: "debtSnap", label: "Debt snapshot", size: "full", page: "reports" },
       { id: "summary", label: "Monthly summary table", size: "full", page: "reports" },
       { id: "yoy", label: "Year-over-Year comparison", size: "full", page: "reports" }
@@ -735,7 +739,68 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       () => findAmountDrift(entries, overridesByYr, { asOf: todayStr() }),
       [entries, overridesByYr]
     );
+    // The subscriptions audit (review §4.3): small repeating charges, what
+    // each costs over the coming year, and the ones whose price went up.
+    // src/lib/subscriptions.ts decides what counts.
+    const subAudit = useMemo(
+      () => auditSubscriptions(entries, overridesByYr, { asOf: todayStr() }),
+      [entries, overridesByYr]
+    );
+    const [subsAll, setSubsAll] = useState(false);
     const WIDGET_RENDER = {
+      subscriptions: () => <Card className="subs-card">
+        <SectionTitle
+          help="Repeating charges that look like subscriptions or memberships: anything with a name like Netflix, gym or software, and any other repeating expense of $100 or less charged monthly or less often. The yearly figure is what the next twelve months will cost at today's price. A price rise is spotted two ways: you edited the amount upward from a month on, or the payments you've recorded keep coming in above what the entry says."
+        >
+          Subscriptions
+        </SectionTitle>
+        {subAudit.items.length === 0 ? <p className="hint subs-empty">
+          No subscriptions found. Repeating expenses of $100 or less, or with a name like a streaming service, gym or software, show up here with what they cost a year.
+        </p> : <>
+          <div className="subs-summary">
+            <div className="subs-total">
+              <span className="subs-total-figure">{fmt(subAudit.totalAnnual)}</span>
+              <span className="hint">{" a year \u00b7 about "}{fmt(subAudit.monthlyAverage)}{" a month \u00b7 "}{subAudit.items.length}{subAudit.items.length === 1 ? " subscription" : " subscriptions"}</span>
+            </div>
+            {subAudit.rises.length > 0 && <span className="subs-rise-pill">
+              {"\u2191 "}{subAudit.rises.length}{subAudit.rises.length === 1 ? " price went up" : " prices went up"}
+            </span>}
+          </div>
+          <div className="subs-list" role="list">
+            {(subsAll ? subAudit.items : subAudit.items.slice(0, 8)).map((it) => <div key={it.entryId} className="subs-row" role="listitem">
+              <div className="subs-row-main">
+                <div className="subs-desc">{it.desc}</div>
+                <div className="hint">
+                  {it.cadence}{" \u00b7 "}{fmt(it.amount)}
+                  {it.nextDate && <>{" \u00b7 next "}{fmtDate(it.nextDate, activeYear)}</>}
+                </div>
+                {it.rise && <div className="subs-rise">
+                  {"\u2191 "}{it.rise.kind === "edit" ? "Up from " : "Paying "}
+                  {it.rise.kind === "edit" ? fmt(it.rise.from) : fmt(it.rise.to)}
+                  {it.rise.kind === "edit"
+                    ? <>{" to "}{fmt(it.rise.to)}{it.rise.since ? <>{" on "}{fmtDate(it.rise.since, activeYear)}</> : null}</>
+                    : <>{", entry says "}{fmt(it.rise.from)}</>}
+                  {" (+"}{Math.round(it.rise.pct * 100)}{"%)"}
+                </div>}
+              </div>
+              <div className="subs-row-figure">
+                <div className="subs-annual">{fmt(it.annual)}</div>
+                <div className="hint">a year</div>
+              </div>
+              {onOpenEntry && <button
+                className="cf-btn cf-btn--secondary cf-btn--compact"
+                onClick={() => onOpenEntry(it.desc, it.entryId)}
+                aria-label={`Edit ${it.desc}`}
+              >
+                Edit
+              </button>}
+            </div>)}
+          </div>
+          {subAudit.items.length > 8 && <button className="cf-btn cf-btn--secondary cf-btn--compact subs-more" onClick={() => setSubsAll((v) => !v)}>
+            {subsAll ? "Show fewer" : `Show all ${subAudit.items.length}`}
+          </button>}
+        </>}
+      </Card>,
       runway: () => runway && <Card className="runway-card">
         <div className="lbl mb-5">Next 90 days</div>
         <div

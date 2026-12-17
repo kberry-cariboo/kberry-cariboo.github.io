@@ -462,8 +462,9 @@ import type { Entry } from "../types.js";
         <button
           onClick={() => setShowCsvImport(true)}
           className="cf-btn cf-btn--secondary cf-btn--md cf-btn--nowrap"
+          title="Import a bank statement: CSV, OFX or QFX"
         >
-          Import CSV
+          Import CSV / OFX
         </button>
         <button onClick={openNew} className="cf-btn cf-btn--primary cf-btn--md cf-btn--nowrap">
           + Add Entry

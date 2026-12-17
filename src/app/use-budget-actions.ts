@@ -4,6 +4,7 @@ import { applyYearRollforward, planYearRollforward, yearRollforwardParts } from 
 import { fmt, fmtDate } from "../lib/format.js";
 import { MONTHS } from "../lib/app-data.js";
 import { toast } from "../components/auth-misc.js";
+import { entryRef, planEntryRestore } from "../lib/entry-history.js";
   // A description short enough for a log line, without cutting a word in half
   // when it already fits.
   export const logDesc = (d) => {
@@ -47,8 +48,8 @@ import { toast } from "../components/auth-misc.js";
       });
       const removedIds = new Set(removed.map((e) => e.id));
       setEntries((prev) => prev.filter((e) => !removedIds.has(e.id)).map((e) => endById.has(e.id) ? { ...e, recurEnd: endById.get(e.id) } : e));
-      removed.forEach((e) => logActivity("entry", `Deleted ${logDesc(e.desc)} \u2014 ${fmt(signedAmount(e), true)}`));
-      expired.forEach((e) => logActivity("entry", `Ended ${logDesc(e.desc)} \u2014 last date ${fmtDate(endById.get(e.id), null)}, earlier dates kept`));
+      removed.forEach((e) => logActivity("entry", `Deleted ${logDesc(e.desc)} \u2014 ${fmt(signedAmount(e), true)}`, entryRef("delete", e.id, e)));
+      expired.forEach((e) => logActivity("entry", `Ended ${logDesc(e.desc)} \u2014 last date ${fmtDate(endById.get(e.id), null)}, earlier dates kept`, entryRef("end", e.id, e)));
       const copyIds = removed.filter((e) => e.copiedFrom !== void 0).map((e) => e.copiedFrom);
       if (copyIds.length) setDeletedCopyIds((prev) => {
         const next = { ...prev };
@@ -84,7 +85,7 @@ import { toast } from "../components/auth-misc.js";
       // copied from the plan, so nearly every one read "Fully spent" and
       // could never say anything. Targets change when someone sets them:
       // Envelopes offers "Use the plan as targets" for exactly this.
-      logActivity("entry", `Added ${logDesc(entry.desc)} \u2014 ${fmt(signedAmount(entry), true)}`);
+      logActivity("entry", `Added ${logDesc(entry.desc)} \u2014 ${fmt(signedAmount(entry), true)}`, entryRef("add", entry.id));
       return entry;
     };
     // Single save path for entry edits: recurring entries with history are
@@ -101,7 +102,10 @@ import { toast } from "../components/auth-misc.js";
       const before = entries.find((e) => e.id === editedId);
       const renamed = before && before.desc !== data.desc;
       const repriced = before && before.amount !== data.amount;
-      logActivity("entry", `Edited ${logDesc(before ? before.desc : data.desc)}` + (renamed ? ` \u2014 renamed to ${logDesc(data.desc)}` : "") + (repriced ? ` \u2014 ${fmt(before.amount)} \u2192 ${fmt(data.amount)}` : ""));
+      logActivity("entry", `Edited ${logDesc(before ? before.desc : data.desc)}` + (renamed ? ` \u2014 renamed to ${logDesc(data.desc)}` : "") + (repriced ? ` \u2014 ${fmt(before.amount)} \u2192 ${fmt(data.amount)}` : ""),
+        // The version before the edit, under the id the entry has from now on
+        // (a split gives the new segment a new id), so Activity can put it back.
+        entryRef("edit", res.newId || editedId, before));
       if (res.newId) {
         setOverridesByYr((prev) => {
           const next = {};
@@ -255,5 +259,37 @@ import { toast } from "../components/auth-misc.js";
       const parts = yearRollforwardParts(plan.counts, latestYear);
       toast(parts.length ? `Year ${y} added — ${parts.join(", ")}.` : `Year ${y} added — recurring entries carry forward automatically.`);
     };
-  return { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, skipOccurrence, latestYear, addNextYearInline };
+    // Putting back the version an activity line saved (review §4.12). A
+    // deleted entry comes back as it was, with its id, so the dates recorded
+    // against it reattach; an ended one runs on again; an edit is undone
+    // like any edit — from this month on, the months behind keep what they
+    // were. The first two go on the undo stack; the edit, like every entry
+    // edit, does not (restoring the line after it reverses it).
+    const restoreEntryVersion = (line) => {
+      const ref = line && line.ref;
+      const plan = planEntryRestore(entries, ref);
+      if (plan.action === "none") {
+        toast(plan.reason, "info");
+        return plan;
+      }
+      if (plan.action === "edit") {
+        saveEntryEdit(plan.targetId, plan.data);
+        toast(`${logDesc(plan.data.desc)} restored from this month on.`);
+        return plan;
+      }
+      const entry = plan.entry;
+      const prevVersion = entries.find((e) => String(e.id) === String(entry.id));
+      setEntries((prev) => plan.action === "readd"
+        ? [...prev.filter((e) => String(e.id) !== String(entry.id)), entry]
+        : prev.map((e) => String(e.id) === String(entry.id) ? entry : e));
+      logActivity("entry", `Restored ${logDesc(entry.desc)}` + (plan.action === "readd" ? " \u2014 put back after a delete" : " \u2014 runs on as before"), entryRef("restore", entry.id));
+      pushUndo(`${logDesc(entry.desc)} restored`, () => {
+        setEntries((prev) => prevVersion
+          ? prev.map((e) => String(e.id) === String(entry.id) ? prevVersion : e)
+          : prev.filter((e) => String(e.id) !== String(entry.id)));
+      });
+      toast(`${logDesc(entry.desc)} restored.`);
+      return plan;
+    };
+  return { restoreEntryVersion, deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, skipOccurrence, latestYear, addNextYearInline };
   }

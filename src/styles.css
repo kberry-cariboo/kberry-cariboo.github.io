@@ -1777,6 +1777,7 @@
         .activity-row{display:flex;align-items:flex-start;gap:var(--space-10);padding:var(--space-10) 0;
           border-bottom:1px solid var(--border);}
         .activity-row:last-child{border-bottom:none;}
+        .activity-actions{display:flex;gap:var(--space-6);flex-shrink:0;align-self:center;flex-wrap:wrap;justify-content:flex-end;}
         .activity-kind{flex-shrink:0;min-width:58px;text-align:center;font-size:var(--fs-3xs);
           font-weight:700;letter-spacing:0.04em;text-transform:uppercase;
           padding:var(--space-4) var(--space-8);border-radius:var(--radius-6);background:var(--stripe);
@@ -2102,6 +2103,26 @@
           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .drift-row-figure{text-align:right;flex-shrink:0;}
         .drift-suggested{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-lg);}
+        /* Subscriptions audit (Reports): one row per charge, the yearly cost on
+           the right; a price rise is the news, so it alone takes colour. */
+        .subs-summary{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12);
+          flex-wrap:wrap;margin-bottom:var(--space-8);}
+        .subs-total{display:flex;align-items:baseline;gap:var(--space-8);flex-wrap:wrap;}
+        .subs-total-figure{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-xl);}
+        .subs-rise-pill{font-size:var(--fs-xs);font-weight:600;color:var(--red);background:var(--redLt);
+          border-radius:var(--radius-20);padding:var(--space-4) var(--space-12);}
+        .subs-list{display:flex;flex-direction:column;}
+        .subs-row{display:flex;align-items:center;gap:var(--space-14);padding:var(--space-10) 0;
+          border-bottom:1px solid var(--border);}
+        .subs-row:last-child{border-bottom:none;}
+        .subs-row-main{flex:1;min-width:0;}
+        .subs-desc{font-weight:600;font-size:var(--fs-md);margin-bottom:var(--space-2);
+          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .subs-rise{font-size:var(--fs-xs);font-weight:600;color:var(--red);margin-top:var(--space-2);}
+        .subs-row-figure{text-align:right;flex-shrink:0;}
+        .subs-annual{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-md);}
+        .subs-more{margin-top:var(--space-8);}
+        .subs-empty{margin:0;}
         .ending-soon-chip{display:inline-flex;align-items:center;gap:var(--space-8);font-size:var(--fs-xs);border-radius:var(--radius-20);padding:var(--space-8) var(--space-14);}
         .upcoming-header-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-12);}
         .upcoming-hdr-label{font-size:var(--fs-2xs);font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--textLt);}
@@ -2503,10 +2524,13 @@
           min-width:26px;min-height:29px;display:inline-flex;align-items:center;justify-content:center;}
         .month-nav-arrow:disabled{cursor:default;color:var(--border);}
         .month-picker-wrap{position:relative;}
-        .month-picker{flex-wrap:nowrap;gap:var(--space-8);}
-        .month-current{display:inline-flex;align-items:baseline;gap:var(--space-6);position:relative;
+        /* Wraps only when it must (large text on a phone): the arrows then
+           drop under the month rather than pushing the page sideways, and the
+           month's own year and caret can wrap inside the button. */
+        .month-picker{flex-wrap:wrap;gap:var(--space-8);}
+        .month-current{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:0 var(--space-6);position:relative;
           background:transparent;border:none;border-radius:var(--radius-8);padding:var(--space-4) var(--space-8);
-          font:inherit;color:var(--text);cursor:pointer;min-height:36px;}
+          font:inherit;color:var(--text);cursor:pointer;min-height:36px;min-width:0;max-width:100%;text-align:left;}
         .month-current:hover{background:color-mix(in srgb,var(--text) 6%,transparent);}
         .month-current-name{font-size:var(--fs-xl);font-weight:700;letter-spacing:-0.01em;}
         .month-current-year{font-size:var(--fs-xl);font-weight:500;color:var(--textMid);}
@@ -2519,6 +2543,11 @@
         .month-grid .month-pill{min-height:40px;justify-content:center;}
         .month-grid .month-pill[data-now="true"]:not([data-active="true"]){outline:1px dashed var(--textLt);outline-offset:-3px;}
         .month-nav-arrow{min-width:36px;min-height:36px;}
+        /* A finger needs the 44px the rest of the phone controls get. */
+        @media (pointer:coarse){
+          .month-nav-arrow{min-width:44px;min-height:44px;}
+          .month-current{min-height:44px;}
+        }
         .month-pill{position:relative;}
         .month-pill[data-match="true"]:not([data-active="true"]){background:var(--amberLt);
           color:var(--amberInk);outline:2px solid var(--amber);}
@@ -2930,6 +2959,9 @@
           .drift-row{flex-wrap:wrap;gap:var(--space-8);}
           .drift-row-main{flex:1 1 100%;}
           .drift-row-figure{text-align:left;flex:1;}
+          .subs-row{flex-wrap:wrap;gap:var(--space-8);}
+          .subs-row-main{flex:1 1 100%;}
+          .subs-row-figure{text-align:left;flex:1;display:flex;align-items:baseline;gap:var(--space-6);}
         }
         /* Same reasoning as .yoyd-done-row: a category with forty lines in it
            outruns the sheet, and the way out must not be at the far end of
