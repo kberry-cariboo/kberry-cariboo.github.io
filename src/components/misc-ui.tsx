@@ -153,6 +153,10 @@ import type { Account } from "../types.js";
       // swapping in a second glyph, so the two states are the same shape.
       case "chevron-down":
         return <svg {...common}><path d="M6 9.5 12 15.5 18 9.5" /></svg>;
+      case "chevron-left":
+        return <svg {...common}><path d="M14.5 6 8.5 12l6 6" /></svg>;
+      case "chevron-right":
+        return <svg {...common}><path d="M9.5 6l6 6-6 6" /></svg>;
       case "home":
         return <svg {...common}>
           <path d="M4 11.5 12 4l8 7.5" />

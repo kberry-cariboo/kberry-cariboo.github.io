@@ -192,6 +192,11 @@ jobs:
       - name: Check money and dates display correctly
         run: node tests/format.mjs
 
+      # Browser-free: moving money between envelopes and calculator-style
+      # amounts — both turn typing into saved cents.
+      - name: Check envelope moves and amount sums
+        run: node tests/money-tools.mjs
+
       # Browser-free: the ⌘K palette's matching and ranking.
       - name: Check the command palette finds what is typed
         run: node tests/command-palette.mjs

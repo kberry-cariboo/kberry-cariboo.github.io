@@ -2,9 +2,10 @@ import { genId, safeStorage, useContext, useEffect, useMemo, useRef, useState } 
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { accountIdOf, daysInMonth, depositShiftNote, expireDateForDelete, getMonthSummaries, isInflowEvent, isOutflowEvent, signedAmount, startOfToday } from "../lib/dates.js";
 import { categoryDetail } from "../lib/cat-detail.js";
-import { ExportBar, downloadCSV, fmt, fmtDate, printView, roundMoney } from "../lib/format.js";
+import { moveTarget } from "../lib/envelopes.js";
+import { ExportBar, downloadCSV, fmt, printView, roundMoney } from "../lib/format.js";
 import { BUDGET_COL_LABELS, DEFAULT_ALERT_THRESHOLD, DEFAULT_BUDGET_COLS, HouseholdContext, MONTHS, accountName, autoFocusOnDesktop, eventMatchesSearch, haptic, useIsCoarsePointer, useIsMobile, useLS, varianceTitle } from "../lib/app-data.js";
-import { Card, CatChip, CategoryDetailSheet, ConfirmDialog, EmptyState, GridPagination, HelpTip, KpiCard, LedgerRow, MonthPicker, SheetHandle, cumulativeRows, getCatColor, paginateRows, useInfiniteScroll } from "./primitives.js";
+import { Card, CatChip, CategoryDetailSheet, ConfirmDialog, RepeatingDeleteDialog, EmptyState, GridPagination, HelpTip, KpiCard, LedgerRow, MonthPicker, SheetHandle, cumulativeRows, getCatColor, paginateRows, useInfiniteScroll } from "./primitives.js";
 import { ContextMenu, EntryForm } from "./forms.js";
 import { Icon, OccurrenceEditModal } from "./misc-ui.js";
 import { toast } from "./auth-misc.js";
@@ -54,12 +55,13 @@ import type { Cents, Entry, FlowRow } from "../types.js";
     setBudgetTargets?: (...args: any[]) => any;
     completed?: Record<string, any>;
     toggleComplete?: (...args: any[]) => any;
+    skipOccurrenceAction?: ((occId: any) => void) | null;
     markOccurrencesPaid?: (...args: any[]) => any;
     activeYear?: number;
     budgetColOrder?: string[];
     setBudgetColOrder?: (...args: any[]) => any;
     /** Deletes entries by id: repeating ones that have already run are ended instead (useBudgetActions). */
-    deleteEntries?: (ids: any[]) => any;
+    deleteEntries?: (ids: any[], opts?: any) => any;
     onAddNextYear?: any;
     skippedOccurrences?: any[];
   }
@@ -68,7 +70,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
   }, monthIdx, setMonthIdx, alertThreshold = DEFAULT_ALERT_THRESHOLD, globalSearch = "", templates = [], setTemplates, budgetTargets = {}, setBudgetTargets, completed = {}, toggleComplete = () => {
   }, markOccurrencesPaid = () => {
   }, activeYear = (new Date()).getFullYear(), budgetColOrder = DEFAULT_BUDGET_COLS, setBudgetColOrder = () => {
-  }, deleteEntries = null, onAddNextYear = null, skippedOccurrences = [] }: BudgetViewProps) {
+  }, deleteEntries = null, onAddNextYear = null, skippedOccurrences = [], skipOccurrenceAction = null }: BudgetViewProps) {
     const isMobile = useIsMobile();
     const isCoarsePointer = useIsCoarsePointer();
     const { logActivity, accounts: hhAccounts } = useContext(HouseholdContext);
@@ -115,10 +117,15 @@ import type { Cents, Entry, FlowRow } from "../types.js";
     // recurring entries; a one-time entry's only "occurrence" is the entry
     // itself, which is what Delete already covers.
     const skipOccurrence = (ev) => {
-      if (!setOverride) return;
+      if (!setOverride && !skipOccurrenceAction) return;
       haptic();
-      setOverride(ev.id, { skipped: true });
-      toast(`Skipped "${ev.desc}" — ${MONTHS[ev.month]} ${ev.day}`);
+      // The action's undo toast says what was skipped; a second toast would
+      // only repeat it.
+      if (skipOccurrenceAction) skipOccurrenceAction(ev.id);
+      else {
+        setOverride(ev.id, { skipped: true });
+        toast(`Skipped "${ev.desc}" — ${MONTHS[ev.month]} ${ev.day}`);
+      }
       setShowOccurrenceForm(false);
       setEditingEv(null);
     };
@@ -128,10 +135,10 @@ import type { Cents, Entry, FlowRow } from "../types.js";
     };
     const [confirmDelEv, setConfirmDelEv] = useState(null);
     const requestDeleteEntry = (ev) => setConfirmDelEv(ev);
-    const confirmDeleteEntry = () => {
+    const confirmDeleteEntry = (opts = {}) => {
       if (!confirmDelEv) return;
       const orig = entries.find((e) => e.id === confirmDelEv.entryId);
-      const res = deleteEntries ? deleteEntries([confirmDelEv.entryId]) : (setEntries((prev) => prev.filter((e) => e.id !== confirmDelEv.entryId)), null);
+      const res = deleteEntries ? deleteEntries([confirmDelEv.entryId], opts) : (setEntries((prev) => prev.filter((e) => e.id !== confirmDelEv.entryId)), null);
       setConfirmDelEv(null);
       setShowOccurrenceForm(false);
       setEditingEv(null);
@@ -346,6 +353,9 @@ import type { Cents, Entry, FlowRow } from "../types.js";
     }, [monthIdx, flowSub, activeYear]);
     const [bvaModalData, setBvaModalData] = useState<{ cat: string; target: string; editCat: string | null; rollover?: boolean }>({ cat: "", target: "", editCat: null });
     const [bvaCtxMenu, setBvaCtxMenu] = useState(null);
+    // "Move money…" (review §2.4): lower one envelope's target for this month
+    // and raise another's by the same amount, so the month's plan total holds.
+    const [moveMoney, setMoveMoney] = useState(null);
     // Which envelope's breakdown is open. The row says Housing is $4,183.32
     // of $4,183.32 and stops there; the payments behind it were two screens
     // away, in Flow, behind a filter set by hand — the same gap Today's
@@ -497,7 +507,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
               category={ev.category}
               categories={categories}
               categoryColors={categoryColors}
-              className="text-9"
+              className="budget-cat-chip"
             />
           </td>;
           if (col === "income") {
@@ -682,7 +692,10 @@ import type { Cents, Entry, FlowRow } from "../types.js";
     }, [monthEvents, s, monthIdx, activeYear, openBal]);
     const calSelected = calSelDay == null ? null : calendar.flat().find((c) => c && c.day === calSelDay) || null;
     const CAL_DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const renderCalendar = () => <>
+    const renderCalendar = () => {
+      // The month's heaviest day sets the top of the heat scale.
+      const calMaxOut = Math.max(1, ...calendar.flat().filter(Boolean).map((c) => Math.max(0, -c.net)));
+      return <>
       <Card className="cf-card--flush">
         <div
           className="cal-grid"
@@ -717,6 +730,11 @@ import type { Cents, Entry, FlowRow } from "../types.js";
           className={"cal-cell" + (low ? " cal-cell--" + low : "") + (today ? " cal-cell--today" : "") + (openDay ? " cal-cell--open" : "") + (cell.events.length === 0 ? " cal-cell--quiet" : "")}
           aria-label={label}
           aria-pressed={openDay}
+          // Review §2.3: heavy days are tinted by how much goes out on them,
+          // relative to the month's heaviest day; the balance shows on hover.
+          style={cell.net < 0 && !low ? { "--heat": String(Math.round(-cell.net / calMaxOut * 100) / 100) } as React.CSSProperties : void 0}
+          data-heat={cell.net < 0 && !low ? "1" : void 0}
+          title={`Balance ${fmt(cell.balance)}`}
           onClick={() => {
               haptic();
               setCalSelDay(openDay ? null : cell.day);
@@ -724,6 +742,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         >
           <span className="cal-daynum">{cell.day}</span>
           <span className="cal-bal mno">{fmt(cell.balance)}</span>
+          {cell.events.length > 0 && cell.net !== 0 && <span className={"cal-net mno " + (cell.net > 0 ? "c-greenDk" : "")}>{fmt(cell.net, true)}</span>}
           <span className="cal-events">
             {cell.events.slice(0, 3).map((ev) => <span
               key={ev.id}
@@ -775,6 +794,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         </div> : calSelected.events.map((ev) => renderEventCard(ev, { hideDayLabel: true }))}
       </Card>}
     </>;
+    };
     const renderYoyCompare = () => {
       const deltaCls = (d) => d > 0 ? "yoy-delta-pos" : d < 0 ? "yoy-delta-neg" : "";
       const amtCell = (v) => v === 0 ? <span className="c-textLt">—</span> : fmt(v, true);
@@ -899,6 +919,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         matchingMonths={true && gq ? matchingMonths : null}
         onAddNextYear={onAddNextYear}
         nextYear={onAddNextYear ? activeYear + 1 : null}
+        year={activeYear || (new Date()).getFullYear()}
       />
       {(lens === "list" || lens === "calendar") && skippedThisMonth.length > 0 && <div
         className="notice notice--sm"
@@ -978,6 +999,12 @@ import type { Cents, Entry, FlowRow } from "../types.js";
               {fmt(s.surplus, true)}
             </strong>
             {s.surplus >= 0 ? " surplus" : " shortfall"}
+          </span>
+          {/* Review §2.3: the month's four figures on one line where there is
+              room for them; the tiles under the chevron keep the deltas. */}
+          <span className="month-summary-io">
+            {"in "}<strong className="cf-text-mono-13 c-greenDk">{fmt(s.income)}</strong>
+            {" \u00B7 out "}<strong className="cf-text-mono-13">{fmt(s.expense)}</strong>
           </span>
           <span className="month-summary-close">
             {"closes "}
@@ -1267,11 +1294,19 @@ import type { Cents, Entry, FlowRow } from "../types.js";
           }}
           onSkip={editingEv.repeats ? () => skipOccurrence(editingEv) : null}
         />}
-        {confirmDelEv && <ConfirmDialog
-          title={delEvEnd ? "End Repeating Entry?" : "Delete Entry?"}
-          message={delEvEnd ? `"${confirmDelEv.desc}" repeats and has already been used, so it isn't removed: it ends on ${fmtDate(delEvEnd, null)}. Every earlier date, including past budget years, is kept; nothing is scheduled from today on.` : confirmDelEv.repeats ? `This permanently removes "${confirmDelEv.desc}" and every scheduled occurrence in all months — not just this one.` : `This permanently removes "${confirmDelEv.desc}".`}
-          confirmLabel={delEvEnd ? "End entry" : "Delete"}
-          onConfirm={confirmDeleteEntry}
+        {confirmDelEv && delEvEnd && <RepeatingDeleteDialog
+          desc={confirmDelEv.desc}
+          startDate={delEvEntry?.startDate}
+          defaultEnd={delEvEnd}
+          onEnd={(d) => confirmDeleteEntry({ endOn: d })}
+          onDeleteAll={() => confirmDeleteEntry({ everywhere: true })}
+          onCancel={() => setConfirmDelEv(null)}
+        />}
+        {confirmDelEv && !delEvEnd && <ConfirmDialog
+          title="Delete Entry?"
+          message={confirmDelEv.repeats ? `This permanently removes "${confirmDelEv.desc}" and every scheduled occurrence in all months — not just this one.` : `This permanently removes "${confirmDelEv.desc}".`}
+          confirmLabel="Delete"
+          onConfirm={() => confirmDeleteEntry()}
           onCancel={() => setConfirmDelEv(null)}
         />}
         {budgetCtx && <ContextMenu
@@ -1330,6 +1365,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         onClose={() => setBvaCtxMenu(null)}
         items={[
             { icon: "\u{1F50D}", label: "Show the expenses", action: () => openBvaDetail(bvaCtxMenu.cat) },
+            ...bvaCtxMenu.target > 0 ? [{ icon: "\u21C4", label: "Move money\u2026", action: () => setMoveMoney({ from: bvaCtxMenu.cat, to: "", amount: "", err: "" }) }] : [],
             { icon: "\u270E", label: "Edit target", action: () => {
               setBvaModalData({ cat: bvaCtxMenu.cat, target: bvaCtxMenu.target ? String(centsToDollars(bvaCtxMenu.target)) : "", editCat: bvaCtxMenu.cat, rollover: !!(budgetTargets._rollover || {})[bvaCtxMenu.cat] });
               setShowBvaModal(true);
@@ -1365,6 +1401,57 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         scope={`${MONTHS[monthIdx]} ${activeYear || (new Date()).getFullYear()}`}
         year={activeYear}
       />
+      {moveMoney && (() => {
+        const bKey = `${activeYear || (new Date()).getFullYear()}:${monthIdx}`;
+        const month = budgetTargets[bKey] || {};
+        const have = month[moveMoney.from] || 0;
+        const dests = [...categories].filter((c) => c !== moveMoney.from).sort((a, b) => {
+          // Envelopes that already have a target this month first: that is
+          // where money is usually moved to.
+          const ha = a in month ? 0 : 1, hb = b in month ? 0 : 1;
+          return ha - hb || a.localeCompare(b);
+        });
+        const doMove = () => {
+          const cents = dollarsToCents(moveMoney.amount);
+          const r = moveTarget(budgetTargets, bKey, moveMoney.from, moveMoney.to, cents);
+          if (!r.ok) { setMoveMoney((m) => ({ ...m, err: r.reason })); return; }
+          const before = budgetTargets;
+          setBudgetTargets(r.next);
+          logActivity("target", `Moved ${fmt(cents)} from ${moveMoney.from} to ${moveMoney.to} in ${MONTHS[monthIdx]}`);
+          pushUndo(`Moved ${fmt(cents)} to ${moveMoney.to}`, () => setBudgetTargets(before));
+          setMoveMoney(null);
+        };
+        return <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Move money between envelopes" onClick={() => setMoveMoney(null)}>
+          <div className="modal-card confirm-dialog-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title-lg">Move money</div>
+            <div className="cf-col cf-gap-14">
+              <div className="txm">
+                {"From "}<strong className="c-text">{moveMoney.from}</strong>{` \u2014 ${fmt(have)} in ${MONTHS[monthIdx]}`}
+              </div>
+              <div>
+                <label className="field-label" htmlFor="mm-to">To<span className="required-mark">*</span></label>
+                <select id="mm-to" className="field-input" value={moveMoney.to} autoFocus={autoFocusOnDesktop()}
+                  onChange={(e) => setMoveMoney((m) => ({ ...m, to: e.target.value, err: "" }))}>
+                  <option value="">— Select envelope —</option>
+                  {dests.map((c) => <option key={c} value={c}>{c}{c in month ? ` (${fmt(month[c])})` : ""}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="mm-amt">Amount $<span className="required-mark">*</span></label>
+                <input id="mm-amt" type="number" inputMode="decimal" min="0" step="0.01" className="field-input field-input--mono"
+                  placeholder={centsToDollars(have).toFixed(2)} value={moveMoney.amount}
+                  onChange={(e) => setMoveMoney((m) => ({ ...m, amount: e.target.value, err: "" }))}
+                  onKeyDown={(e) => { if (e.key === "Enter") doMove(); }} />
+              </div>
+              {moveMoney.err && <div role="alert" className="error-text-mt6">{moveMoney.err}</div>}
+            </div>
+            <div className="cf-row cf-gap-10 justify-end mt-20">
+              <button onClick={() => setMoveMoney(null)} className="cf-btn cf-btn--secondary">Cancel</button>
+              <button onClick={doMove} disabled={!moveMoney.to || !moveMoney.amount} className="cf-btn cf-btn--primary btn-pad-24">Move</button>
+            </div>
+          </div>
+        </div>;
+      })()}
       {showBvaModal && (() => {
         const bKey = `${activeYear || (new Date()).getFullYear()}:${monthIdx}`;
         const availCats = !bvaModalData.editCat ? [...categories].sort((a, b) => a.localeCompare(b)).filter((c) => !(c in (budgetTargets[bKey] || {}))) : null;
@@ -1564,7 +1651,13 @@ import type { Cents, Entry, FlowRow } from "../types.js";
           const target = roundMoney((baseTarget + carry));
           const diff = roundMoney((actual - target));
           const over = target > 0 && diff > 0;
-          const color = !over ? "color-mix(in srgb, var(--primary) 45%, transparent)" : diff <= 5000 ? "var(--amberInk)" : "var(--red)";
+          // Review §2.4: the bar says how the envelope is doing before the
+          // numbers do. Green when the plan lands exactly on the target, amber
+          // inside the last 10%, coral once it is over; neutral otherwise.
+          const color = over ? "var(--red)"
+            : target > 0 && diff === 0 ? "var(--green)"
+            : target > 0 && actual >= target * 0.9 ? "var(--amberInk)"
+            : "color-mix(in srgb, var(--primary) 45%, transparent)";
           const pct = target > 0 ? Math.min(actual / target * 100, 100) : 0;
           const spentPct = target > 0 ? Math.min(spent / target * 100, pct) : 0;
           return <div
@@ -1607,19 +1700,23 @@ import type { Cents, Entry, FlowRow } from "../types.js";
                 >
                   Set a target
                 </button>}
-                {carry > 0 && <span className="carry-note">{"incl. "}{fmt(carry)}{" carried"}</span>}
-                {scheduled > 0 && <span className="bva-scheduled-note">
-                  {"+ "}
-                  {fmt(scheduled)}
-                  {" scheduled"}
-                </span>}
-                {target > 0 && (over ? <span className="over-note" style={{ color }}>
-                  {fmt(diff) + (scheduled > 0 ? " over plan" : " over")}
-                </span> : <span
-                  className="left-note"
-                >
-                  {diff === 0 ? (scheduled > 0 ? "All planned" : "Fully spent") : fmt(roundMoney(target - actual)) + (scheduled > 0 ? " unplanned" : " left")}
-                </span>)}
+                {target > 0 && <Icon name="chevron-right" size={14} className="bva-chevron" />}
+                {/* One quiet line under the figure: what is still booked, then
+                    either the room left or — in coral — how far over. */}
+                <span className="bva-sub">
+                  {carry > 0 && <span className="carry-note">{"incl. "}{fmt(carry)}{" carried"}</span>}
+                  {scheduled > 0 && <span className="bva-scheduled-note">
+                    {fmt(scheduled)}
+                    {" scheduled"}
+                  </span>}
+                  {target > 0 && (over ? <span className="over-note">
+                    {fmt(diff) + (scheduled > 0 ? " over plan" : " over")}
+                  </span> : <span
+                    className="left-note"
+                  >
+                    {diff === 0 ? (scheduled > 0 ? "All planned" : "Fully spent") : fmt(roundMoney(target - actual)) + (scheduled > 0 ? " free" : " left")}
+                  </span>)}
+                </span>
               </div>
               {// The kebab is a sibling of .bva-amounts, not a child of it: the
             // amounts group wraps to a second line on a phone once the actual,
@@ -1680,7 +1777,6 @@ import type { Cents, Entry, FlowRow } from "../types.js";
               </span>
               {totalTarget > 0 && <span className="cf-text-mono-13 c-textMid">{"/ "}{fmt(totalTarget)}</span>}
               {totalScheduled > 0 && <span className="bva-scheduled-note">
-                {"+ "}
                 {fmt(totalScheduled)}
                 {" scheduled"}
               </span>}
@@ -1689,7 +1785,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
               </span> : <span
                 className="total-over-note left-note"
               >
-                {tDiff === 0 ? (totalScheduled > 0 ? "All planned" : "Fully spent") : fmt(roundMoney(totalTarget - totalActual)) + (totalScheduled > 0 ? " unplanned" : " left")}
+                {tDiff === 0 ? (totalScheduled > 0 ? "All planned" : "Fully spent") : fmt(roundMoney(totalTarget - totalActual)) + (totalScheduled > 0 ? " free" : " left")}
               </span>)}
             </div>
           </div>;

@@ -1,0 +1,26 @@
+// "What's new" (review §2.7): what the build tag in the footer opens. Kept by
+// hand, newest first, one entry per release — a sentence a member would care
+// about, not a commit title. Add the new version's entry when CF_VERSION in
+// src/bootstrap-head.js moves; tests/help-ia.mjs checks the two agree.
+export const WHATS_NEW: { version: string; items: string[] }[] = [
+  { version: "v198", items: [
+    "The menu on the left folds down to icons (press [ or the arrow at its top) and the page uses the full width of the screen.",
+    "Alerts moved to the bell beside your picture, and a small chip there says when a change is still syncing.",
+    "Flow and Envelopes show the month as \u2039 September 2026 \u203A; press the month name to jump to any other.",
+    "The calendar shows each day's net and tints the heavy days; hover a day for its balance.",
+    "Envelopes say \u201C$520 scheduled \u00B7 $40 free\u201D, turn green when spent exactly as planned and coral when over, and money can be moved between them.",
+    "Type a sum in an amount \u2014 120+45 \u2014 and it is worked out for you.",
+    "Delete a repeating entry and choose: end it today, end it on a date, or delete it everywhere.",
+    "Undo now covers marking a bill paid and skipping a date.",
+    "From 1 December, Today offers to set up next year.",
+  ] },
+  { version: "v197", items: [
+    "Today leads with your balance and what is safe to spend; the charts moved to Reports.",
+    "A sidebar on wide screens and a \u2318K palette to jump anywhere or add an entry.",
+    "A new entry form: type as a segmented control, a searchable category, schedule chips and a sentence that reads back what you set.",
+  ] },
+  { version: "v196", items: [
+    "Bank CSVs with day/month dates import correctly.",
+    "Deleting a repeating entry ends it instead of erasing the years it already ran in.",
+  ] },
+];

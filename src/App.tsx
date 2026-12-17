@@ -34,6 +34,8 @@ import { CommandPalette, YOU_TITLES } from "./components/command-palette.js";
 import { useBudgetActions } from "./app/use-budget-actions.js";
 import { useGoalRollovers } from "./app/use-goal-rollovers.js";
 import { useAppNotices } from "./app/use-app-notices.js";
+import { WHATS_NEW } from "./lib/whats-new.js";
+import { YearRolloverCard } from "./components/year-rollover.js";
   export function App() {
     if (typeof location !== "undefined" && location.search.includes("selftest")) return <><SelfTestView /></>;
     const {
@@ -190,6 +192,35 @@ import { useAppNotices } from "./app/use-app-notices.js";
     const [budgetMonth, setBudgetMonth] = useLS("cf_budgetMonth", (new Date()).getMonth());
     const { globalSearch, setGlobalSearch, searchScopeLabel, searchPlaceholder } = useGlobalSearch({ tab, flowSub, activeYear, setTab, setFlowSub });
     const [menuOpen, setMenuOpen] = useState(false);
+    // The desktop sidebar folded to icons. A device preference, like the
+    // theme: kept in localStorage and mirrored onto <html> for the CSS.
+    const [showWhatsNew, setShowWhatsNew] = useState(false);
+    const [sidebarCompact, setSidebarCompact] = useState(() => {
+      try {
+        return localStorage.getItem("cf_sidebar_compact") === "1";
+      } catch {
+        return false;
+      }
+    });
+    useEffect(() => {
+      document.documentElement.toggleAttribute("data-sidebar-compact", sidebarCompact);
+      try {
+        localStorage.setItem("cf_sidebar_compact", sidebarCompact ? "1" : "0");
+      } catch {
+        // Private mode: the choice lasts this session.
+      }
+    }, [sidebarCompact]);
+    useEffect(() => {
+      const onKey = (e) => {
+        if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey) return;
+        const t = e.target;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        if (!window.matchMedia("(min-width:1200px)").matches) return;
+        setSidebarCompact((v) => !v);
+      };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, []);
     const [profileForm, setProfileForm] = useState(null);
     useEffect(() => {
       if (!profileForm && !menuOpen) return;
@@ -252,13 +283,18 @@ import { useAppNotices } from "./app/use-app-notices.js";
       if (t === "you") setYouSub(sub || null);
       setTab(t);
     }, [setTab, setFlowSub, setPlanSub, setYouSub]);
-    const paletteFindEntry = useCallback((desc) => {
+    // Review §3: a found entry opens in its editor, not just as a filtered
+    // list you then have to click into. The request is a fresh object each
+    // time so picking the same entry twice opens it twice.
+    const [entryEditRequest, setEntryEditRequest] = useState(null);
+    const paletteFindEntry = useCallback((desc, id) => {
       setFlowSub("entries");
       setTab("flow");
       setGlobalSearch(desc);
+      if (id !== void 0) setEntryEditRequest({ id });
     }, [setTab, setFlowSub, setGlobalSearch]);
     const householdCtx = useMemo(() => ({ members, sessionUser, accounts, logActivity, canWrite, myRole }), [members, sessionUser, accounts, logActivity, canWrite, myRole]);
-    const { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
+    const { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, skipOccurrence, latestYear, addNextYearInline } = useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, completed, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo });
     useThemeAndFormat({ darkMode, sessionUser, locale, currency });
     const yearRoving = useRovingTabs(".year-pill-btn");
     const { forecastFlows, projectedYears, yearFlows, scenarioOn, setScenarioOn, scenarioAdj, setScenarioAdj, scenarioFlows, sortedConfigs, setAccountFilter, activeAccount, viewFlows, activeFlow, activeOpenBal, prevYearConfigured, prevYearFlow } = useFlows({ entries, yearConfigs, overridesByYr, holidays, holidayRegionCode, accounts, activeYear });
@@ -319,6 +355,17 @@ import { useAppNotices } from "./app/use-app-notices.js";
       // already — it opens over whatever you are on.
       const h = () => setShowQuickAdd(true);
       window.addEventListener("cf:quickadd", h);
+      // The installed app's "Add entry" shortcut (manifest.json) launches
+      // with ?add=1; open the form once and take the flag off the URL so a
+      // reload does not open it again.
+      try {
+        if (new URLSearchParams(location.search).get("add") === "1") {
+          setShowQuickAdd(true);
+          history.replaceState(null, "", location.pathname + location.hash);
+        }
+      } catch (e) {
+        // A URL the browser will not parse just means no shortcut.
+      }
       return () => window.removeEventListener("cf:quickadd", h);
     }, []);
     useKeyboardShortcuts({ setTab, setFlowSub, setPlanSub, setBudgetMonth, setGlobalSearch, undoStackRef, undoLast, tab });
@@ -342,8 +389,8 @@ import { useAppNotices } from "./app/use-app-notices.js";
       { id: "plan", label: "Plan", icon: "target" },
       { id: "reports", label: "Reports", icon: "chart-grouped" }
     ];
+    // Alerts is the bell beside the avatar, not a row here.
     const sideTabs = [
-      { id: "alerts", label: "Alerts", icon: "bell" },
       { id: "you", label: "Settings", icon: "settings" },
       { id: "help", label: "Help", icon: "help" }
     ];
@@ -441,6 +488,14 @@ import { useAppNotices } from "./app/use-app-notices.js";
                   <span className="offline-chip-text">Offline</span>
                   {houseUnsaved && <span className="offline-chip-more">— changes pending</span>}
                 </div>}
+                {!isOffline && household && (houseStatus === "error" || houseStatus === "syncing" || houseUnsaved) && <div
+                  className={"sync-chip sync-chip--" + (houseStatus === "error" ? "error" : "busy")}
+                  role="status"
+                  title={houseStatus === "error" ? "The last save didn't reach the cloud. Your changes are kept on this device and will be retried." : "Saving your changes to the cloud\u2026"}
+                >
+                  <Icon name={houseStatus === "error" ? "alert-triangle" : "upload"} size={12} />
+                  <span className="sync-chip-text">{houseStatus === "error" ? "Not saved" : "Syncing"}</span>
+                </div>}
                 <div className="header-search">
                   <Icon name="search" size={14} className="header-search-icon" />
                   <input
@@ -454,6 +509,8 @@ import { useAppNotices } from "./app/use-app-notices.js";
                     autoComplete="off"
                     value={globalSearch}
                     onChange={(e) => setGlobalSearch(e.target.value)}
+                    // On Entries, Enter with a single match opens it (review §3).
+                    onKeyDown={(e) => { if (e.key === "Enter" && tab === "flow" && flowSub === "entries") window.dispatchEvent(new CustomEvent("cf:entries-search-enter")); }}
                     className="header-search-input"
                   />
                   {globalSearch && <button
@@ -470,13 +527,15 @@ import { useAppNotices } from "./app/use-app-notices.js";
       // that goes under stays under and every entry after the crossing was
       // counted as another alert.
       const episodes = lowBalanceEpisodes(activeFlow, alertThresh);
-      if (!episodes.length) return null;
       const critical = episodes.filter((e) => e.tone === "critical");
       const warning = episodes.filter((e) => e.tone !== "critical");
       const hasCritical = critical.length > 0;
       const count = episodes.length;
-      const color = hasCritical ? "var(--red)" : "var(--amberInk)";
-      const label = hasCritical
+      // Always here, beside the avatar (it used to appear only when there
+      // was something to report, and lived in the sidebar too): quiet with
+      // nothing to say, coloured with a count when there is.
+      const color = !count ? "var(--headerText)" : hasCritical ? "var(--red)" : "var(--amberInk)";
+      const label = !count ? "Alerts — nothing to report" : hasCritical
         ? warning.length
           ? `${critical.length} critical, ${warning.length} warning alert${count > 1 ? "s" : ""}`
           : `${critical.length} critical alert${critical.length > 1 ? "s" : ""}`
@@ -485,15 +544,16 @@ import { useAppNotices } from "./app/use-app-notices.js";
         aria-label={label}
         onClick={() => setTab((prev) => prev === "alerts" ? "today" : "alerts")}
         title={label}
-        className="alert-bell-btn"
+        className={"alert-bell-btn" + (count ? "" : " alert-bell-btn--quiet")}
+        aria-current={tab === "alerts" ? "page" : void 0}
         style={{
             background: tab === "alerts" ? "rgba(255,255,255,0.15)" : "transparent",
-            borderColor: color,
+            borderColor: count ? color : "transparent",
             color
           }}
       >
         <Icon name="bell" size={17} />
-        <span className="alert-bell-badge" style={{ background: color }}>{count > 9 ? "9+" : count}</span>
+        {count > 0 && <span className="alert-bell-badge" style={{ background: color }}>{count > 9 ? "9+" : count}</span>}
       </button>;
     })()}
                 {(() => {
@@ -524,6 +584,9 @@ import { useAppNotices } from "./app/use-app-notices.js";
               <div className="user-menu-email">
                 {sessionUser?.email || ""}
               </div>
+              {household?.name && <div className="user-menu-household">
+                <Icon name="home" size={11} /> {household.name}
+              </div>}
             </div>
             {[
         { label: "Settings", icon: "settings", action: () => {
@@ -703,8 +766,33 @@ import { useAppNotices } from "./app/use-app-notices.js";
               </div>
             </div>
             <nav className="cf-page tab-bar" aria-label="Primary" data-noprint={true}>
+              {/* Sidebar only (hidden below 1200px with the rest of the side
+                  rows): fold the menu to icons for more room, and the palette. */}
+              <button
+                className="tab-bar-btn tab-bar-btn--side tab-bar-collapse"
+                onClick={() => setSidebarCompact((v) => !v)}
+                aria-pressed={sidebarCompact}
+                aria-label={sidebarCompact ? "Expand menu" : "Collapse menu"}
+                title={sidebarCompact ? "Expand menu ( [ )" : "Collapse menu ( [ )"}
+                aria-keyshortcuts="["
+              >
+                <Icon name={sidebarCompact ? "chevron-right" : "chevron-left"} size={16} className="tab-bar-icon" />
+                <span className="tab-bar-label">Collapse menu</span>
+              </button>
+              <button
+                className="tab-bar-btn tab-bar-btn--side tab-bar-palette"
+                onClick={() => window.dispatchEvent(new CustomEvent("cf:palette"))}
+                aria-label="Search and commands"
+                title="Search and commands (⌘K)"
+                aria-keyshortcuts="Meta+K Control+K"
+              >
+                <Icon name="search" size={16} className="tab-bar-icon" />
+                <span className="tab-bar-label">Jump to…</span>
+                <kbd className="tab-bar-kbd">⌘K</kbd>
+              </button>
               {tabs.map((t) => <button
                 key={t.id}
+                title={sidebarCompact ? t.label : void 0}
                 onClick={() => setTab(t.id)}
                 aria-current={tab === t.id ? "page" : void 0}
                 className="tab-bar-btn"
@@ -730,6 +818,7 @@ import { useAppNotices } from "./app/use-app-notices.js";
       // each. Below that width these stay hidden: the header has them.
       sideTabs.map((t) => <button
         key={t.id}
+        title={sidebarCompact ? t.label : void 0}
         onClick={() => setTab(t.id)}
         aria-current={tab === t.id ? "page" : void 0}
         className="tab-bar-btn tab-bar-btn--side"
@@ -737,16 +826,6 @@ import { useAppNotices } from "./app/use-app-notices.js";
         <Icon name={t.icon} size={16} className="tab-bar-icon" />
         <span className="tab-bar-label">{t.label}</span>
       </button>)}
-              <button
-                className="tab-bar-btn tab-bar-btn--side tab-bar-palette"
-                onClick={() => window.dispatchEvent(new CustomEvent("cf:palette"))}
-                aria-label="Search and commands"
-                aria-keyshortcuts="Meta+K Control+K"
-              >
-                <Icon name="search" size={16} className="tab-bar-icon" />
-                <span className="tab-bar-label">Search & commands</span>
-                <kbd className="tab-bar-kbd">⌘K</kbd>
-              </button>
             </nav>
           </header>
           {(pullProgress > 0 || pullActive) && <div
@@ -780,6 +859,16 @@ import { useAppNotices } from "./app/use-app-notices.js";
           <main id="main-content" tabIndex={-1} className="cf-page content-area">
             <h1 className="cf-visually-hidden">{viewName(tab, flowSub, planSub)}</h1>
             <NoticeStack notices={appNotices} />
+            {tab === "today" && <YearRolloverCard
+              latestYear={latestYear}
+              closeBalance={(() => { const f = yearFlows[latestYear] || []; return f.length ? f[f.length - 1].balance : 0; })()}
+              entries={entries}
+              overridesByYr={overridesByYr}
+              budgetTargets={budgetTargets}
+              deletedCopyIds={deletedCopyIds}
+              canWrite={canWrite}
+              onRoll={(o) => addNextYearInline({ stay: true, ...o })}
+            />}
             <ErrorBoundary>
               {(tab === "today" || tab === "reports") &&<DashboardView
                 // Today and Reports are two pages of one set of panels; the
@@ -861,6 +950,7 @@ import { useAppNotices } from "./app/use-app-notices.js";
                   completed={completed}
                   toggleComplete={toggleComplete}
                   markOccurrencesPaid={markOccurrencesPaid}
+                  skipOccurrenceAction={skipOccurrence}
                   activeYear={activeYear}
                   budgetColOrder={budgetColOrder}
                   setBudgetColOrder={setBudgetColOrder}
@@ -894,6 +984,8 @@ import { useAppNotices } from "./app/use-app-notices.js";
                   scenarioFlows={scenarioFlows}
                 />}
                 {tab === "flow" && flowSub === "entries" && <EntriesView
+                  editRequest={entryEditRequest}
+                  onEditRequestDone={() => setEntryEditRequest(null)}
                   entries={entries}
                   setEntries={setEntries}
                   saveEntryEdit={saveEntryEdit}
@@ -1084,8 +1176,20 @@ import { useAppNotices } from "./app/use-app-notices.js";
     // Help. It is not a setting — it is the thing you read out when something
     // is wrong — so it belongs where the other every-page small print already
     // is, reachable from any view rather than from two particular ones.
-    <span className="build-version-tag">{"Build "}{APP_VERSION}</span>
+    <button type="button" className="build-version-tag" onClick={() => setShowWhatsNew(true)} title="What's new in this build" aria-haspopup="dialog">{"Build "}{APP_VERSION}</button>
 }
+            {showWhatsNew && <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="What's new" onClick={() => setShowWhatsNew(false)}>
+              <div className="modal-card whats-new-card" onClick={(e) => e.stopPropagation()}>
+                <div className="cf-row-between mb-12">
+                  <div className="modal-title-lg">What's new</div>
+                  <button type="button" className="cf-btn cf-btn--secondary cf-btn--tiny" autoFocus onClick={() => setShowWhatsNew(false)}>Close</button>
+                </div>
+                {WHATS_NEW.map((r) => <section key={r.version} className="whats-new-rel">
+                  <h3 className="whats-new-ver">{r.version}{r.version === APP_VERSION ? " \u00B7 this build" : ""}</h3>
+                  <ul>{r.items.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                </section>)}
+              </div>
+            </div>}
           </footer>
         </div>
       </CategoriesContext.Provider>

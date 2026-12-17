@@ -1226,12 +1226,16 @@ Fill every field of the response schema. Rules:
           </span>
           <div className="txm notice-msg">
             {blockedReason}
-            {!canRun && !isOffline && <>
-              {" Add your Anthropic API key in"}
-              {" "}
-              <button onClick={() => { setTab("you"); window.location.hash = "#/you/ai"; }} className="ai-settings-link">Settings → AI key</button>
-              , or deploy the ai-proxy Edge Function so this household shares one server-side key.
-            </>}
+            {!canRun && !isOffline && <ul className="ai-setup-options">
+              <li>
+                <strong>Your own key:</strong>{" add an Anthropic API key in "}
+                <button onClick={() => { setTab("you"); window.location.hash = "#/you/ai"; }} className="ai-settings-link">Settings → AI key</button>
+                {" \u2014 it stays on this device and bills your account."}
+              </li>
+              <li>
+                <strong>A shared key:</strong>{" deploy the ai-proxy Edge Function, and everyone in the household uses one server-side key."}
+              </li>
+            </ul>}
           </div>
         </div>}
         {canRun && <div className="ai-disclaimer-row">

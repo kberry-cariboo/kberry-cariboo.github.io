@@ -140,6 +140,14 @@ check('the route tables are still readable from app-data.js',
   check('every Plan destination is named in the Help prose', unnamed.length === 0, J(unnamed));
 }
 
+// The build tag opens "What's new". A release that forgets its entry would
+// open a sheet whose top entry is the previous build.
+{
+  const ver = (read('src/bootstrap-head.js').match(/CF_VERSION='([^']+)'/) || [])[1];
+  const top = (read('src/lib/whats-new.ts').match(/version:\s*"([^"]+)"/) || [])[1];
+  check(`What's new: the newest entry is this build (${ver})`, !!ver && top === ver, `CF_VERSION ${ver}, newest entry ${top}`);
+}
+
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

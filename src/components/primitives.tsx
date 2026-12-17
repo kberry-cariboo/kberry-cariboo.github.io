@@ -625,52 +625,37 @@ import { Icon } from "./misc-ui.js";
     nextYear?: any;
     monthCloses?: any;
     alertThreshold?: number;
+    year?: number;
   }
-  export const MonthPicker = ({ value, onChange, noMargin = false, matchingMonths = null, onAddNextYear = null, nextYear = null, monthCloses = null, alertThreshold = DEFAULT_ALERT_THRESHOLD }: MonthPickerProps) => {
-    const stripRef = useRef(null);
+  const MONTH_NAMES_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  // Review §2.3: the twelve-pill strip cost 50px, clipped on a phone and never
+  // said which year it was. The month is now a header — ‹ September 2026 › —
+  // and the twelve months are one press away in a grid under the label, which
+  // keeps what the strip was good at: a jump straight to any month, the
+  // closing balance on each, the months under the alert threshold marked and
+  // the months a search matches highlighted.
+  export const MonthPicker = ({ value, onChange, noMargin = false, matchingMonths = null, onAddNextYear = null, nextYear = null, monthCloses = null, alertThreshold = DEFAULT_ALERT_THRESHOLD, year = null }: MonthPickerProps) => {
+    const [open, setOpen] = useState(false);
+    const wrapRef = useRef(null);
+    const gridRef = useRef(null);
     const roving = useRovingTabs(".month-pill");
-    // Edge-scroll fade: on mobile the strip scrolls horizontally with no
-    // visible scrollbar, so nothing hints that more months sit off-screen.
-    // Recomputed on scroll and on resize/value change (month pills reflow at
-    // some widths).
-    const [fade, setFade] = useState({ left: false, right: false });
-    const updateFade = () => {
-      const el = stripRef.current;
-      if (!el) return;
-      setFade({
-        left: el.scrollLeft > 4,
-        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4
-      });
-    };
     useEffect(() => {
-      const el = stripRef.current;
-      if (!el || el.scrollWidth <= el.clientWidth) return;
-      const btn = el.querySelector('[data-active="true"]');
-      if (btn && btn.scrollIntoView) btn.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", inline: "center", block: "nearest" });
-    }, [value]);
-    useEffect(() => {
-      const el = stripRef.current;
-      if (!el) return;
-      updateFade();
-      el.addEventListener("scroll", updateFade, { passive: true });
-      window.addEventListener("resize", updateFade);
-      return () => {
-        el.removeEventListener("scroll", updateFade);
-        window.removeEventListener("resize", updateFade);
-      };
-    }, [value, matchingMonths]);
+      if (!open) return;
+      const btn = gridRef.current && gridRef.current.querySelector('[data-active="true"]');
+      if (btn) btn.focus();
+      const onDoc = (e) => { if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false); };
+      const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); const t = wrapRef.current && wrapRef.current.querySelector(".month-current"); if (t) t.focus(); } };
+      document.addEventListener("pointerdown", onDoc);
+      document.addEventListener("keydown", onKey, true);
+      return () => { document.removeEventListener("pointerdown", onDoc); document.removeEventListener("keydown", onKey, true); };
+    }, [open]);
     const closeOf = (i) => monthCloses && monthCloses.length === 12 ? monthCloses[i] : null;
     const needsEye = (i) => { const c = closeOf(i); return c != null && c < alertThreshold; };
-    return <div className={"relative" + (noMargin ? "" : " mb-20")}>
-      {fade.left && <div className="month-picker-fade month-picker-fade--left" aria-hidden="true" />}
-      {fade.right && <div className="month-picker-fade month-picker-fade--right" aria-hidden="true" />}
-      <div
-        ref={stripRef}
-        className="month-picker"
-        role="group"
-        aria-label="Month"
-        onKeyDown={roving.onKeyDown}
-      >
+    const otherMatches = matchingMonths && matchingMonths.size > 0 ? [...matchingMonths].filter((i) => i !== value).length : 0;
+    const cur = (new Date()).getMonth();
+    const pick = (i) => { onChange(i); setOpen(false); };
+    return <div ref={wrapRef} className={"month-picker-wrap" + (noMargin ? "" : " mb-20")}>
+      <div className="month-picker" role="group" aria-label="Month">
         <button
           className="month-nav-arrow"
           onClick={() => onChange(Math.max(0, value - 1))}
@@ -678,7 +663,21 @@ import { Icon } from "./misc-ui.js";
           title="Previous month (← key)"
           aria-label="Previous month"
         >
-          ‹
+          <Icon name="chevron-left" size={16} />
+        </button>
+        <button
+          className="month-current"
+          data-active="true"
+          aria-haspopup="true"
+          aria-expanded={open}
+          aria-label={`${MONTH_NAMES_LONG[value]}${year ? " " + year : ""} \u2014 choose a month`}
+          title={closeOf(value) == null ? void 0 : "Closing balance " + fmt(closeOf(value))}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <span className="month-current-name">{MONTH_NAMES_LONG[value]}</span>
+          {year ? <span className="month-current-year">{year}</span> : null}
+          <span className="month-current-caret" aria-hidden="true">{"\u25BE"}</span>
+          {otherMatches > 0 && <span className="month-pill-dot" aria-hidden="true" />}
         </button>
         <button
           className="month-nav-arrow"
@@ -687,47 +686,50 @@ import { Icon } from "./misc-ui.js";
           title="Next month (→ key)"
           aria-label="Next month"
         >
-          ›
+          <Icon name="chevron-right" size={16} />
         </button>
-        {(() => {
-      const cur = (new Date()).getMonth();
-      return value !== cur && <button
-        className="month-today-pill cf-pill--dashed"
-        onClick={() => onChange(cur)}
-        title="Jump to current month"
-        aria-label="Jump to current month"
-      >
-        {"\u25CF "}
-        {MONTHS[cur]}
-      </button>;
-    })()}
-        {MONTHS.map((m, i) => {
-      const isActive = value === i;
-      const hasMatch = matchingMonths && matchingMonths.size > 0 && matchingMonths.has(i);
-      return <button
-        key={m}
-        onClick={() => onChange(i)}
-        className="cf-pill month-pill"
-        aria-pressed={isActive}
-        tabIndex={isActive ? 0 : -1}
-        data-active={isActive ? "true" : "false"}
-        data-match={hasMatch ? "true" : "false"}
-        title={closeOf(i) == null ? void 0 : "Closing balance " + fmt(closeOf(i))}
-        style={needsEye(i) && !isActive ? { boxShadow: "inset 0 -3px 0 0 " + railTone(closeOf(i), alertThreshold) } : void 0}
-      >
-        {m}
-        {hasMatch && !isActive && <span className="month-pill-dot" />}
-      </button>;
-    })}
+        {value !== cur && <button
+          className="month-today-pill cf-pill--dashed"
+          onClick={() => onChange(cur)}
+          title="Jump to current month"
+          aria-label="Jump to current month"
+        >
+          {"\u25CF "}
+          {MONTHS[cur]}
+        </button>}
+        {otherMatches > 0 && <span className="month-match-note">
+          {otherMatches === 1 ? "1 other month matches" : `${otherMatches} other months match`}
+        </span>}
         {onAddNextYear && nextYear != null && value >= 10 && <button
           className="month-nextyear-pill cf-pill--dashed"
           onClick={onAddNextYear}
-          title={`Add budget year ${nextYear} — recurring entries carry forward automatically`}
+          title={`Add budget year ${nextYear} \u2014 recurring entries carry forward automatically`}
         >
           {"+ Add "}
           {nextYear}
         </button>}
       </div>
+      {open && <div ref={gridRef} className="month-grid" role="group" aria-label="Choose a month" onKeyDown={roving.onKeyDown}>
+        {MONTHS.map((m, i) => {
+          const isActive = value === i;
+          const hasMatch = matchingMonths && matchingMonths.size > 0 && matchingMonths.has(i);
+          return <button
+            key={m}
+            onClick={() => pick(i)}
+            className="cf-pill month-pill"
+            aria-pressed={isActive}
+            tabIndex={isActive ? 0 : -1}
+            data-active={isActive ? "true" : "false"}
+            data-match={hasMatch ? "true" : "false"}
+            data-now={i === cur ? "true" : void 0}
+            title={closeOf(i) == null ? void 0 : "Closing balance " + fmt(closeOf(i))}
+            style={needsEye(i) && !isActive ? { boxShadow: "inset 0 -3px 0 0 " + railTone(closeOf(i), alertThreshold) } : void 0}
+          >
+            {m}
+            {hasMatch && !isActive && <span className="month-pill-dot" />}
+          </button>;
+        })}
+      </div>}
     </div>;
   };
   export interface ChartToggleProps {
@@ -858,6 +860,69 @@ import { Icon } from "./misc-ui.js";
             className={"cf-btn " + (confirmVariant === "danger" ? "cf-btn--danger-solid" : "cf-btn--primary")}
           >
             {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>;
+  }
+  export interface RepeatingDeleteDialogProps {
+    desc: string;
+    startDate?: string;
+    defaultEnd: string;
+    onEnd: (date: string) => void;
+    onDeleteAll: () => void;
+    onCancel: () => void;
+  }
+  // Deleting a repeating entry that has already run (review §3). It used to be
+  // one button that ended the entry yesterday, and removing it completely
+  // meant deleting it twice. The three outcomes are now said out loud: end it
+  // today (the default, and still "End entry" so the safe choice is the one a
+  // quick Enter-and-click lands on), end it on a chosen date, or delete it
+  // from every year — which wipes history, so it asks for the word typed.
+  export function RepeatingDeleteDialog({ desc, startDate = "", defaultEnd, onEnd, onDeleteAll, onCancel }: RepeatingDeleteDialogProps) {
+    const [choice, setChoice] = useState("today");
+    const [onDate, setOnDate] = useState(defaultEnd);
+    const [typed, setTyped] = useState("");
+    useEffect(() => {
+      const h = (e) => { if (e.key === "Escape") onCancel(); };
+      window.addEventListener("keydown", h);
+      return () => window.removeEventListener("keydown", h);
+    }, [onCancel]);
+    const dateOk = !!onDate && (!startDate || onDate >= startDate);
+    const ready = choice === "today" || choice === "on" && dateOk || choice === "all" && typed.trim().toLowerCase() === "delete";
+    const go = () => {
+      if (!ready) return;
+      haptic();
+      if (choice === "all") onDeleteAll();
+      else onEnd(choice === "on" ? onDate : defaultEnd);
+    };
+    const opt = (id, title, sub) => <label className={"rdel-opt" + (choice === id ? " rdel-opt--on" : "") + (id === "all" ? " rdel-opt--danger" : "")}>
+      <input type="radio" name="rdel" value={id} checked={choice === id} onChange={() => setChoice(id)} />
+      <span><span className="rdel-opt-title">{title}</span><span className="rdel-opt-sub">{sub}</span></span>
+    </label>;
+    return <div className="modal-overlay" role="alertdialog" aria-modal="true" aria-label="End or delete a repeating entry">
+      <div className="modal-card confirm-dialog-card" onClick={(e) => e.stopPropagation()}>
+        <SheetHandle onDismiss={onCancel} />
+        <div className="confirm-dialog-title">{`\u201C${desc}\u201D repeats`}</div>
+        <div className="confirm-dialog-message">It has already been used, so choose what should happen to it.</div>
+        <div className="rdel-opts" role="radiogroup" aria-label="What to do">
+          {opt("today", "End it today", `The last date is ${fmtDate(defaultEnd, null)}. Every earlier date, past years included, is kept.`)}
+          {opt("on", "End it on\u2026", "Keep it until a date you choose.")}
+          {choice === "on" && <label className="rdel-sub-field">
+            <span className="txl">Last date</span>
+            <input type="date" className="field-input" value={onDate} min={startDate || void 0} onChange={(e) => setOnDate(e.target.value)} />
+            {!dateOk && <span className="error-text-mt6">Pick a date on or after it starts ({fmtDate(startDate, null)}).</span>}
+          </label>}
+          {opt("all", "Delete everywhere, including past years", "Removes it from every budget year. Past months will change.")}
+          {choice === "all" && <label className="rdel-sub-field">
+            <span className="txl">Type <strong>delete</strong> to confirm</span>
+            <input className="field-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+          </label>}
+        </div>
+        <div className="cf-row cf-gap-10 justify-end mt-16">
+          <button onClick={onCancel} className="cf-btn cf-btn--secondary" autoFocus={true}>Cancel</button>
+          <button onClick={go} disabled={!ready} className={"cf-btn " + (choice === "all" ? "cf-btn--danger-solid" : "cf-btn--primary")}>
+            {choice === "all" ? "Delete everywhere" : "End entry"}
           </button>
         </div>
       </div>

@@ -14,7 +14,7 @@ import { toast } from "../components/auth-misc.js";
   // editing entries (split at the current month), single-date overrides,
   // marking paid, accepting a drift fix, rolling into next year, and deleting
   // with undo. Each logs to the activity feed. Moved out of App as is.
-  export function useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo }) {
+  export function useBudgetActions({ entries, setEntries, overridesByYr, setOverridesByYr, completed = {}, setCompleted, setGoals, deletedCopyIds, setDeletedCopyIds, budgetTargets, setBudgetTargets, yearConfigs, setYearConfigs, activeYear, setActiveYear, setBudgetMonth, sessionUser, logActivity, pushUndo }) {
     // Deleting entries. A repeating entry that has already run is not
     // removed: it is ended the day before the delete (expireDateForDelete),
     // so every budget year it was already part of keeps it and only the
@@ -23,7 +23,12 @@ import { toast } from "../components/auth-misc.js";
     // next year roll-forward) applies only to real removals, and is part of
     // the undo, which puts every entry back exactly as it was — one undo for
     // the whole batch.
-    const deleteEntries = useCallback((ids) => {
+    //
+    // `opts` is the delete dialog's choice for a repeating entry (review §3):
+    // { endOn: "YYYY-MM-DD" } ends it on that date instead of yesterday (a
+    // date before it starts removes it — there is nothing before it to keep),
+    // and { everywhere: true } removes it from every year, past ones included.
+    const deleteEntries = useCallback((ids, opts: { endOn?: string; everywhere?: boolean } = {}) => {
       const want = new Set(ids);
       const targets = entries.filter((e) => want.has(e.id));
       if (!targets.length) return { removed: [], expired: [] };
@@ -32,7 +37,9 @@ import { toast } from "../components/auth-misc.js";
       const removed = [];
       const expired = [];
       targets.forEach((e) => {
-        const end = expireDateForDelete(e, now);
+        const end = opts.everywhere ? null
+          : opts.endOn && e.repeats ? (e.startDate && opts.endOn < e.startDate ? null : opts.endOn)
+          : expireDateForDelete(e, now);
         if (end) {
           endById.set(e.id, end);
           expired.push(e);
@@ -83,8 +90,11 @@ import { toast } from "../components/auth-misc.js";
     // Single save path for entry edits: recurring entries with history are
     // split at the current month (past occurrences keep their old values) and
     // occurrence-keyed data from the split onward follows the new segment.
-    const saveEntryEdit = (editedId, data) => {
-      const res = splitEntryEditFromCurrentMonth(entries, editedId, data);
+    const saveEntryEdit = (editedId, rawData) => {
+      // The form's "From when?" rides on the data as _applyFrom and is never
+      // stored on the entry.
+      const { _applyFrom, ...data } = rawData || {};
+      const res = splitEntryEditFromCurrentMonth(entries, editedId, data, new Date(), _applyFrom || null);
       setEntries(res.entries);
       // Name what changed, not just that something did — "Rent edited" is the
       // log line people complain about. The amount is the one people notice.
@@ -156,6 +166,8 @@ import { toast } from "../components/auth-misc.js";
         return { ...prev, [activeYear]: yOvs };
       });
     };
+    // Undo for marking paid and skipping (review §3). Each undo puts back
+    // only the marks it changed, so a tick made since on another row stays.
     const markOccurrencesPaid = (occIds) => {
       if (!Array.isArray(occIds) || !occIds.length) return;
       setCompleted((prev) => {
@@ -165,14 +177,43 @@ import { toast } from "../components/auth-misc.js";
         });
         return next;
       });
+      pushUndo(`${occIds.length} marked paid`, () => setCompleted((prev) => {
+        const next = { ...prev };
+        occIds.forEach((id) => {
+          delete next[id];
+        });
+        return next;
+      }));
     };
     const toggleComplete = (occId) => {
+      const wasPaid = !!(completed && completed[occId]);
       setCompleted((prev) => {
         const next = { ...prev };
         if (next[occId]) delete next[occId];
         else next[occId] = true;
         return next;
       });
+      const { src } = occurrenceOf(occId);
+      pushUndo(`${logDesc(src ? src.desc : "Payment")} ${wasPaid ? "marked unpaid" : "marked paid"}`, () => setCompleted((prev) => {
+        const next = { ...prev };
+        if (wasPaid) next[occId] = true;
+        else delete next[occId];
+        return next;
+      }));
+    };
+    // Skipping one date. Undo restores that date's override exactly as it
+    // was — including an amount someone had already changed on it.
+    const skipOccurrence = (eventId) => {
+      const year = activeYear;
+      const before = (overridesByYr[year] || {})[eventId];
+      setOverride(eventId, { skipped: true });
+      const { src, when } = occurrenceOf(eventId);
+      pushUndo(`Skipped ${logDesc(src ? src.desc : "a date")}${when ? " on " + when : ""}`, () => setOverridesByYr((prev) => {
+        const yOvs = { ...prev[year] || {} };
+        if (before === void 0) delete yOvs[eventId];
+        else yOvs[eventId] = before;
+        return { ...prev, [year]: yOvs };
+      }));
     };
     const latestYear = yearConfigs.length ? Math.max(...yearConfigs.map((yc) => yc.year)) : activeYear;
     // The "+ Add <year>" pill at the end of the Budget month picker. It used to
@@ -185,18 +226,34 @@ import { toast } from "../components/auth-misc.js";
     // `stay`: add the year without moving to it. Today's year-end prompt uses
     // that, since jumping the whole app to January of a year that hasn't
     // started would make "today" on Today mean 1 January.
-    const addNextYearInline = ({ stay = false } = {}) => {
+    // Adding next year. `keepClone` and `includeTargets` are the rollover
+    // sheet's review steps (review §3): which one-time entries to copy, and
+    // whether to bring the targets. It is undoable as one step — the year,
+    // its copies and its targets go together, back to exactly what was there.
+    const addNextYearInline = ({ stay = false, keepClone = null, includeTargets = true }: { stay?: boolean; keepClone?: ((c: any) => boolean) | null; includeTargets?: boolean } = {}) => {
       const y = latestYear + 1;
       if (yearConfigs.find((yc) => yc.year === y)) return;
-      const plan = planYearRollforward({ entries, overridesByYr, budgetTargets, fromYear: latestYear, toYear: y, deletedCopyIds });
+      let plan = planYearRollforward({ entries, overridesByYr, budgetTargets, fromYear: latestYear, toYear: y, deletedCopyIds });
+      if (keepClone) plan = { ...plan, clones: plan.clones.filter(keepClone) };
+      if (!includeTargets) plan = { ...plan, targetAdds: {} };
+      plan = { ...plan, counts: { ...plan.counts, clones: plan.clones.length, targets: includeTargets ? plan.counts.targets : 0 } };
+      const before = { entries, overridesByYr, budgetTargets, yearConfigs, activeYear };
       applyYearRollforward(plan, y, { setEntries, setOverridesByYr, setBudgetTargets });
       setYearConfigs((prev) => [...prev, { year: y, openingBalance: 0 }].sort((a, b) => a.year - b.year));
       if (!stay) {
         setActiveYear(y);
         setBudgetMonth(0);
       }
+      logActivity("year", `Added budget year ${y}`);
+      pushUndo(`Year ${y} added`, () => {
+        setEntries(before.entries);
+        setOverridesByYr(before.overridesByYr);
+        setBudgetTargets(before.budgetTargets);
+        setYearConfigs(before.yearConfigs);
+        setActiveYear(before.activeYear);
+      });
       const parts = yearRollforwardParts(plan.counts, latestYear);
       toast(parts.length ? `Year ${y} added — ${parts.join(", ")}.` : `Year ${y} added — recurring entries carry forward automatically.`);
     };
-  return { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, latestYear, addNextYearInline };
+  return { deleteEntries, addEntry, saveEntryEdit, applyDriftFix, setOverride, clearOverride, markOccurrencesPaid, toggleComplete, skipOccurrence, latestYear, addNextYearInline };
   }

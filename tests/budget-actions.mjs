@@ -49,7 +49,7 @@ function world(init = {}) {
   const undo = [];
   const actions = () => useBudgetActions({
     entries: s.entries, setEntries: set('entries'), overridesByYr: s.overridesByYr, setOverridesByYr: set('overridesByYr'),
-    setCompleted: set('completed'), setGoals: set('goals'), deletedCopyIds: s.deletedCopyIds, setDeletedCopyIds: set('deletedCopyIds'),
+    completed: s.completed, setCompleted: set('completed'), setGoals: set('goals'), deletedCopyIds: s.deletedCopyIds, setDeletedCopyIds: set('deletedCopyIds'),
     budgetTargets: s.budgetTargets, setBudgetTargets: set('budgetTargets'), yearConfigs: s.yearConfigs, setYearConfigs: set('yearConfigs'),
     activeYear: s.activeYear, setActiveYear: set('activeYear'), setBudgetMonth: set('budgetMonth'),
     sessionUser: { id: 'u1' }, logActivity: (kind, what) => log.push({ kind, what }), pushUndo: (label, fn) => undo.push({ label, fn }),
@@ -98,6 +98,29 @@ const rent = (x = {}) => ({ id: 'rent', desc: 'Rent', type: 'expense', category:
   check('delete: a single ended entry is labelled "ended"', w.undo[0].label === '"Rent" ended', w.undo[0].label);
 }
 
+// The delete dialog's other two choices (review §3).
+{
+  const once = { id: 'once', desc: 'Tax refund', type: 'income', category: 'Income', amount: 90000, startDate: '2026-04-30' };
+  const w = world({ entries: [rent(), once] });
+  w.actions().deleteEntries(['rent', 'once'], { endOn: '2026-12-31' });
+  const byId = Object.fromEntries(w.s.entries.map((e) => [e.id, e]));
+  check('delete endOn: a repeating entry ends on the chosen date', byId.rent && byId.rent.recurEnd === '2026-12-31', J(byId.rent));
+  check('delete endOn: a one-time entry in the same batch is still removed', !byId.once);
+}
+{
+  const w = world({ entries: [rent()] });
+  w.actions().deleteEntries(['rent'], { endOn: '2025-06-01' });
+  check('delete endOn: a date before it starts removes it (nothing before it to keep)', w.s.entries.length === 0, J(w.s.entries));
+}
+{
+  const w = world({ entries: [rent()] });
+  const r = w.actions().deleteEntries(['rent'], { everywhere: true });
+  check('delete everywhere: a repeating entry that has run is removed outright', w.s.entries.length === 0 && r.removed.length === 1 && r.expired.length === 0, J(r));
+  check('delete everywhere: it is logged as deleted', w.log.some((l) => /^Deleted Rent/.test(l.what)), J(w.log));
+  w.undo[0].fn();
+  check('delete everywhere: undo puts it back exactly', w.s.entries.length === 1 && J(w.s.entries[0]) === J(rent()), J(w.s.entries));
+}
+
 // ── Edit (split at this month) ───────────────────────────────────────────────
 {
   const w = world({
@@ -123,6 +146,27 @@ const rent = (x = {}) => ({ id: 'rent', desc: 'Rent', type: 'expense', category:
   w.actions().saveEntryEdit('rent', rent({ startDate: '2026-09-01', desc: 'Rent (new place)' }));
   check('edit: an entry with no history is edited in place', w.s.entries.length === 1 && w.s.entries[0].id === 'rent' && w.s.entries[0].desc === 'Rent (new place)', J(w.s.entries));
   check('edit: a rename is logged as one', /renamed to Rent \(new place\)/.test(w.log[0]?.what || ''), J(w.log));
+}
+
+// "From when?" (review §3)
+{
+  const w = world({ entries: [rent()] });
+  w.actions().saveEntryEdit('rent', { ...rent({ amount: 165000 }), _applyFrom: 'all' });
+  check('edit from all time: applied in place, every past month changes', w.s.entries.length === 1 && w.s.entries[0].amount === 165000 && !w.s.entries[0].recurEnd, J(w.s.entries));
+  check('edit from all time: the choice is never stored on the entry', !('_applyFrom' in w.s.entries[0]), J(w.s.entries[0]));
+}
+{
+  const w = world({ entries: [rent()] });
+  w.actions().saveEntryEdit('rent', { ...rent({ amount: 165000 }), _applyFrom: '2026-05-01' });
+  const [old, next] = w.s.entries;
+  check('edit from a month: splits at that month, not this one', old && old.recurEnd === '2026-04-30' && next && next.startDate === '2026-05-01' && next.amount === 165000, J(w.s.entries));
+  check('edit from a month: the choice is never stored on either half', !('_applyFrom' in old) && !('_applyFrom' in next));
+}
+{
+  const w = world({ entries: [rent()] });
+  w.actions().saveEntryEdit('rent', { ...rent({ amount: 165000 }), _applyFrom: '2026-12-01' });
+  const [old, next] = w.s.entries;
+  check('edit from a later month: the old amount runs until then', old.recurEnd === '2026-11-30' && next.startDate === '2026-12-01', J(w.s.entries));
 }
 
 // ── Drift fix ────────────────────────────────────────────────────────────────
@@ -172,6 +216,33 @@ const rent = (x = {}) => ({ id: 'rent', desc: 'Rent', type: 'expense', category:
   check('paid: nothing to mark is a no-op', Object.keys(w.s.completed).length === 2);
 }
 
+// Undo for paid and skip (review §3).
+{
+  const w = world({ entries: [rent()], completed: { 'other-2026-8-9': true } });
+  w.actions().toggleComplete('rent-2026-8-1');
+  check('paid undo: ticking one pushes an undo that names it', w.undo.length === 1 && w.undo[0].label === 'Rent marked paid', J(w.undo.map((u) => u.label)));
+  w.s.completed['rent-2026-9-1'] = true;          // another tick made since
+  w.undo[0].fn();
+  check('paid undo: puts back only that mark', !w.s.completed['rent-2026-8-1'] && w.s.completed['rent-2026-9-1'] && w.s.completed['other-2026-8-9'], J(w.s.completed));
+  w.actions().toggleComplete('other-2026-8-9');
+  check('paid undo: un-ticking is undoable too', /marked unpaid/.test(w.undo[1].label), J(w.undo.map((u) => u.label)));
+  w.undo[1].fn();
+  check('paid undo: and comes back paid', w.s.completed['other-2026-8-9'] === true);
+  w.actions().markOccurrencesPaid(['a-2026-1-1', 'b-2026-1-2']);
+  w.undo[2].fn();
+  check('paid undo: a bulk mark undoes as one', !w.s.completed['a-2026-1-1'] && !w.s.completed['b-2026-1-2'] && w.undo[2].label === '2 marked paid', J(w.s.completed));
+}
+{
+  const w = world({ entries: [rent()], overridesByYr: { 2026: { 'rent-2026-9-1': { amount: 160000 } } } });
+  w.actions().skipOccurrence('rent-2026-9-1');
+  check('skip: the date is skipped', w.s.overridesByYr[2026]['rent-2026-9-1'].skipped === true);
+  w.undo[0].fn();
+  check('skip undo: the earlier override comes back exactly, amount and all', J(w.s.overridesByYr[2026]['rent-2026-9-1']) === J({ amount: 160000 }), J(w.s.overridesByYr[2026]));
+  w.actions().skipOccurrence('rent-2026-10-1');
+  w.undo[1].fn();
+  check('skip undo: a date with no earlier override is left with none', !('rent-2026-10-1' in w.s.overridesByYr[2026]), J(w.s.overridesByYr[2026]));
+}
+
 // ── Next year ────────────────────────────────────────────────────────────────
 {
   const once = { id: 'once', desc: 'Insurance', type: 'expense', category: 'Insurance', amount: 80000, startDate: '2026-11-15' };
@@ -187,6 +258,24 @@ const rent = (x = {}) => ({ id: 'rent', desc: 'Rent', type: 'expense', category:
   const w2 = world({ entries: [rent()] });
   w2.actions().addNextYearInline({ type: 'click' });
   check('next year: from the month picker (an event argument) it moves to January of the new year', w2.s.activeYear === 2027 && w2.s.budgetMonth === 0, J([w2.s.activeYear, w2.s.budgetMonth]));
+}
+
+// The rollover sheet's choices, and undo (review §3).
+{
+  const once = { id: 'once', desc: 'Insurance', type: 'expense', category: 'Insurance', amount: 80000, startDate: '2026-11-15' };
+  const gift = { id: 'gift', desc: 'Gift', type: 'expense', category: 'Gifts', amount: 5000, startDate: '2026-12-20' };
+  const tg = { '2026:0': { Housing: 150000 } };
+  const w = world({ entries: [rent(), once, gift], budgetTargets: tg });
+  const before = J({ e: w.s.entries, t: w.s.budgetTargets, y: w.s.yearConfigs });
+  w.actions().addNextYearInline({ stay: true, keepClone: (c) => c.copiedFrom === 'once', includeTargets: false });
+  check('rollover: only the one-offs kept in review are copied', w.s.entries.some((e) => e.copiedFrom === 'once') && !w.s.entries.some((e) => e.copiedFrom === 'gift'), J(w.s.entries.map((e) => e.copiedFrom || e.id)));
+  check('rollover: targets left behind when unticked', !w.s.budgetTargets['2027:0'], J(w.s.budgetTargets));
+  check('rollover: one undo for the whole roll-forward', w.undo.length === 1 && w.undo[0].label === 'Year 2027 added', J(w.undo.map((u) => u.label)));
+  w.undo[0].fn();
+  check('rollover undo: the year, its copies and its targets all go', J({ e: w.s.entries, t: w.s.budgetTargets, y: w.s.yearConfigs }) === before);
+  const w2 = world({ entries: [rent()], budgetTargets: tg });
+  w2.actions().addNextYearInline({ stay: true });
+  check('rollover: targets come by default', !!w2.s.budgetTargets['2027:0'], J(w2.s.budgetTargets));
 }
 
 // ── Wording ──────────────────────────────────────────────────────────────────

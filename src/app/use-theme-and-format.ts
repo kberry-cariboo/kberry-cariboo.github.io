@@ -29,10 +29,11 @@ import { setMoneyFormat } from "../lib/format.js";
       // a fourth thing to drift, and this one would drift somewhere only
       // visible outside the page.
       try {
-        const meta = document.querySelector('meta[name="theme-color"]');
+        // Two tags in the page (one per colour scheme, for the first paint
+        // before this runs); once the app knows its theme both say the same.
         const headerBg = getComputedStyle(document.documentElement)
           .getPropertyValue("--headerBg").trim();
-        if (meta && headerBg) meta.setAttribute("content", headerBg);
+        if (headerBg) document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute("content", headerBg));
       } catch (e) {
         // Cosmetic and outside the page; a failure here is not worth a
         // broken render.

@@ -1,7 +1,8 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "../lib/runtime.js";
+import { evalAmount, isExpression } from "../lib/amount-expr.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { localDateStr, parseDate, todayStr } from "../lib/dates.js";
-import { memberName, moneySymbol } from "../lib/format.js";
+import { fmt, memberName, moneySymbol } from "../lib/format.js";
 import { HouseholdContext, MONTHS, WEEKDAYS, autoFocusOnDesktop, scheduleSentence } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { FieldError, FieldLabel, SheetHandle, TemplatePicker, Toggle } from "./primitives.js";
@@ -212,25 +213,36 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
       const nextTxt = next ? " \u00b7 next " + parseDate(next).toLocaleDateString(void 0, { month: "short", day: "numeric", ...(next.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) }) : " \u00b7 no dates left";
       return sentence + nextTxt + (f.recurEnd ? "" : " \u00b7 ends never");
     };
+    // The amount field takes a sum (review §2.5): "120+45" saves as 165.00.
+    // evalAmount is the only reader of what was typed, so the figure shown
+    // under the field, the check and the save cannot disagree.
+    const amountCents = evalAmount(f.amount);
+    const amountDollars = amountCents == null ? NaN : amountCents / 100;
     const validate = () => {
       const errs: Record<string, string> = {};
       if (!f.desc.trim()) errs.desc = "Description is required.";
       if (!f.category) errs.category = "Please select a category.";
-      const amt = parseFloat(f.amount);
-      if (isNaN(amt) || amt < 0) errs.amount = "Enter a valid amount ($0.00 or more).";
+      const amt = amountDollars;
+      if (isNaN(amt) || amt < 0) errs.amount = /\d\s*[-+*/\u00D7\u00F7\u2212]/.test(f.amount) ? "That sum doesn't work out \u2014 check the numbers and signs." : "Enter a valid amount ($0.00 or more).";
       if (amt === 0 && !f.notes.trim()) errs.notes = "A note is required when the amount is $0.00.";
       if (!f.startDate) errs.startDate = "Date is required.";
       if (f.repeats && f.recurEnd && f.startDate && f.recurEnd <= f.startDate) errs.recurEnd = "End date must be after start date.";
       setErrors(errs);
       return !Object.keys(errs).length;
     };
+    // "From when?" (review §3), only where it can matter: an edit to a
+    // repeating entry that already has months behind it. The default is the
+    // split the app has always made, at the start of this month.
+    const editHasHistory = !!(initial && initial.id != null && initial.repeats && initial.startDate && initial.startDate < todayStr().slice(0, 8) + "01");
+    const [applyFrom, setApplyFrom] = useState("month");
+    const [applyFromMonth, setApplyFromMonth] = useState(() => todayStr().slice(0, 7));
     const handleSave = () => {
       if (!validate()) return;
       rememberCategory(f.desc, f.category);
-      const maDollars = showMonthly ? f.monthlyAmounts || Array(12).fill(parseFloat(f.amount) || 0) : null;
+      const maDollars = showMonthly ? f.monthlyAmounts || Array(12).fill(amountDollars || 0) : null;
       onSave({
         ...f,
-        amount: dollarsToCents(f.amount),
+        amount: amountCents,
         recurEvery: parseInt(f.recurEvery) || 1,
         monthlyAmounts: maDollars ? maDollars.map((v) => dollarsToCents(v)) : null,
         recurNth: f.recurUnit === "monthweekday" ? parseInt(f.recurNth, 10) || 1 : void 0,
@@ -244,7 +256,8 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
         toAccountId: f.type === "transfer" && f.toAccountId && f.toAccountId !== (f.accountId || (accounts[0] || {}).id) ? f.toAccountId : void 0,
         // "monthweekday" keeps exactly one weekday (the schedule names one);
         // "week" keeps the start day plus any extras the user ticked.
-        recurDays: f.recurUnit === "monthweekday" ? [f.recurDays[0] != null ? f.recurDays[0] : startWD || 0] : f.recurUnit === "week" && startWD !== null ? [...new Set([startWD, ...f.recurDays])].sort() : []
+        recurDays: f.recurUnit === "monthweekday" ? [f.recurDays[0] != null ? f.recurDays[0] : startWD || 0] : f.recurUnit === "week" && startWD !== null ? [...new Set([startWD, ...f.recurDays])].sort() : [],
+        ...editHasHistory && applyFrom !== "month" ? { _applyFrom: applyFrom === "all" ? "all" : applyFromMonth + "-01" } : {}
       });
     };
     // Who added this entry, when the household has more than one person in it
@@ -353,10 +366,10 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
           <span className="ef-amount-sym" aria-hidden="true">{sym}</span>
           <input
             id="ef-amount"
-            type="number"
+            type="text"
             inputMode="decimal"
-            step="0.01"
-            min="0"
+            autoComplete="off"
+            aria-describedby={isExpression(f.amount) ? "ef-amount-calc" : void 0}
             autoFocus={!initial && autoFocusOnDesktop()}
             aria-label={"Amount (" + sym + ")"}
             className={inpCls(errors.amount) + " ef-amount-input"}
@@ -369,8 +382,15 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
           set({ amount: e.target.value });
           if (errors.amount) setErrors((p) => ({ ...p, amount: void 0 }));
         }}
+            onBlur={() => {
+          // Leave the field holding the answer, not the working.
+          if (isExpression(f.amount) && amountCents != null && amountCents >= 0) set({ amount: (amountCents / 100).toFixed(2) });
+        }}
           />
         </div>
+        {isExpression(f.amount) && <div id="ef-amount-calc" className="ef-amount-calc" aria-live="polite">
+          {amountCents == null ? "\u2026" : "= " + fmt(amountCents)}
+        </div>}
         <FieldError msg={errors.amount} />
       </div>
       <div className="mb-12">
@@ -692,6 +712,18 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
           onChange={(e) => set({ notes: e.target.value })}
         />
       </div>
+      {editHasHistory && <div className="mb-12 ef-applyfrom">
+        <div className={lblCls} aria-hidden="true">Apply changes from</div>
+        <Segmented
+          label="Apply changes from"
+          value={applyFrom}
+          onChange={setApplyFrom}
+          options={[{ value: "month", label: "This month" }, { value: "pick", label: "A month\u2026" }, { value: "all", label: "All time" }]}
+        />
+        {applyFrom === "pick" && <input type="month" className="field-input mt-8" aria-label="First month the change applies to" value={applyFromMonth}
+          min={initial.startDate.slice(0, 7)} onChange={(e) => setApplyFromMonth(e.target.value || todayStr().slice(0, 7))} />}
+        <div className="hint mt-4">{applyFrom === "all" ? "Every date changes, past months and earlier years included." : applyFrom === "pick" ? "Months before the one you pick keep what they were." : "Months before this one keep what they were."}</div>
+      </div>}
       <div className="oem-footer-row">
         {onSaveTemplate && <button
           type="button"
@@ -712,7 +744,7 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
           y={moreMenu.y}
           onClose={() => setMoreMenu(null)}
           items={[{ label: "Save as template", icon: <Icon name="save" size={13} />, action: () => {
-      const amt = dollarsToCents(f.amount);
+      const amt = amountCents == null ? 0 : amountCents;
         onSaveTemplate({
           desc: f.desc,
           type: f.type,

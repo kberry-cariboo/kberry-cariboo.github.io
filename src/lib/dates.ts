@@ -366,11 +366,16 @@ import type { Cents, Id, DateStr, Entry, FlowEvent, FlowRow, OverridesByYear, Ye
   // Returns { entries, newId, splitDate } — newId is null when the edit was
   // applied in place (no history to protect, or nothing value-affecting
   // changed).
-  export function splitEntryEditFromCurrentMonth(entries: Entry[], editedId: Id, data: Entry, now: Date = new Date()): { entries: Entry[]; newId: Id | null; splitDate: DateStr | null } {
+  // `from` is the edit dialog's "From when?" (review §3): omitted, the split
+  // is at the start of this month; "all" applies the edit to every date, past
+  // ones included; a date splits at the start of that date's month instead.
+  export function splitEntryEditFromCurrentMonth(entries: Entry[], editedId: Id, data: Entry, now: Date = new Date(), from: string | null = null): { entries: Entry[]; newId: Id | null; splitDate: DateStr | null } {
     const old = entries.find((e) => e.id === editedId);
     const inPlace = () => ({ entries: entries.map((e) => e.id === editedId ? { ...data, id: editedId } : e), newId: null, splitDate: null });
     if (!old) return { entries, newId: null, splitDate: null };
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    if (from === "all") return inPlace();
+    const fromD = from ? parseDate(from) : null;
+    const monthStart = fromD ? new Date(fromD.getFullYear(), fromD.getMonth(), 1) : new Date(now.getFullYear(), now.getMonth(), 1);
     const monthStartStr = localDateStr(monthStart);
     const oldStart = parseDate(old.startDate);
     if (!old.repeats || !oldStart || oldStart >= monthStart) return inPlace();
@@ -410,7 +415,7 @@ import type { Cents, Id, DateStr, Entry, FlowEvent, FlowRow, OverridesByYear, Ye
       const unit = data.recurUnit || "month";
       const semiSecond = anchorDay <= 14 ? anchorDay + 14 : anchorDay - 14;
       const dayOk = (ev) => unit === "month" || unit === "year" ? ev.day === anchorDay : unit === "semimonth" ? ev.day === anchorDay || ev.day === semiSecond : true;
-      for (let yr = now.getFullYear(); yr <= now.getFullYear() + 10 && !newStartD; yr++) {
+      for (let yr = monthStart.getFullYear(); yr <= monthStart.getFullYear() + 10 && !newStartD; yr++) {
         const hit = expandEntries([probe], yr, {}).find((ev) => ev.date >= monthStart && dayOk(ev));
         if (hit) newStartD = hit.date;
       }

@@ -2536,9 +2536,30 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       // widget — a hidden half would otherwise leave its partner alone in a
       // two-column grid.
       const rows = [];
+      // Today on a wide screen reads as two columns (review §2.2): Upcoming
+      // on the left, and beside it what the app noticed — drifted bills,
+      // ending-soon, what changed, net worth. Below 1200px the same block is
+      // one column again (CSS), in the order Customize gave it.
+      const SIDE_IDS = ["drift", "endingSoon", "monthlyBrief", "netWorth"];
+      const sideIds = view === "today" && visible.includes("upcoming") ? visible.filter((id) => SIDE_IDS.includes(id)) : [];
+      const sideEls = sideIds.map((id) => [id, WIDGET_RENDER[id]()]).filter(([, el]) => el);
       let i = 0;
       while (i < visible.length) {
         const id = visible[i], sz = sizeOf(id);
+        if (sideIds.includes(id)) {
+          i += 1;
+          continue;
+        }
+        if (id === "upcoming" && sideEls.length) {
+          rows.push(<div key="dash-columns" className="dash-columns">
+            <div className="dash-col-main">{WIDGET_RENDER[id]()}</div>
+            <div className="dash-col-side" aria-label="Alerts and insights" role="region">
+              {sideEls.map(([sid, el]) => <React.Fragment key={sid}>{el}</React.Fragment>)}
+            </div>
+          </div>);
+          i += 1;
+          continue;
+        }
         if (sz === "third") {
           const run = [id];
           while (run.length < 3 && i + run.length < visible.length && sizeOf(visible[i + run.length]) === "third") run.push(visible[i + run.length]);

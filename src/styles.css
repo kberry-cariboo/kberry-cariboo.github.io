@@ -676,7 +676,10 @@
         .monthly-totals-row,.budget-totals-row,
         .household-onboard-wrap,.lockscreen-wrap,.app-footer{--focus-ring:var(--focus-ring-on-dark);}
         .tab-bar-outer{background:var(--headerBg);padding:0;line-height:0;font-size:0;}
-        .header-inner{max-width:var(--container-w);margin:0 auto;padding:0 var(--container-gutter);display:flex;align-items:center;
+        /* The header spans the window: logo and year at the far left, search,
+           alerts and the avatar at the far right — not centred over the
+           content column. */
+        .header-inner{max-width:none;margin:0;padding:0 var(--container-gutter);display:flex;align-items:center;
           justify-content:space-between;height:64px;font-size:initial;line-height:initial;}
         .logo-area{display:flex;align-items:center;gap:var(--space-12);min-width:0;flex-shrink:0;}
         .header-logo-img{height:33px;object-fit:contain;display:block;image-rendering:auto;flex-shrink:0;}
@@ -693,6 +696,13 @@
         .offline-chip{display:inline-flex;align-items:center;gap:var(--space-6);flex-shrink:0;
           background:var(--tint-amber);border:1px solid var(--amber);border-radius:var(--radius-20);
           padding:var(--space-4) var(--space-10);font-size:var(--fs-2xs);font-weight:700;color:var(--amber);white-space:nowrap;}
+        /* Quiet unless something is happening: a chip only while a save is in
+           flight or after one failed. "Saved" is the normal state and says nothing. */
+        .sync-chip{display:inline-flex;align-items:center;gap:var(--space-4);flex-shrink:0;
+          border-radius:var(--radius-20);padding:var(--space-4) var(--space-10);font-size:var(--fs-2xs);font-weight:700;white-space:nowrap;
+          color:var(--on-dark-85);border:1px solid var(--on-dark-16);}
+        .sync-chip--error{color:var(--amber);border-color:var(--amber);background:var(--tint-amber);}
+        .user-menu-household{display:flex;align-items:center;gap:var(--space-4);margin-top:var(--space-4);font-size:var(--fs-2xs);color:var(--textMid);font-weight:600;}
         .offline-chip-dot{width:7px;height:7px;border-radius:var(--radius-circle);background:var(--amber);flex-shrink:0;}
         .header-search-input{font-size:var(--fs-sm);background:transparent;border:none;outline:none;
           color:var(--ink-on-accent);width:130px;caret-color:var(--amberInk);
@@ -1423,7 +1433,12 @@
            as a button. It keeps the mono face — the part that says "quote this
            when something is wrong" — and takes the footer's own ink. */
         .app-footer .build-version-tag{background:transparent;border:0;padding:0;
-          color:var(--on-dark-60);}
+          color:var(--on-dark-60);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;}
+        .app-footer .build-version-tag:hover{color:var(--ink-on-accent);}
+        .whats-new-card{max-width:560px;max-height:80vh;overflow-y:auto;}
+        .whats-new-rel+.whats-new-rel{margin-top:var(--space-16);padding-top:var(--space-16);border-top:1px solid var(--border);}
+        .whats-new-ver{font-size:var(--fs-sm);font-weight:700;margin:0 0 var(--space-6);color:var(--textMid);}
+        .whats-new-rel ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:var(--space-6);font-size:var(--fs-sm);}
         .quicklink-pill{font-size:var(--fs-xs);font-weight:600;padding:var(--space-6) var(--space-12);border-radius:var(--radius-20);border:1px solid var(--border);background:var(--bgCard);color:var(--textMid);text-decoration:none;white-space:nowrap;flex-shrink:0;}
         .ai-key-input{flex:1;min-width:220px;padding:var(--space-8) var(--space-12);border:1.5px solid var(--border);border-radius:var(--radius-8);background:var(--inputBg);color:var(--text);outline:none;}
         .cf-btn--showhide{white-space:nowrap;}
@@ -1621,6 +1636,14 @@
         .month-summary-line:hover .month-summary-chev{background:var(--accentLt);color:var(--text);}
         .month-summary-chev--open{transform:rotate(180deg);}
         .month-summary .kpi-grid{margin-top:var(--space-10);margin-bottom:0;}
+        .month-summary-io{display:none;white-space:nowrap;}
+        @media(min-width:1000px){.month-summary-io{display:inline;}}
+        /* Sticky under the desktop header, so the month's answer stays in view
+           while the ledger scrolls under it. */
+        @media(min-width:1200px){
+          .month-summary{position:sticky;top:calc(64px + var(--space-8));z-index:30;}
+          .month-summary-line{box-shadow:var(--shadowCard);}
+        }
         .budget-th-checkbox{width:30px;padding:var(--space-10) var(--space-4);text-align:center;}
         .budget-th-day{font-size:var(--fs-2xs);font-weight:700;color:var(--ink-on-accent);padding:var(--space-10) var(--space-6);text-align:left;letter-spacing:0.04em;text-transform:uppercase;}
         .budget-th-col{font-size:var(--fs-2xs);font-weight:700;color:var(--ink-on-accent);padding:var(--space-10) var(--space-14);letter-spacing:0.08em;text-transform:uppercase;cursor:grab;user-select:none;transition:background var(--dur-fast);}
@@ -1669,6 +1692,15 @@
            amount hits it every month — on the fixture household it is half
            the rows, which is a lot of zeros to read past. */
         .left-note{font-size:var(--fs-2xs);color:var(--textLt);white-space:nowrap;flex-shrink:0;}
+        /* Review §2.4: the figure on top, one quiet line under it —
+           "$520.00 scheduled · $40.00 free" — and the overage, when there is
+           one, as the only coloured text on the row. */
+        .bva-sub{flex-basis:100%;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0 var(--space-6);min-width:0;}
+        .bva-sub:empty{display:none;}
+        .bva-sub>*+*::before{content:"\00B7";margin-right:var(--space-6);color:var(--textLt);}
+        .bva-sub>.over-note{color:var(--red);font-weight:600;}
+        .bva-chevron{color:var(--textLt);flex-shrink:0;}
+        .bva-totals-row .bva-scheduled-note+.total-over-note::before{content:"\00B7";margin-right:var(--space-8);color:var(--textLt);}
         /* Positioned, to hold the hatched segment — and therefore painted above
            the row's full-size trigger, which would swallow a press on the bar.
            The bar is a picture of the row, not a control of its own. */
@@ -1687,6 +1719,41 @@
         .bva-total-label{font-size:var(--fs-xs);font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--textMid);}
         .total-over-note{font-size:var(--fs-3xs);}
         .budget-col-cat{padding:var(--space-8) var(--space-14);}
+        /* Review §2.3: the category reads at the description's size, in a
+           quieter colour, with its dot — not as a 9px caption. */
+        .budget-cat-chip{font-size:inherit;color:var(--textMid);}
+        .ai-setup-options{margin:var(--space-6) 0 0;padding-left:1.1em;display:flex;flex-direction:column;gap:var(--space-4);}
+        .ef-amount-calc{margin-top:var(--space-4);font-size:var(--fs-sm);font-weight:600;color:var(--textMid);}
+        .rdel-opts{display:flex;flex-direction:column;gap:var(--space-8);margin:var(--space-12) 0 0;}
+        .rdel-opt{display:flex;gap:var(--space-10);align-items:flex-start;padding:var(--space-10) var(--space-12);
+          border:1px solid var(--border);border-radius:var(--radius-10);cursor:pointer;}
+        .rdel-opt input{margin-top:3px;}
+        .rdel-opt--on{border-color:var(--primary);background:var(--accentLt);}
+        .rdel-opt--danger.rdel-opt--on{border-color:var(--red);background:var(--redLt);}
+        .rdel-opt-title{display:block;font-weight:600;color:var(--text);}
+        .rdel-opt-sub{display:block;font-size:var(--fs-xs);color:var(--textMid);margin-top:var(--space-2);}
+        .rdel-sub-field{display:flex;flex-direction:column;gap:var(--space-4);margin:0 0 var(--space-4) var(--space-32,2rem);}
+        .rollover-card{margin-bottom:var(--space-16);border:1px solid color-mix(in srgb,var(--primary) 35%,var(--border));}
+        .rollover-card-row{display:flex;align-items:center;gap:var(--space-12);flex-wrap:wrap;}
+        .rollover-card-icon{display:inline-flex;width:36px;height:36px;border-radius:var(--radius-circle);align-items:center;justify-content:center;background:var(--accentLt);color:var(--primaryInk);}
+        .rollover-card-title{font-weight:700;font-size:var(--fs-md);}
+        .rollover-sheet{max-width:560px;}
+        .rollover-step-title{font-weight:700;margin-bottom:var(--space-8);}
+        .rollover-list{display:flex;flex-direction:column;max-height:44vh;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-10);}
+        .rollover-item{display:flex;align-items:center;gap:var(--space-10);padding:var(--space-10) var(--space-12);cursor:pointer;}
+        .rollover-list .rollover-item+.rollover-item{border-top:1px solid var(--border);}
+        .goal-suggest{display:flex;flex-direction:column;align-items:center;gap:var(--space-10);margin-top:var(--space-16);
+          padding-top:var(--space-16);border-top:1px dashed var(--border);}
+        .goal-suggest-ex{font-size:var(--fs-sm);color:var(--textMid);max-width:46ch;text-align:center;}
+        .filter-chips{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6);margin:calc(var(--space-4) * -1) 0 var(--space-12);}
+        .filter-chip{display:inline-flex;align-items:center;gap:var(--space-6);min-height:30px;padding:var(--space-4) var(--space-10);
+          border-radius:var(--radius-20);border:1px solid var(--primary);background:var(--accentLt);color:var(--text);
+          font:inherit;font-size:var(--fs-xs);font-weight:600;cursor:pointer;}
+        .filter-chip:hover{background:color-mix(in srgb,var(--primary) 14%,var(--bgCard));}
+        .filter-chip-x{font-size:var(--fs-3xs);color:var(--textMid);}
+        /* Column grips only when the pointer is on the header row (review §2.7). */
+        .entries-grip{opacity:0;transition:opacity var(--dur-base) var(--ease-default);}
+        thead:hover .entries-grip,.entries-th:focus-visible .entries-grip{opacity:0.45;}
         .budget-card-row{display:flex;align-items:flex-start;gap:var(--space-10);padding:var(--space-10) var(--space-14);border-bottom:1px solid var(--border);cursor:pointer;}
         .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-12);margin-bottom:var(--space-20);}
         /* ── Calendar ────────────────────────────────────────────────────────
@@ -1776,7 +1843,15 @@
         .cal-daynum{display:inline-flex;align-items:center;justify-content:center;
           min-width:21px;height:21px;padding:0 var(--space-6);border-radius:var(--radius-12);
           font-size:var(--fs-xs);font-weight:700;line-height:1;align-self:flex-start;}
-        .cal-bal{font-size:var(--fs-2xs);color:var(--textMid);position:absolute;top:8px;right:7px;}
+        /* The day's net is the headline in the corner; the running balance
+           takes its place on hover or focus (and in the open day's header). */
+        .cal-bal{font-size:var(--fs-2xs);color:var(--textMid);position:absolute;top:8px;right:7px;
+          opacity:0;transition:opacity var(--dur-base) var(--ease-default);}
+        .cal-cell:hover .cal-bal,.cal-cell:focus-visible .cal-bal,.cal-cell--open .cal-bal{opacity:1;}
+        .cal-net{font-size:var(--fs-2xs);font-weight:700;position:absolute;top:8px;right:7px;background:inherit;
+          transition:opacity var(--dur-base) var(--ease-default);}
+        .cal-cell:hover .cal-net,.cal-cell:focus-visible .cal-net,.cal-cell--open .cal-net{opacity:0;}
+        .cal-cell[data-heat]{background:color-mix(in srgb,var(--coral,var(--red)) calc(var(--heat,0) * 14%),var(--bgCard));}
         .cal-events{display:flex;flex-direction:column;gap:var(--space-2);min-width:0;}
         .cal-ev{display:flex;align-items:center;gap:var(--space-4);font-size:var(--fs-2xs);min-width:0;}
         .cal-ev--done{opacity:0.55;text-decoration:line-through;}
@@ -2263,6 +2338,15 @@
            a control for changing the page, given the position that should
            belong to the page. It sits at the foot now, where you arrive
            having read the thing you might want to change. */
+        /* Today's two columns (review §2.2). One column until there is room. */
+        .dash-columns{display:block;}
+        .dash-col-side>*{margin-bottom:var(--space-16);}
+        @media(min-width:1200px){
+          .dash-columns{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:var(--space-16);align-items:start;}
+          .dash-col-main>*:last-child,.dash-col-side>*:last-child{margin-bottom:0;}
+          .dash-columns{margin-bottom:var(--space-16);}
+          .dash-col-main .upcoming-list,.dash-col-main .upcoming-header-row{max-width:none;}
+        }
         .dash-foot{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:flex-end;gap:var(--space-10);margin:var(--space-4) 0 var(--space-8);}
         /* The way from Today to the analysis that moved to Reports. It takes
            the free width so it reads as the next thing, not a setting. */
@@ -2411,16 +2495,28 @@
           cursor:pointer;background:transparent;color:var(--textMid);line-height:1.2;flex-shrink:0;
           min-width:26px;min-height:29px;display:inline-flex;align-items:center;justify-content:center;}
         .month-nav-arrow:disabled{cursor:default;color:var(--border);}
+        .month-picker-wrap{position:relative;}
+        .month-picker{flex-wrap:nowrap;gap:var(--space-8);}
+        .month-current{display:inline-flex;align-items:baseline;gap:var(--space-6);position:relative;
+          background:transparent;border:none;border-radius:var(--radius-8);padding:var(--space-4) var(--space-8);
+          font:inherit;color:var(--text);cursor:pointer;min-height:36px;}
+        .month-current:hover{background:color-mix(in srgb,var(--text) 6%,transparent);}
+        .month-current-name{font-size:var(--fs-xl);font-weight:700;letter-spacing:-0.01em;}
+        .month-current-year{font-size:var(--fs-xl);font-weight:500;color:var(--textMid);}
+        .month-current-caret{font-size:var(--fs-xs);color:var(--textMid);}
+        .month-match-note{font-size:var(--fs-2xs);color:var(--amberInk);font-weight:600;white-space:nowrap;}
+        .month-grid{position:absolute;z-index:60;top:calc(100% + var(--space-6));left:0;
+          display:grid;grid-template-columns:repeat(4,minmax(64px,1fr));gap:var(--space-6);
+          padding:var(--space-10);background:var(--bgCard);border:1px solid var(--border);
+          border-radius:var(--radius-12);box-shadow:var(--shadowXl);}
+        .month-grid .month-pill{min-height:40px;justify-content:center;}
+        .month-grid .month-pill[data-now="true"]:not([data-active="true"]){outline:1px dashed var(--textLt);outline-offset:-3px;}
+        .month-nav-arrow{min-width:36px;min-height:36px;}
         .month-pill{position:relative;}
         .month-pill[data-match="true"]:not([data-active="true"]){background:var(--amberLt);
           color:var(--amberInk);outline:2px solid var(--amber);}
         .month-pill-dot{position:absolute;top:-3px;right:-3px;width:8px;height:8px;
           border-radius:var(--radius-circle);background:var(--amber);border:2px solid var(--bgCard);}
-        /* Edge-scroll fade: hints that more months sit off-screen on the
-           horizontally-scrolling mobile month strip. */
-        .month-picker-fade{position:absolute;top:0;bottom:0;width:20px;pointer-events:none;z-index:1;}
-        .month-picker-fade--left{left:0;background:linear-gradient(to right,var(--bg),transparent);}
-        .month-picker-fade--right{right:0;background:linear-gradient(to left,var(--bg),transparent);}
         /* The scrollbar gutter is declared on html, which owns the page's
            scrollbar; the copy that used to sit here on body had no effect. */
         body{margin:0;background:var(--bg);
@@ -2661,33 +2757,49 @@
            rem here too, so the two cannot drift apart again. */
         @media(min-width:1400px){:root{--container-gutter:2.5rem;}}
         /* ── Desktop sidebar (review §2.6) ───────────────────────────────
-           At 1440px the 1120px content column left 320px empty. From 1400px
-           the primary nav leaves the header and becomes a sidebar on the
-           left: the five places, then Alerts, Settings and Help, and the ⌘K
-           palette at the foot. The header still spans the window (logo, year,
-           search, avatar); main and the footer centre in what is left. */
-        @media(min-width:1400px){
-          :root{--sidebar-w:13.5rem;}
+           From 1200px the primary nav leaves the header and becomes a sidebar
+           on the left: fold-up and search at the top, the five places, then
+           Settings and Help. Alerts is the bell beside the avatar. Content
+           takes the whole width beside it (capped only on very wide screens),
+           and the footer runs the full width of the window under both.
+           The sidebar folds to an icon rail ([ or its top button), kept per
+           device; <html data-sidebar-compact> carries the choice to CSS. */
+        @media(min-width:1200px){
+          :root{--sidebar-w:13.5rem;--container-w:1760px;--measure-rows:1100px;}
+          html[data-sidebar-compact]{--sidebar-w:4.25rem;}
+          /* The header stays put so the sidebar can hang under it. */
+          .tab-bar-outer{position:sticky;top:0;z-index:50;}
           .tab-bar-outer .tab-bar{position:fixed;left:0;top:64px;bottom:0;width:var(--sidebar-w);max-width:none;margin:0;
-            flex-direction:column;gap:var(--space-2);padding:var(--space-16) var(--space-12) var(--space-20);
-            background:var(--headerBg);overflow-y:auto;z-index:40;border-top:1px solid var(--on-dark-08);}
+            flex-direction:column;gap:var(--space-2);padding:var(--space-12) var(--space-12) var(--space-20);
+            background:var(--headerBg);overflow-y:auto;overflow-x:hidden;z-index:40;border-top:1px solid var(--on-dark-08);
+            transition:width var(--dur-slow);}
           .tab-bar-outer .tab-bar-btn{display:flex;align-items:center;gap:var(--space-12);text-align:left;width:100%;
             border-bottom:none;border-left:3px solid transparent;border-radius:var(--radius-8);
-            padding:var(--space-10) var(--space-12);min-height:44px;}
+            padding:var(--space-10) var(--space-12);min-height:44px;white-space:nowrap;}
           .tab-bar-outer .tab-bar-btn[aria-current="page"]{border-left-color:var(--amber);background:var(--on-dark-08);}
           .tab-bar-outer .tab-bar-btn:hover{background:var(--on-dark-08);}
           .tab-bar-icon{display:inline-block;flex-shrink:0;}
-          .tab-bar-label{flex:1;min-width:0;}
+          .tab-bar-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}
           .tab-bar-outer .tab-bar-btn:not(.tab-bar-btn--side)+.tab-bar-btn--side{margin-top:var(--space-12);
             position:relative;}
           .tab-bar-outer .tab-bar-btn:not(.tab-bar-btn--side)+.tab-bar-btn--side::before{content:"";position:absolute;
             left:var(--space-12);right:var(--space-12);top:calc(-1 * var(--space-8));border-top:1px solid var(--on-dark-16);}
-          .tab-bar-palette{margin-top:auto;}
+          .tab-bar-outer .tab-bar-collapse{color:var(--on-dark-60);min-height:36px;}
+          .tab-bar-outer .tab-bar-palette{margin-bottom:var(--space-10);border:1px solid var(--on-dark-16);border-left-width:1px;}
           .tab-bar-kbd{display:inline-block;font:inherit;font-size:var(--fs-2xs);color:var(--on-dark-60);
             border:1px solid var(--on-dark-30);border-radius:var(--radius-4);padding:0 var(--space-6);}
-          .app-scroll>main.content-area,.app-scroll>.app-footer{
-            margin-left:max(var(--sidebar-w), calc(var(--sidebar-w) + (100% - var(--sidebar-w) - var(--container-w)) / 2));
-            margin-right:auto;width:min(var(--container-w), calc(100% - var(--sidebar-w)));}
+          html[data-sidebar-compact] .tab-bar-outer .tab-bar{padding-left:var(--space-8);padding-right:var(--space-8);}
+          html[data-sidebar-compact] .tab-bar-outer .tab-bar-btn{justify-content:center;padding-left:0;padding-right:0;gap:0;}
+          html[data-sidebar-compact] .tab-bar-label,html[data-sidebar-compact] .tab-bar-kbd{display:none;}
+          html[data-sidebar-compact] .tab-bar-outer .tab-bar-btn .tab-alert-dot{position:absolute;top:6px;right:8px;}
+          html[data-sidebar-compact] .tab-bar-outer .tab-bar-btn{position:relative;}
+          .app-scroll>main.content-area{margin-left:var(--sidebar-w);margin-right:0;
+            width:calc(100% - var(--sidebar-w));max-width:none;transition:margin-left var(--dur-slow),width var(--dur-slow);}
+          .app-scroll>main.content-area>.cf-page,.app-scroll>main.content-area .cf-page{max-width:var(--container-w);}
+          /* Full window width, over the foot of the sidebar (same colour), so
+             it reads as one band under everything. */
+          .app-scroll>.app-footer{position:relative;z-index:45;width:100%;margin-left:0;
+            padding-left:calc(var(--sidebar-w) + var(--space-16));}
         }
         @media(max-width:768px){:root{--container-gutter:var(--space-12);}}
         @media(max-width:480px){:root{--container-gutter:var(--space-10);}}
@@ -3377,24 +3489,6 @@
              primitives.js). Aligning to the start instead would have the snap
              and the app disagreeing about where a month belongs, and the
              browser would settle it after every selection. */
-          .month-picker{scroll-snap-type:x proximity;gap:var(--space-4);flex-wrap:nowrap;overflow-x:auto;
-            -webkit-overflow-scrolling:touch;scrollbar-width:none;
-            padding-bottom:var(--space-4);
-            /* Bleeds by exactly the page gutter so the strip reaches the screen
-               edge. It used to say 6px while the gutter was 10 or 12, so it
-               never quite got there — and once the gutter scaled with the text
-               and this did not, it overshot instead. One source now. */
-            margin-left:calc(var(--container-gutter) * -1);margin-right:calc(var(--container-gutter) * -1);
-            padding-left:var(--container-gutter);padding-right:var(--container-gutter);}
-          /* The strip escapes its wrapper by 6px a side (the negative margins
-             above), but the fades are positioned against the wrapper — so the
-             hint sat 6px inside the edge where a pill actually gets cut, and
-             the leftmost month clipped against nothing. Same inset, so the
-             fade covers the cut instead of stopping short of it. */
-          .month-picker-fade--left{left:calc(var(--container-gutter) * -1);}
-          .month-picker-fade--right{right:calc(var(--container-gutter) * -1);}
-          .month-picker>.cf-pill{scroll-snap-align:center;}
-          .month-picker::-webkit-scrollbar{display:none;}
           .glance-grid{gap:var(--space-6);}
           /* Icon-only sub-tabs were unreadable: a scale for "Budget vs
              Actual" and a mountain for "Payoff Strategy" aren't learnable, and
@@ -3421,9 +3515,6 @@
           .year-openbal input{flex:1 1 auto;width:auto;}
           /* Month pills: the strip scrolls horizontally, so pills can afford a
              real touch height (the old 4×6px padding made ~17px-tall targets) */
-          .month-picker button{padding:var(--space-10) var(--space-10);font-size:var(--fs-2xs);}
-          .month-nav-arrow{display:none;}
-          .month-today-pill{display:none;}
           /* Monthly, Forecast and Entries all swap to card renderers at this
              breakpoint (useIsMobile shares the 768px threshold), so the
              table-tuning rules that used to live here — .budget-col-cat,
@@ -3437,7 +3528,7 @@
              cell a real touch target. */
           .cal-cell{min-height:60px;padding:var(--space-6) var(--space-4);align-items:center;gap:var(--space-4);}
           .cal-daynum{align-self:center;}
-          .cal-bal{display:none;}
+          .cal-bal,.cal-net{display:none;}
           .cal-events{display:none;}
           .cal-dots{display:flex;gap:var(--space-4);flex-wrap:wrap;justify-content:center;max-width:100%;}
           .cal-dot{width:5px;height:5px;border-radius:var(--radius-4);}
@@ -3480,10 +3571,6 @@
           .glance-grid>.glance-tile:last-child:nth-child(odd) .glance-tile-title{margin-bottom:0;}
           .glance-grid>.glance-tile:last-child:nth-child(odd) .glance-value{text-align:right;}
           .monthly-amounts-grid{grid-template-columns:repeat(2,1fr);}
-          .month-picker button{padding:var(--space-10) var(--space-10);font-size:var(--fs-2xs);}
-          /* Hide ‹ › arrows on mobile — month buttons are tappable directly */
-          .month-nav-arrow{display:none;}
-          .month-today-pill{display:none;}
           .content-area{padding-top:var(--space-10);margin-top:0;}
           .tab-bar-outer{overflow:hidden;}
           .tab-bar{margin:0;padding:0;}
@@ -3836,7 +3923,7 @@
           .app-scroll{height:auto;overflow:visible;}
           /* App chrome: header, both nav variants, footer, and anything
              else marked data-noprint (banners, toasts, the Customize row…). */
-          [data-noprint],.tab-bar,.cf-bottomnav,.month-picker,.month-picker-fade,
+          [data-noprint],.tab-bar,.cf-bottomnav,.month-picker,.month-grid,
           .budget-subtabs,.modal-overlay{
             display:none;
           }
