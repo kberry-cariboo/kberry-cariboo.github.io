@@ -197,6 +197,26 @@ jobs:
       - name: Check envelope moves and amount sums
         run: node tests/money-tools.mjs
 
+      # Browser-free: the subscriptions audit — what counts, annual cost, rises.
+      - name: Check the subscriptions audit
+        run: node tests/subscriptions.mjs
+
+      # Browser-free: the bills calendar file is valid iCalendar.
+      - name: Check the bills calendar (.ics) export
+        run: node tests/ics.mjs
+
+      # Browser-free: OFX / QFX bank statements (SGML and XML).
+      - name: Check OFX import
+        run: node tests/ofx.mjs
+
+      # Browser-free: entry history — what an activity line saves and restores.
+      - name: Check entry history and restore
+        run: node tests/entry-history.mjs
+
+      # Browser-free: Goals v2 — projections, milestones, the surplus split.
+      - name: Check savings goal projections and surplus
+        run: node tests/goals.mjs
+
       # Browser-free: the ⌘K palette's matching and ranking.
       - name: Check the command palette finds what is typed
         run: node tests/command-palette.mjs

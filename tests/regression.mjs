@@ -6992,6 +6992,151 @@ await test('CSV import: an unreadable row is reported and left out, and the rest
   await ctx.close();
 });
 
+// Review §4.5: an OFX or QFX statement needs no column mapping — its dates
+// (YYYYMMDD) and signed amounts are unambiguous — and goes through the same
+// preview as a CSV.
+await test('import: an OFX statement imports without mapping columns', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+  await settled(page);
+  await page.getByRole('button', { name: /Import CSV/i }).click();
+  await page.waitForTimeout(600);
+  const ofx = ['OFXHEADER:100', 'DATA:OFXSGML', 'VERSION:102', '', '<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>CAD<BANKTRANLIST>',
+    '<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260302<TRNAMT>-18.40<FITID>F1<NAME>OFX Bakery</STMTTRN>',
+    '<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20260305<TRNAMT>60.00<FITID>F2<NAME>OFX Refund</STMTTRN>',
+    '</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>'].join('\r\n');
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'statement.qfx', mimeType: 'application/x-ofx', buffer: Buffer.from(ofx) });
+  await page.waitForTimeout(800);
+  const mapStep = (await page.locator('.modal-card').innerText()).replace(/\s+/g, ' ');
+  if (!/2 transactions in CAD/.test(mapStep)) throw new Error('the OFX file is not described: ' + mapStep.slice(0, 200));
+  if (/Date column/.test(mapStep)) throw new Error('an OFX file still asks for columns');
+  await page.getByRole('button', { name: /Preview/ }).click();
+  await page.waitForTimeout(1000);
+  await page.getByRole('button', { name: /Import 2 entries/ }).click();
+  await page.waitForTimeout(1000);
+  const got = await page.evaluate(() => (JSON.parse(localStorage.getItem('cf_entries') || '[]'))
+    .filter((e) => /^OFX /.test(e.desc)).map((e) => `${e.desc}|${e.type}|${e.amount}|${e.startDate}`).sort());
+  const want = ['OFX Bakery|expense|1840|2026-03-02', 'OFX Refund|income|6000|2026-03-05'];
+  if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error('imported ' + JSON.stringify(got));
+  await ctx.close();
+});
+
+// Review §4.3: the subscriptions audit on Reports.
+await test('reports: the subscriptions audit lists repeating charges with a yearly cost', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/reports', { waitUntil: 'load' });
+  await settled(page);
+  const card = page.locator('.subs-card');
+  await card.scrollIntoViewIfNeeded();
+  const text = (await card.innerText()).replace(/\s+/g, ' ');
+  if (!/Streaming bundle/.test(text) || !/Gym membership/.test(text)) throw new Error('subscriptions missing: ' + text.slice(0, 300));
+  if (/Rent|Groceries/.test(text)) throw new Error('rent or groceries counted as a subscription: ' + text.slice(0, 300));
+  if (!/\$540\.00 a year/.test(text)) throw new Error('the $45 monthly bundle is not $540.00 a year: ' + text.slice(0, 300));
+  await card.getByRole('button', { name: 'Edit Streaming bundle' }).click();
+  await page.waitForTimeout(800);
+  const form = page.getByRole('dialog').filter({ hasText: /Edit/ }).first();
+  if (!(await form.count())) throw new Error('Edit did not open the entry');
+  const desc = await page.locator('input[value="Streaming bundle"]').count();
+  if (!desc) throw new Error('the editor is not on Streaming bundle');
+  await ctx.close();
+});
+
+// Review §4.4: bills as a calendar file.
+await test('settings: bills download as a valid calendar file', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/you/notifications', { waitUntil: 'load' });
+  await settled(page);
+  const [dl] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: /Download calendar/ }).click(),
+  ]);
+  if (dl.suggestedFilename() !== 'cashflow-bills.ics') throw new Error('file named ' + dl.suggestedFilename());
+  const path = await dl.path();
+  const { readFileSync } = await import('fs');
+  const text = readFileSync(path, 'utf8');
+  if (!text.startsWith('BEGIN:VCALENDAR\r\n') || !text.includes('END:VCALENDAR')) throw new Error('not a calendar: ' + text.slice(0, 120));
+  const events = (text.match(/BEGIN:VEVENT/g) || []).length;
+  if (events < 10) throw new Error('only ' + events + ' events for a year of bills');
+  if (!/SUMMARY:Rent/.test(text)) throw new Error('rent is not in the calendar');
+  if (/SUMMARY:Salary/.test(text)) throw new Error('income is in the calendar without being asked for');
+  // A year of bills from 3 September runs into the next year, which isn't set up.
+  if (!/DTSTART;VALUE=DATE:2027/.test(text)) throw new Error('the calendar stops at Dec 31');
+  await ctx.close();
+});
+
+// Review §4.12: Activity links an entry line to its entry and restores the
+// version from before a change.
+await test('activity: a deleted entry is restored from its log line', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+  await settled(page);
+  await page.getByPlaceholder(/search/i).first().fill('Tax refund');
+  await page.waitForTimeout(500);
+  await page.locator('.entries-table tbody tr', { hasText: 'Tax refund' }).first().locator('.row-menu-btn').click();
+  await page.waitForTimeout(300);
+  await page.getByText('Delete entry', { exact: false }).first().click();
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.waitForTimeout(800);
+  const has = () => page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').filter((e) => e.desc === 'Tax refund').length);
+  if (await has()) throw new Error('the entry was not deleted');
+  await page.evaluate(() => { location.hash = '#/you/activity'; });
+  await page.waitForTimeout(900);
+  const row = page.locator('.activity-row', { hasText: 'Deleted Tax refund' }).first();
+  await row.getByRole('button', { name: /^Restore/ }).click();
+  await page.waitForTimeout(800);
+  if ((await has()) !== 1) throw new Error('Restore did not put the entry back');
+  // Now the entry exists again, the same line offers Open rather than Restore.
+  const again = page.locator('.activity-row', { hasText: 'Deleted Tax refund' }).first();
+  if (await again.getByRole('button', { name: /^Restore/ }).count()) throw new Error('Restore is still offered for an entry that is back');
+  await again.getByRole('button', { name: 'Open Tax refund' }).click();
+  await page.waitForTimeout(800);
+  if (!(await page.locator('input[value="Tax refund"]').count())) throw new Error('Open did not open the entry');
+  await ctx.close();
+});
+
+// Review §4.7: Goals v2 — milestones on the bar, and last month's surplus
+// moved into goals (behind-schedule goals first), recorded as entries.
+await test('goals: milestones show, and last month\'s surplus moves into goals', async () => {
+  const G = [
+    { id: 'gl1', name: 'New car', target: 1000000, saved: 200000, monthly: 20000, targetDate: `${FIXTURE_YEAR + 1}-03-01` },
+    { id: 'gl2', name: 'Trip', target: 300000, saved: 100000, monthly: 50000, targetDate: `${FIXTURE_YEAR + 1}-12-01` },
+  ];
+  const { ctx, page } = await ctxPage({ stub: (x) => x.replace('goals: [],', 'goals: ' + JSON.stringify(G) + ',') });
+  await page.goto(BASE + '#/plan/goals', { waitUntil: 'load' });
+  await settled(page);
+  const car = page.locator('.goal-row-cursor', { hasText: 'New car' });
+  const carText = (await car.innerText()).replace(/\s+/g, ' ');
+  if (!/Next milestone: 25% at \$2,500\.00/.test(carText)) throw new Error('the next milestone is not shown: ' + carText);
+  if ((await car.locator('.goal-ms-tick').count()) !== 3) throw new Error('milestone ticks missing');
+  const btn = page.getByRole('button', { name: /Move Aug surplus/ });
+  if (!(await btn.count())) throw new Error('no offer to move August\'s surplus');
+  await btn.click();
+  const dlg = page.getByRole('dialog', { name: 'Move surplus into goals' });
+  await dlg.waitFor();
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').length);
+  // Behind its date, the car comes first and gets it all up to its need.
+  const carAmt = await dlg.getByLabel('Amount for New car').inputValue();
+  if (!(parseFloat(carAmt.replace(/,/g, '')) > 0)) throw new Error('the goal behind its date was not given the surplus first: ' + carAmt);
+  // Focus first: the field shows its plain figure while it is being edited.
+  for (const [label, v] of [['Amount for New car', '100'], ['Amount for Trip', '50']]) {
+    const box = dlg.getByLabel(label);
+    await box.click();
+    await box.fill(v);
+  }
+  await dlg.getByRole('button', { name: /^Move \$150\.00/ }).click();
+  await page.waitForTimeout(800);
+  const goals = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_goals') || '[]'));
+  const byId = Object.fromEntries(goals.map((g) => [g.id, g.saved]));
+  if (byId.gl1 !== 210000 || byId.gl2 !== 105000) throw new Error('saved amounts: ' + JSON.stringify(byId));
+  const added = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').filter((e) => /Aug surplus/.test(e.desc)).map((e) => e.amount).sort((a, b) => a - b));
+  if (JSON.stringify(added) !== JSON.stringify([5000, 10000])) throw new Error('recorded entries: ' + JSON.stringify(added));
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').length);
+  if (after !== before + 2) throw new Error('expected two new entries, got ' + (after - before));
+  if (await page.getByRole('button', { name: /Move Aug surplus/ }).count()) throw new Error('the offer is still there after moving August\'s surplus');
+  await ctx.close();
+});
+
 await test('budget: an occurrence can be moved to another month', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });

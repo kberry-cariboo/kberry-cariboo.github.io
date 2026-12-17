@@ -3,10 +3,12 @@ import { centsToDollars, dollarsToCents, migrateHouseholdPayload } from "../lib/
 import { DEFAULT_HOLIDAY_REGION, HOLIDAY_REGIONS, fetchHolidayYear, holidayRegion, holidayRowsForYear, holidayYearForEditing, isYearStored, mergeFetchedHolidays } from "../lib/holidays.js";
 import { accountIdOf, isInflowEvent, parseDate, signedAmount } from "../lib/dates.js";
 import { applyYearRollforward, planYearRollforward, yearRollforwardParts } from "../lib/year-copy.js";
-import { CURRENCIES, DEFAULT_CURRENCY, DEFAULT_LOCALE, MINUS, NUMBER_LOCALES, fmt, memberName, moneySymbol, roundMoney } from "../lib/format.js";
+import { CURRENCIES, DEFAULT_CURRENCY, DEFAULT_LOCALE, MINUS, NUMBER_LOCALES, downloadBlob, fmt, memberName, moneySymbol, roundMoney } from "../lib/format.js";
+import { billEventsFromFlows, buildIcs } from "../lib/ics.js";
+import { planEntryRestore } from "../lib/entry-history.js";
 import { clearBiometric, getBiometricCredId, isBiometricAvailable, registerBiometric } from "../lib/biometric.js";
 import { HOUSEHOLD_BACKUP_FIELDS, exportHouseholdBackup, houseApply } from "../lib/household-sync.js";
-import { ACCOUNT_KINDS, ACTIVITY_LABELS, HouseholdContext, MONTHS, WEEKDAYS, accountName, accountOpenings, haptic, lowBalanceEpisodes, moveEntryAttachmentsToOverrides, useIsCoarsePointer } from "../lib/app-data.js";
+import { ACCOUNT_KINDS, ACTIVITY_LABELS, HouseholdContext, MONTHS, WEEKDAYS, accountName, accountOpenings, haptic, useLS, lowBalanceEpisodes, moveEntryAttachmentsToOverrides, useIsCoarsePointer } from "../lib/app-data.js";
 import { Card, ConfirmDialog, FieldLabel, HelpTip, SectionTitle, Sparkline, Toggle, getCatColor } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
 import { toast } from "./auth-misc.js";
@@ -455,6 +457,12 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
     </Card>;
   }
   export interface SettingsViewProps {
+    /** Every year's flow, projected `days` ahead past the last budget year (useFlows forecastAhead), for the calendar file. */
+    calendarFlows?: ((days: number) => Record<string, any[]>) | null;
+    /** Open an entry in the Entries editor. */
+    onOpenEntry?: ((desc: string, id: string | number) => void) | null;
+    /** Put back the version an activity line saved; null for a viewer. */
+    restoreEntryVersion?: ((line: any) => any) | null;
     youSub?: any;
     setYouSub?: (...args: any[]) => any;
     categories: string[];
@@ -562,7 +570,10 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
   }, isOffline = false, houseValues = {}, houseSetters = {}, currency = DEFAULT_CURRENCY, setCurrency = () => {
   }, locale = DEFAULT_LOCALE, setLocale = () => {
   }, holidayRegionCode = DEFAULT_HOLIDAY_REGION, setHolidayRegionCode = () => {
-  } }: SettingsViewProps) {
+  }, calendarFlows = null, onOpenEntry = null, restoreEntryVersion = null }: SettingsViewProps) {
+    // Per device, like the rest of this page's switches: it is a preference
+    // about the file this device downloads.
+    const [calIncludeIncome, setCalIncludeIncome] = useLS("cf_ics_income", false);
     setAiApiKey = setAiApiKey || (() => {
     });
     const [newCat, setNewCat] = useState("");
@@ -1418,7 +1429,7 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
           </div>
         </div>
       </Card> },
-      notifications: { title: "Notifications", value: () => notifyEnabled ? "On \xB7 " + ((HOUR_OPTIONS.find((h) => h.value === notifyHour) || {}).label || "") : "Off", render: () => <Card
+      notifications: { title: "Notifications", value: () => notifyEnabled ? "On \xB7 " + ((HOUR_OPTIONS.find((h) => h.value === notifyHour) || {}).label || "") : "Off", render: () => <><Card
         id="sec-notifications"
         className="mb-20"
       >
@@ -1459,7 +1470,35 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
             </div>}
           </>}
         </>}
-      </Card> },
+      </Card><Card id="sec-calendar" className="mb-20">
+        <SectionTitle
+          help="A calendar file (.ics) with one all-day event for every bill in the next twelve months, including any year you haven't added yet (projected from your repeating entries). Bills you've marked paid or skipped are left out. Each bill keeps the same id, so importing a newer file updates the events instead of adding them twice."
+        >
+          Bills in your calendar
+        </SectionTitle>
+        <p className="txl">
+          Add your bills to Google Calendar, Apple Calendar or Outlook, so they show up on every device you use. The file is a snapshot: download it again after you change your budget.
+        </p>
+        <div className="cf-row cf-gap-16 cf-wrap mt-8">
+          <Toggle value={calIncludeIncome} onChange={setCalIncludeIncome} label="Include income" />
+          <button
+            className="cf-btn cf-btn--primary cf-btn--md"
+            onClick={() => {
+      const flows = calendarFlows ? calendarFlows(366) : {};
+      const events = billEventsFromFlows(flows, { from: new Date(), completed, includeIncome: calIncludeIncome, format: (c) => fmt(c) });
+      if (!events.length) {
+        toast("No bills in the next twelve months to add.", "info");
+        return;
+      }
+      downloadBlob("cashflow-bills.ics", new Blob([buildIcs(events, { calName: "CashFlow bills" })], { type: "text/calendar;charset=utf-8" }));
+      toast(`Downloaded ${events.length} ${events.length === 1 ? "event" : "events"} — open the file to add them to your calendar.`, "success");
+    }}
+          >
+            <Icon name="calendar" size={14} />
+            {" Download calendar (.ics)"}
+          </button>
+        </div>
+      </Card></> },
       household: { title: "Household", value: () => members.length + (members.length === 1 ? " member" : " members"), render: () => <div
       >
         <Card className="mb-20">
@@ -1837,12 +1876,35 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
             Nothing yet. Every change anyone makes to the budget shows up here, with who made it.
           </div> : (activity || []).map((a) => {
       const who = memberName(a.by, members, { selfId: sessionUser && sessionUser.id });
+      // An entry line links to its entry, and one that saved the version
+      // before the change offers it back (review §4.12).
+      const ref = a.kind === "entry" && a.ref && typeof a.ref === "object" ? a.ref : null;
+      const live = ref ? (entries || []).find((e) => String(e.id) === String(ref.entryId)) : null;
+      const plan = ref && ref.snap ? planEntryRestore(entries, ref) : null;
       return <div key={a.id} className="activity-row">
         <span className={"activity-kind activity-kind--" + a.kind}>{ACTIVITY_LABELS[a.kind] || a.kind}</span>
         <div className="flex-1 min-w-0">
           <div className="tx">{a.what}</div>
           <div className="hint mt-2">{new Date(a.at).toLocaleString()}{who ? ` \u00b7 ${who}` : ""}</div>
         </div>
+        {(live && onOpenEntry || plan && plan.action !== "none" && restoreEntryVersion) && <div className="activity-actions">
+          {live && onOpenEntry && <button
+            className="cf-btn cf-btn--secondary cf-btn--compact"
+            onClick={() => onOpenEntry(live.desc, live.id)}
+            aria-label={`Open ${live.desc}`}
+          >
+            Open
+          </button>}
+          {plan && plan.action !== "none" && restoreEntryVersion && <button
+            className="cf-btn cf-btn--secondary cf-btn--compact"
+            onClick={() => restoreEntryVersion(a)}
+            title={plan.action === "edit" ? "Put this version back from this month on; earlier months keep what they were."
+              : plan.action === "readd" ? "Put the deleted entry back as it was." : "Let the entry run on as it did before it was ended."}
+            aria-label={`Restore the version of ${ref.snap.desc || "this entry"} from before this change`}
+          >
+            Restore
+          </button>}
+        </div>}
       </div>;
     })}
         </Card>

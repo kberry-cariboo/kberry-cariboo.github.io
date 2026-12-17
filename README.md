@@ -132,6 +132,11 @@ node tests/invariants.mjs     # the data rules checked on every entries change, 
 node tests/budget-actions.mjs # add / edit / delete / undo / roll-forward writes, browser-free
 node tests/format.mjs         # money and dates in every offered locale, browser-free
 node tests/money-tools.mjs    # envelope moves and "120+45" amounts, browser-free
+node tests/subscriptions.mjs  # subscriptions audit: what counts, annual cost, price rises, browser-free
+node tests/ics.mjs            # bills calendar file: which bills, valid iCalendar, browser-free
+node tests/ofx.mjs            # OFX / QFX statements, both dialects, browser-free
+node tests/entry-history.mjs  # Activity → Restore: saved versions and restore plans, browser-free
+node tests/goals.mjs          # goal projections, milestones, moving a surplus into goals, browser-free
 node tests/command-palette.mjs # the ⌘K palette's matching and ranking, browser-free
 node tests/entry-form.mjs     # entry form category picker, schedule chips, next date, browser-free
 node tests/anomaly.mjs        # category anomaly detection, browser-free

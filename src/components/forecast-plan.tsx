@@ -2,6 +2,7 @@ import { safeStorage, useCallback, useEffect, useMemo, useState } from "../lib/r
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { depositShiftNote, getMonthSummaries, isInflowEvent, isOutflowEvent, signedAmount } from "../lib/dates.js";
 import { ExportBar, downloadCSV, fmt, fmtAxisK, fmtDate, moneySymbol, printView, roundMoney } from "../lib/format.js";
+import { goalProjection } from "../lib/goals.js";
 import { Area, AreaChart, CartesianGrid, DEFAULT_ALERT_THRESHOLD, Legend, Line, MONTHS, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, eventMatchesSearch, prefersReducedMotion, useIsMobile, useLS } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, aiProbeProxy, callClaude } from "../lib/ai.js";
 import { Card, CatChip, ChartTip, GridPagination, HelpTip, KpiCard, LedgerRow, PillToggle, Toggle, cumulativeRows, useInfiniteScroll } from "./primitives.js";
@@ -10,6 +11,8 @@ import { Icon } from "./misc-ui.js";
 import { DASH_AXIS_TICK_X, DASH_AXIS_TICK_Y } from "./plan-dashboard-shared.js";
 import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
   export interface ForecastViewProps {
+    /** Savings goals: each one funded inside the horizon is marked on the curve. */
+    goals?: any[];
     apiKey?: string;
     isOffline?: boolean;
     yearFlows: any;
@@ -38,7 +41,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
   }, categories = [], categoryColors = {}, addEntry = null, templates = [], setTemplates = null, completed = {}, toggleComplete = () => {
   }, entries = [], scenarioOn = false, setScenarioOn = () => {
   }, scenarioAdj = {}, setScenarioAdj = () => {
-  }, scenarioFlows = null }: ForecastViewProps) {
+  }, scenarioFlows = null, goals = [] }: ForecastViewProps) {
     const isMobile = useIsMobile();
     const [showAddEntry, setShowAddEntry] = useState(false);
     const [pgSize, setPgSize] = useLS("cf_forecastPageSize", 20);
@@ -183,6 +186,18 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
     // a date; "what if I dropped this" is a question about the things that keep
     // coming back. Biggest first, which is the order someone looking for room
     // in a budget reads them in.
+    // Goals funded inside the horizon at their monthly amount (review §4.7),
+    // as days from today, so each can be marked where the curve gets there.
+    const goalMarks = useMemo(() => {
+      const t0 = new Date(today);
+      t0.setHours(0, 0, 0, 0);
+      return (goals || []).filter((g) => g && !g.archived).map((g) => {
+        const p = goalProjection(g, t0);
+        if (!p.completeDate) return null;
+        const day = Math.round((p.completeDate.getTime() - t0.getTime()) / 86400000);
+        return day > 0 && day <= horizon ? { id: g.id, name: g.name, day, date: p.completeDate, behind: p.status === "behind" } : null;
+      }).filter(Boolean);
+    }, [goals, horizon, today]);
     const recurringEntries = useMemo(
       () => entries.filter((e) => e.repeats).slice().sort((a, b) => b.amount - a.amount),
       [entries]
@@ -375,7 +390,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
               // Room above the plot for the low-point marker's caption, which is
               // drawn just outside the top of the plotting area.
               margin={{ top: 22, right: 8, bottom: 0, left: 4 }}
-              ariaLabel={`Chart of the projected balance for each of the next ${horizon} days. It opens at ${fmt(curve[0].balance)} and ends at ${fmt(curve[curve.length - 1].balance)}` + (lowPoint && lowPoint.index > 0 ? `, dipping to a low of ${fmt(lowPoint.balance)} on ${fmtDate(lowPoint.date, null)}` : "") + `. Your alert threshold is ${fmt(alertThreshold)}.` + (scenarioDelta ? ` A second, dashed line shows the what-if scenario: it ends ${fmt(scenarioDelta.end, true)} on that, with its low at ${fmt(scenarioDelta.lowAlt)}.` : "") + " The table below lists every event behind it."}
+              ariaLabel={`Chart of the projected balance for each of the next ${horizon} days. It opens at ${fmt(curve[0].balance)} and ends at ${fmt(curve[curve.length - 1].balance)}` + (lowPoint && lowPoint.index > 0 ? `, dipping to a low of ${fmt(lowPoint.balance)} on ${fmtDate(lowPoint.date, null)}` : "") + `. Your alert threshold is ${fmt(alertThreshold)}.` + goalMarks.map((m) => ` The goal ${m.name} is projected to be funded on ${fmtDate(m.date, null)}.`).join("") + (scenarioDelta ? ` A second, dashed line shows the what-if scenario: it ends ${fmt(scenarioDelta.end, true)} on that, with its low at ${fmt(scenarioDelta.lowAlt)}.` : "") + " The table below lists every event behind it."}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis
@@ -397,6 +412,13 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
         label={`Alert ${fmt(alertThreshold)}`}
       />
 }
+              {goalMarks.map((m) => <ReferenceLine
+                key={"goal-" + m.id}
+                x={m.day}
+                stroke={m.behind ? "var(--amberInk)" : "var(--greenDk)"}
+                strokeDasharray="1 3"
+                label={`\u25CE ${m.name}`}
+              />)}
               {lowPoint && lowPoint.index > 0 && <ReferenceLine
                 x={lowPoint.index}
                 stroke={lowPoint.balance < 0 ? "var(--red)" : "var(--amberInk)"}

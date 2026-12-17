@@ -477,20 +477,50 @@ The form is a stack of native controls. This is the screen to make delightful.
 
 Ranked by value for effort, given what the app already computes.
 
+> **Done (v199):**
+> - **Auto-projected next year:** Today already projected it (v196); now the
+>   low-balance banner and push notifications read the same forecast, so a
+>   dip in early January is caught before the year is added.
+> - **Subscriptions audit:** Reports → Subscriptions (`src/lib/subscriptions.ts`).
+>   Repeating expenses with a subscription-like name, or ≤ $100 charged monthly
+>   or less often, with the next twelve months' cost, a total, and price rises
+>   (an edit "from this month on" to a higher amount, or recorded payments above
+>   the entry). Edit opens the entry.
+> - **Bills calendar:** Settings → Notifications → *Download calendar (.ics)*
+>   (`src/lib/ics.ts`): one all-day event per unpaid bill in the next twelve
+>   months, projected years included, optional income, stable UIDs so a newer
+>   file updates rather than duplicates. A subscribable feed URL needs a server
+>   endpoint and is still open.
+> - **OFX/QFX import** (`src/lib/ofx.ts`): SGML 1.x and XML 2.x, read into the
+>   same preview as CSV (duplicates, categories, AI suggestions), no mapping.
+> - **Goals v2 (v200)** (`src/lib/goals.ts`): milestone ticks at 25/50/75%
+>   and the next milestone under each bar, a toast when funds pass one, each
+>   goal's projected funding day marked on the Curve, and *Move <month>
+>   surplus…*, which splits last month's surplus across goals (behind their
+>   date first, each up to what it needs) and can record it as entries
+>   leaving the balance. Offered once a month per device. Not automatic: a
+>   rule that moves money on its own needs a server job and a per-goal
+>   setting, which can follow.
+> - **Entry history with restore** (`src/lib/entry-history.ts`): entry lines in
+>   Activity carry the entry's id and, for an edit, end or delete, the version
+>   before; *Open* and *Restore* sit on the line. Stored server-side in a new
+>   `entry_versions` table — **run `supabase/schema.sql` to add it**; until
+>   then, saved versions last until the next reload from the server.
+
 | # | Feature | Why | Size |
 |---|---|---|---|
 | 1 | ~~**Safe to spend until payday**~~ ✅ | Balance − bills before the next income − threshold. All inputs exist. The headline number for Today | S |
-| 2 | **Auto-projected next year** (§1.3) | Forecasts, alerts and Upcoming work across New Year without any setup | S–M |
-| 3 | **Subscriptions audit** | Find recurring small debits, show the annual cost, flag price rises. The drift detector already does the maths | S |
-| 4 | **Bill calendar feed (ICS)** | Bills in the calendar you already use; notifications reach one device only | S |
-| 5 | **OFX/QFX import** beside CSV, then open banking (Flinks or Plaid) | Reconciling actuals by hand is the biggest chore. OFX has unambiguous dates (§1.2) | M / L |
+| 2 | ~~**Auto-projected next year**~~ ✅ (§1.3) | Forecasts, alerts and Upcoming work across New Year without any setup | S–M |
+| 3 | ~~**Subscriptions audit**~~ ✅ | Find recurring small debits, show the annual cost, flag price rises. The drift detector already does the maths | S |
+| 4 | ~~**Bill calendar feed (ICS)**~~ ✅ (download; a live feed URL still to come) | Bills in the calendar you already use; notifications reach one device only | S |
+| 5 | ~~**OFX/QFX import**~~ ✅ beside CSV; open banking (Flinks or Plaid) still to come | Reconciling actuals by hand is the biggest chore. OFX has unambiguous dates (§1.2) | M / L |
 | 6 | ~~**Reports tab**~~ ✅ (the charts; new reports still to come) | The analytics now on Today, plus year-over-year, category trends and a printable year-end summary | M |
-| 7 | **Goals v2** | Auto-fund from surplus, a projected completion date on the curve, milestones | M |
+| 7 | ~~**Goals v2**~~ ✅ | Auto-fund from surplus, a projected completion date on the curve, milestones | M |
 | 8 | **Canadian tax helpers** | RRSP/TFSA/FHSA room tracker, tax-deductible tags, a year-end PDF | M |
 | 9 | **Ask your budget** | Chat over the household's data through `ai-proxy`, answered with the what-if engine ("Can we afford $2k in March?") | M |
 | 10 | **Split / shared expenses** | "Who paid, who owes" between household members | M |
 | 11 | **Receipt inbox** | Android share target and email-in, read by AI into a draft occurrence | M |
-| 12 | **Entry history with restore** | The activity log and override history already exist; link a log line to the entry and offer "Restore this version" | S |
+| 12 | ~~**Entry history with restore**~~ ✅ | The activity log and override history already exist; link a log line to the entry and offer "Restore this version" | S |
 
 ---
 

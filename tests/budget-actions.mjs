@@ -52,7 +52,7 @@ function world(init = {}) {
     completed: s.completed, setCompleted: set('completed'), setGoals: set('goals'), deletedCopyIds: s.deletedCopyIds, setDeletedCopyIds: set('deletedCopyIds'),
     budgetTargets: s.budgetTargets, setBudgetTargets: set('budgetTargets'), yearConfigs: s.yearConfigs, setYearConfigs: set('yearConfigs'),
     activeYear: s.activeYear, setActiveYear: set('activeYear'), setBudgetMonth: set('budgetMonth'),
-    sessionUser: { id: 'u1' }, logActivity: (kind, what) => log.push({ kind, what }), pushUndo: (label, fn) => undo.push({ label, fn }),
+    sessionUser: { id: 'u1' }, logActivity: (kind, what, ref) => log.push({ kind, what, ref }), pushUndo: (label, fn) => undo.push({ label, fn }),
   });
   return { s, log, undo, actions };
 }
@@ -281,6 +281,58 @@ const rent = (x = {}) => ({ id: 'rent', desc: 'Rent', type: 'expense', category:
 // ── Wording ──────────────────────────────────────────────────────────────────
 check('logDesc: a long description is cut with an ellipsis', logDesc('x'.repeat(60)).length === 40 && logDesc('x'.repeat(60)).endsWith('\u2026'));
 check('logDesc: an empty one reads "Entry"', logDesc('  ') === 'Entry' && logDesc(null) === 'Entry');
+
+// ── Restore from Activity (review §4.12) ─────────────────────────────────────
+{
+  // Delete a one-time entry, then restore it from the log line.
+  const once = { id: 'once', desc: 'Tax refund', type: 'income', category: 'Income', amount: 90000, startDate: '2026-04-30', notes: null };
+  const w = world({ entries: [once] });
+  w.actions().deleteEntries(['once']);
+  const line = w.log.find((l) => /Deleted/.test(l.what));
+  check('history: a delete line carries the entry it removed', line && line.ref && line.ref.op === 'delete' && line.ref.entryId === 'once' && line.ref.snap.amount === 90000, J(line));
+  check('history: nulls are stripped from the saved version', line && !('notes' in line.ref.snap), J(line && line.ref));
+  w.actions().restoreEntryVersion(line);
+  check('history: restoring a delete puts the entry back with its id', w.s.entries.length === 1 && w.s.entries[0].id === 'once' && w.s.entries[0].amount === 90000, J(w.s.entries));
+  check('history: the restore is logged', w.log.some((l) => /Restored Tax refund/.test(l.what) && l.ref && l.ref.op === 'restore'), J(w.log));
+  const u = w.undo[w.undo.length - 1];
+  u.fn();
+  check('history: undoing the restore removes it again', w.s.entries.length === 0, J(w.s.entries));
+  w.actions().restoreEntryVersion(line);
+  const before = w.s.entries.length;
+  w.actions().restoreEntryVersion(line);
+  check('history: restoring twice does not duplicate', w.s.entries.length === before && before === 1, J(w.s.entries));
+}
+{
+  // End a repeating entry, then let it run on.
+  const w = world({ entries: [rent()] });
+  w.actions().deleteEntries(['rent']);
+  const line = w.log.find((l) => /Ended/.test(l.what));
+  check('history: an end line carries the entry before it ended', line && line.ref && line.ref.op === 'end' && !line.ref.snap.recurEnd, J(line));
+  w.actions().restoreEntryVersion(line);
+  check('history: restoring an end takes the end date off', w.s.entries.length === 1 && !w.s.entries[0].recurEnd, J(w.s.entries));
+}
+{
+  // Edit the amount from this month on, then restore the earlier version.
+  const w = world({ entries: [rent()] });
+  w.actions().saveEntryEdit('rent', { ...rent(), amount: 160000 });
+  const line = w.log.find((l) => /Edited/.test(l.what));
+  const newSeg = w.s.entries.find((e) => e.amount === 160000);
+  check('history: an edit line points at the entry as it is now (the new segment)', line && line.ref && line.ref.op === 'edit' && newSeg && line.ref.entryId === newSeg.id && line.ref.snap.amount === 150000, J({ line, entries: w.s.entries }));
+  w.actions().restoreEntryVersion(line);
+  const live = w.s.entries.filter((e) => !e.recurEnd || e.recurEnd >= '2026-09-03');
+  check('history: restoring an edit brings the old amount back from this month on', live.length === 1 && live[0].amount === 150000, J(w.s.entries));
+  const past = w.s.entries.find((e) => e.id === 'rent');
+  check('history: months before the restore keep their history', past && past.recurEnd && past.amount === 150000, J(w.s.entries));
+}
+{
+  // An add line has nothing to restore; a restore of a deleted-then-edited entry explains itself.
+  const w = world();
+  w.actions().addEntry({ desc: 'Coffee', type: 'expense', category: 'Food', amount: 450, startDate: '2026-09-03' });
+  const line = w.log[0];
+  check('history: an add line carries the entry id, no saved version', line.ref && line.ref.op === 'add' && !line.ref.snap && line.ref.entryId === w.s.entries[0].id, J(line));
+  const plan = w.actions().restoreEntryVersion(line);
+  check('history: restoring an add does nothing and says why', plan.action === 'none' && toasts.length > 0 && w.s.entries.length === 1);
+}
 
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} passed, ${failed} failed`);

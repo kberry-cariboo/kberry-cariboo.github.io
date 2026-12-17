@@ -15,6 +15,9 @@ import { useLS } from "../lib/app-data.js";
         // flow opens on this year's closing balance — so a dip in the first
         // week of January is as much this warning's business as one in
         // December. Reading only the active year used to miss it entirely.
+        // viewFlows here is the forecast (useFlows), so a next year that has
+        // not been added yet is projected from the repeating entries rather
+        // than read as empty.
         let min = null, minEv = null, minYear = null;
         [[activeYear, activeFlow], [activeYear + 1, viewFlows[activeYear + 1] || []]].forEach(([y, fl]) => {
           fl.forEach((ev) => {

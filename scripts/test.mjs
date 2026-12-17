@@ -25,7 +25,7 @@ const GROUPS = {
     node('payload-fields.mjs'), node('payload-migration.mjs'), node('year-copy.mjs'), node('dates.mjs'),
     node('theme-tokens.mjs'), node('breakpoints.mjs'), node('contrast.mjs'), node('motion.mjs'),
     node('networth.mjs'), node('cat-detail.mjs'), node('sinking.mjs'), node('anomaly.mjs'),
-    node('drift.mjs'), node('help-ia.mjs'), node('help-shots.mjs'), node('csv-import.mjs'), node('invariants.mjs'), node('budget-actions.mjs'), node('format.mjs'), node('command-palette.mjs'), node('entry-form.mjs'), node('money-tools.mjs'),
+    node('drift.mjs'), node('help-ia.mjs'), node('help-shots.mjs'), node('csv-import.mjs'), node('invariants.mjs'), node('budget-actions.mjs'), node('format.mjs'), node('command-palette.mjs'), node('entry-form.mjs'), node('money-tools.mjs'), node('subscriptions.mjs'), node('ics.mjs'), node('ofx.mjs'), node('entry-history.mjs'), node('goals.mjs'),
     node('ai-proxy.mjs', '--experimental-strip-types'), node('vendor-hashes.mjs'), node('sync-merge.mjs'),
   ],
   sql: [
