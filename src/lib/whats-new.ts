@@ -3,6 +3,11 @@
 // about, not a commit title. Add the new version's entry when CF_VERSION in
 // src/bootstrap-head.js moves; tests/help-ia.mjs checks the two agree.
 export const WHATS_NEW: { version: string; items: string[] }[] = [
+  { version: "v200", items: [
+    "Goals show milestones at 25, 50 and 75% and say how far the next one is; adding funds tells you when you pass one.",
+    "The Curve marks the day each goal is projected to be funded.",
+    "When last month ended ahead, Goals offers to move the surplus into them \u2014 goals behind their date first.",
+  ] },
   { version: "v199", items: [
     "Reports \u2192 Subscriptions lists your repeating charges with what each costs a year, and flags the ones whose price went up.",
     "Settings \u2192 Notifications can download your bills as a calendar file for Google, Apple or Outlook.",

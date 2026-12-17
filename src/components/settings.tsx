@@ -8,7 +8,7 @@ import { billEventsFromFlows, buildIcs } from "../lib/ics.js";
 import { planEntryRestore } from "../lib/entry-history.js";
 import { clearBiometric, getBiometricCredId, isBiometricAvailable, registerBiometric } from "../lib/biometric.js";
 import { HOUSEHOLD_BACKUP_FIELDS, exportHouseholdBackup, houseApply } from "../lib/household-sync.js";
-import { ACCOUNT_KINDS, ACTIVITY_LABELS, HouseholdContext, MONTHS, WEEKDAYS, accountName, accountOpenings, haptic, lowBalanceEpisodes, moveEntryAttachmentsToOverrides, useIsCoarsePointer } from "../lib/app-data.js";
+import { ACCOUNT_KINDS, ACTIVITY_LABELS, HouseholdContext, MONTHS, WEEKDAYS, accountName, accountOpenings, haptic, useLS, lowBalanceEpisodes, moveEntryAttachmentsToOverrides, useIsCoarsePointer } from "../lib/app-data.js";
 import { Card, ConfirmDialog, FieldLabel, HelpTip, SectionTitle, Sparkline, Toggle, getCatColor } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
 import { toast } from "./auth-misc.js";
@@ -571,7 +571,9 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
   }, locale = DEFAULT_LOCALE, setLocale = () => {
   }, holidayRegionCode = DEFAULT_HOLIDAY_REGION, setHolidayRegionCode = () => {
   }, calendarFlows = null, onOpenEntry = null, restoreEntryVersion = null }: SettingsViewProps) {
-    const [calIncludeIncome, setCalIncludeIncome] = useState(false);
+    // Per device, like the rest of this page's switches: it is a preference
+    // about the file this device downloads.
+    const [calIncludeIncome, setCalIncludeIncome] = useLS("cf_ics_income", false);
     setAiApiKey = setAiApiKey || (() => {
     });
     const [newCat, setNewCat] = useState("");

@@ -963,6 +963,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
                   skippedOccurrences={skippedOccurrences}
                 />}
                 {tab === "flow" && flowSub === "curve" && <ForecastView
+                  goals={goals}
                   apiKey={aiApiKey}
                   isOffline={isOffline}
                   yearFlows={yearFlows}
@@ -1034,6 +1035,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
               {tab === "plan" && <>
                 <PlanSubTabs value={planSub} onChange={setPlanSub} />
                 <PlanView
+                  yearFlows={viewFlows}
                   flow={activeFlow}
                   openBal={activeOpenBal}
                   entries={entries}

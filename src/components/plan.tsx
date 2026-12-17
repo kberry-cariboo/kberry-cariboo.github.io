@@ -9,6 +9,7 @@ import { ContextMenu } from "./forms.js";
 import { Icon } from "./misc-ui.js";
 import { DASH_AXIS_TICK_X, DASH_AXIS_TICK_Y, projectPayoffBalances } from "./plan-dashboard-shared.js";
 import { MoneyInput, toast } from "./auth-misc.js";
+import { goalProjection, lastMonth, milestoneCrossed, milestoneMessage, monthSurplus, nextMilestone, planSurplusSweep } from "../lib/goals.js";
 import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
   export interface StratCompareProps {
     av: any;
@@ -96,6 +97,8 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
 
   export interface PlanViewProps {
     flow: FlowRow[];
+    /** Every budget year's flow, for last month's surplus (Goals). */
+    yearFlows?: Record<string, FlowRow[]>;
     openBal: Cents;
     assets?: any[];
     setAssets?: (...args: any[]) => any;
@@ -119,7 +122,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
     debtSimExcluded?: any[];
     setDebtSimExcluded?: (...args: any[]) => any;
   }
-  export function PlanView({ flow, openBal, assets = [], setAssets = () => {
+  export function PlanView({ flow, yearFlows = {}, openBal, assets = [], setAssets = () => {
   }, entries = [], setEntries = () => {
   }, goals = [], setGoals = () => {
   }, categories = [], alertThreshold = DEFAULT_ALERT_THRESHOLD, activeYear = (new Date()).getFullYear(), debtData = {}, setDebtData = () => {
@@ -156,6 +159,55 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
     const [showFundForm, setShowFundForm] = useState(false);
     const [fundForm, setFundForm] = useState(null);
     const [confirmGoalDelete, setConfirmGoalDelete] = useState(null);
+    // Last month's surplus into goals (review §4.7). Offered once per month:
+    // the months already moved are remembered on this device, and the
+    // activity log says so for everyone else.
+    const lm = lastMonth();
+    const lmKey = `${lm.year}-${String(lm.month + 1).padStart(2, "0")}`;
+    const lmSurplus = monthSurplus(yearFlows, lm.year, lm.month);
+    const [sweptMonths, setSweptMonths] = useLS("cf_goal_swept", []);
+    const [sweep, setSweep] = useState(null);
+    const sweepGoals = goals.filter((g) => !g.archived && g.target > g.saved);
+    const canSweep = lmSurplus !== null && lmSurplus > 0 && sweepGoals.length > 0 && !(sweptMonths || []).includes(lmKey);
+    const openSweep = () => {
+      const plan = planSurplusSweep(goals, lmSurplus);
+      const amts = {};
+      plan.allocations.forEach((a) => {
+        amts[a.goalId] = a.amount ? String(centsToDollars(a.amount)) : "";
+      });
+      setSweep({ amts, record: true });
+    };
+    const sweepCat = categories.includes("Savings / RRSP") ? "Savings / RRSP" : categories.find((c) => /saving/i.test(c)) || categories[0] || "Savings";
+    const applySweep = () => {
+      const rows = sweepGoals.map((g) => ({ g, amt: dollarsToCents(sweep.amts[g.id] || "0") })).filter((r) => r.amt > 0);
+      const total = rows.reduce((a, r) => a + r.amt, 0);
+      if (!rows.length || total > lmSurplus) return;
+      haptic();
+      const byId = new Map(rows.map((r) => [r.g.id, r.amt]));
+      setGoals((prev) => prev.map((g) => byId.has(g.id) ? { ...g, saved: roundMoney(g.saved + byId.get(g.id)) } : g));
+      if (sweep.record) {
+        const today = todayStr();
+        setEntries((prev) => [...prev, ...rows.map((r) => ({
+          id: genId(),
+          desc: `Goal: ${r.g.name} \u2014 ${MONTHS[lm.month]} surplus`,
+          type: "expense",
+          amount: r.amt,
+          startDate: today,
+          repeats: false,
+          recurEvery: 1,
+          recurUnit: "month",
+          recurDays: [],
+          recurEnd: "",
+          category: sweepCat,
+          notes: "Surplus moved into a savings goal",
+        }))]);
+      }
+      setSweptMonths((prev) => [...(Array.isArray(prev) ? prev : []).filter((k) => k !== lmKey).slice(-11), lmKey]);
+      logActivity("goal", `Moved ${fmt(total)} of ${MONTHS[lm.month]}'s surplus into ${rows.length === 1 ? rows[0].g.name : rows.length + " goals"}`);
+      const ms = rows.map((r) => milestoneCrossed(r.g.saved, r.g.saved + r.amt, r.g.target) && milestoneMessage(milestoneCrossed(r.g.saved, r.g.saved + r.amt, r.g.target), r.g.name)).filter(Boolean);
+      toast(`Moved ${fmt(total)} into goals.` + (ms.length ? " " + ms.join(" ") : ""));
+      setSweep(null);
+    };
     // Escape closes, the backdrop doesn't — the bargain every other overlay in
     // the app strikes, and the four dialogs on this screen were the ones that
     // never struck it. The goal form, the funding form, the debt form and the
@@ -169,17 +221,18 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
     // — so bail out while it is up rather than dismissing both with one press.
     useEffect(() => {
       if (confirmGoalDelete) return void 0;
-      if (!showDebtPicker && !showFundForm && !showGoalForm && !showDebtForm) return void 0;
+      if (!showDebtPicker && !showFundForm && !showGoalForm && !showDebtForm && !sweep) return void 0;
       const h = (e) => {
         if (e.key !== "Escape") return;
-        if (showDebtPicker) setShowDebtPicker(false);
+        if (sweep) setSweep(null);
+        else if (showDebtPicker) setShowDebtPicker(false);
         else if (showFundForm) setShowFundForm(false);
         else if (showGoalForm) setShowGoalForm(false);
         else if (showDebtForm) setShowDebtForm(false);
       };
       window.addEventListener("keydown", h);
       return () => window.removeEventListener("keydown", h);
-    }, [confirmGoalDelete, showDebtPicker, showFundForm, showGoalForm, showDebtForm]);
+    }, [confirmGoalDelete, showDebtPicker, showFundForm, showGoalForm, showDebtForm, sweep]);
     const saveGoal = () => {
       const errs: Record<string, string> = {};
       const name = (goalForm.name || "").trim();
@@ -254,7 +307,10 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
       if (amt <= 0) return;
       haptic();
       setGoals((prev) => prev.map((g) => g.id === fundForm.goal.id ? { ...g, saved: roundMoney(g.saved + amt) } : g));
-      toast(`Added ${fmt(amt)} to ${fundForm.goal.name}`);
+      const g0 = goals.find((g) => g.id === fundForm.goal.id) || fundForm.goal;
+      const ms = milestoneCrossed(g0.saved, roundMoney(g0.saved + amt), g0.target);
+      toast(ms ? `Added ${fmt(amt)} \u2014 ${milestoneMessage(ms, g0.name)}` : `Added ${fmt(amt)} to ${fundForm.goal.name}`);
+      logActivity("goal", `Added ${fmt(amt)} to ${g0.name}` + (ms ? ` \u2014 ${ms}%` : ""));
       setShowFundForm(false);
       setFundForm(null);
     };
@@ -279,7 +335,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
       return <Card className={"mb-20" + (planSub === "goals" ? "" : " cf-hidden")}>
         <div className="goal-header-row" style={{ marginBottom: goals.length ? 14 : 0 }}>
           <SectionTitle className="mb-0">Savings Goals</SectionTitle>
-          {goals.length > 0 && <div className="cf-row cf-gap-8">
+          {goals.length > 0 && <div className="cf-row cf-gap-8 goal-header-actions">
             {archivedGoalsCount > 0 && <button onClick={restoreArchivedGoals} className="debt-restore-btn">
               {"Restore "}
               {archivedGoalsCount}
@@ -293,6 +349,13 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
           )}
               onPrint={() => printView("CashFlow Savings Goals")}
             />
+            {canSweep && <button
+              onClick={openSweep}
+              className="cf-btn cf-btn--secondary cf-btn--md cf-btn--nowrap"
+              title={`${MONTHS[lm.month]} ended ${fmt(lmSurplus)} ahead`}
+            >
+              {"Move "}{MONTHS[lm.month]}{" surplus\u2026"}
+            </button>}
             <button
               onClick={() => openGoalForm(null)}
               className="cf-btn cf-btn--primary cf-btn--md cf-btn--nowrap"
@@ -346,28 +409,14 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
         >
           {goalsFiltered.map((g) => {
         const pct = g.target > 0 ? Math.min(100, Math.round(g.saved / g.target * 100)) : 0;
-        const remaining = Math.max(0, g.target - g.saved);
-        let projLabel = null, onTrack = null;
-        if (remaining <= 0) {
-          projLabel = "Funded";
-          onTrack = true;
-        } else if (g.monthly > 0) {
-          const m = Math.ceil(remaining / g.monthly);
-          const d = new Date();
-          d.setMonth(d.getMonth() + m);
-          projLabel = MONTHS[d.getMonth()] + " " + d.getFullYear();
-          if (g.targetDate) {
-            const t = new Date(g.targetDate + "T00:00:00");
-            onTrack = d <= new Date(t.getFullYear(), t.getMonth() + 1, 0);
-          }
-        }
-        let neededMonthly = null;
-        if (remaining > 0 && onTrack === false && g.targetDate) {
-          const t = new Date(g.targetDate + "T00:00:00");
-          const now = new Date();
-          const monthsLeft = (t.getFullYear() - now.getFullYear()) * 12 + (t.getMonth() - now.getMonth());
-          if (monthsLeft > 0) neededMonthly = Math.ceil(remaining / monthsLeft);
-        }
+        // When it will be funded at its monthly amount (lib/goals.ts), and
+        // the next milestone on the way (review §4.7).
+        const proj = goalProjection(g);
+        const remaining = proj.remaining;
+        const projLabel = proj.status === "funded" ? "Funded" : proj.completeDate ? MONTHS[proj.completeDate.getMonth()] + " " + proj.completeDate.getFullYear() : null;
+        const onTrack = proj.status === "funded" ? true : proj.status === "behind" ? false : proj.status === "onTrack" && g.targetDate ? true : null;
+        const neededMonthly = proj.status === "behind" ? proj.neededMonthly : null;
+        const nextMs = nextMilestone(g.saved, g.target);
         const barColor = remaining <= 0 ? "var(--greenDk)" : onTrack === false ? "var(--amberInk)" : "var(--text)";
         return <div
           key={g.id}
@@ -400,9 +449,20 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
               </button>
             </div>
           </div>
-          <div className="progress-track-8">
+          <div className="progress-track-8 goal-track">
             <div className="progress-fill" style={{ width: pct + "%", background: barColor }} />
+            {[25, 50, 75].map((m) => <span
+              key={m}
+              className="goal-ms-tick"
+              data-reached={pct >= m ? "true" : void 0}
+              style={{ left: m + "%" }}
+              aria-hidden="true"
+            />)}
           </div>
+          {nextMs && remaining > 0 && <div className="goal-ms-next">
+            {"Next milestone: "}{nextMs.pct}{nextMs.pct === 100 ? "% (funded) at " : "% at "}{fmt(nextMs.amount)}
+            {" \u2014 "}{fmt(nextMs.amount - g.saved)}{" to go"}
+          </div>}
           <div className="goal-footer-row">
             <span>
               {g.monthly > 0 ? fmt(g.monthly) + "/mo" : "No monthly funding set"}
@@ -576,6 +636,50 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
               </button>
               <button onClick={saveGoal} className="cf-btn cf-btn--primary fw-700 btn-pad-24">Save</button>
             </div>
+          </div>
+        </div>}
+        {sweep && <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Move surplus into goals">
+          <div className="modal-card modal-card-420" onClick={(e) => e.stopPropagation()}>
+            <SheetHandle onDismiss={() => setSweep(null)} />
+            <div className="fundform-title">{`Move ${MONTHS[lm.month]}'s surplus into goals`}</div>
+            <div className="fundform-subtitle">
+              {`${MONTHS[lm.month]} ${lm.year} ended ${fmt(lmSurplus)} ahead. Split it across your goals \u2014 the ones behind their date come first.`}
+            </div>
+            {(() => {
+      const total = sweepGoals.reduce((a, g) => a + dollarsToCents(sweep.amts[g.id] || "0"), 0);
+      const over = total > lmSurplus;
+      return <>
+        <div className="sweep-list">
+          {sweepGoals.map((g) => <div key={g.id} className="sweep-row">
+            <div className="sweep-row-main">
+              <div className="tx-sb">{g.name}</div>
+              <div className="hint">{fmt(g.saved)}{" of "}{fmt(g.target)}{" \u00b7 needs "}{fmt(g.target - g.saved)}</div>
+            </div>
+            <MoneyInput
+              value={sweep.amts[g.id] || ""}
+              placeholder="0"
+              aria-label={`Amount for ${g.name}`}
+              onChange={(v) => setSweep((sw) => ({ ...sw, amts: { ...sw.amts, [g.id]: v } }))}
+              className="sweep-input"
+            />
+          </div>)}
+        </div>
+        <div className={"sweep-total" + (over ? " sweep-total--over" : "")} role="status">
+          {"Moving "}{fmt(total)}{" of "}{fmt(lmSurplus)}
+          {over ? " \u2014 that's more than the surplus." : total < lmSurplus ? ` \u00b7 ${fmt(lmSurplus - total)} stays in your balance` : ""}
+        </div>
+        <label className="sweep-record">
+          <input type="checkbox" checked={sweep.record} onChange={(e) => setSweep((sw) => ({ ...sw, record: e.target.checked }))} />
+          <span>{"Record it as money leaving your balance today (one entry per goal, in "}{sweepCat}{")"}</span>
+        </label>
+        <div className="modal-btn-row-18">
+          <button onClick={() => setSweep(null)} className="cf-btn cf-btn--secondary">Cancel</button>
+          <button onClick={applySweep} disabled={over || total <= 0} className="cf-btn cf-btn--primary fw-700 btn-pad-24">
+            {"Move "}{fmt(total)}
+          </button>
+        </div>
+      </>;
+    })()}
           </div>
         </div>}
         {showFundForm && fundForm && <div

@@ -1442,6 +1442,10 @@
         .app-footer .build-version-tag{background:transparent;border:0;padding:0;
           color:var(--on-dark-60);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;}
         .app-footer .build-version-tag:hover{color:var(--ink-on-accent);}
+        /* It opens What's new, so on a touch screen it is a full-size target. */
+        @media (pointer:coarse){
+          .app-footer .build-version-tag{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;}
+        }
         .whats-new-card{max-width:560px;max-height:80vh;overflow-y:auto;}
         .whats-new-rel+.whats-new-rel{margin-top:var(--space-16);padding-top:var(--space-16);border-top:1px solid var(--border);}
         .whats-new-ver{font-size:var(--fs-sm);font-weight:700;margin:0 0 var(--space-6);color:var(--textMid);}
@@ -1922,6 +1926,7 @@
         .bva-target{color:var(--textMid);white-space:nowrap;flex-shrink:0;}
         /* ── plan-dashboard.js ── */
         .goal-header-row{display:flex;justify-content:space-between;align-items:center;}
+        .goal-header-actions{flex-wrap:wrap;justify-content:flex-end;row-gap:var(--space-8);}
         .goal-empty-wrap{text-align:center;padding:var(--space-18) var(--space-10);font-size:var(--fs-sm);color:var(--textLt);}
         .goal-title-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-10);margin-bottom:var(--space-6);flex-wrap:wrap;}
         .goal-target-date{font-weight:400;color:var(--textLt);}
@@ -1956,6 +1961,21 @@
         .modal-btn-row-18{display:flex;gap:var(--space-10);justify-content:flex-end;margin-top:var(--space-18);}
         .goalform-modal-card{padding:var(--space-24) var(--space-24) var(--space-20);width:min(440px,calc(100vw - 32px));max-height:90vh;overflow-y:auto;}
         .modal-card-360{padding:var(--space-24);width:min(360px,calc(100vw - 32px));}
+        .modal-card-420{padding:var(--space-24);width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow-y:auto;}
+        /* Goals v2 (review §4.7): milestone ticks on the bar, the next one
+           spelled out under it, and the surplus dialog's rows. */
+        .goal-track{position:relative;}
+        .goal-ms-tick{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--bgCard);opacity:.9;}
+        .goal-ms-next{font-size:var(--fs-2xs);color:var(--textLt);margin-top:var(--space-4);}
+        .sweep-list{display:flex;flex-direction:column;margin-top:var(--space-12);}
+        .sweep-row{display:flex;align-items:center;gap:var(--space-12);padding:var(--space-8) 0;border-bottom:1px solid var(--border);}
+        .sweep-row:last-child{border-bottom:none;}
+        .sweep-row-main{flex:1;min-width:0;}
+        .sweep-input{width:9rem;flex-shrink:0;font-family:var(--font-mono);font-size:var(--fs-sm);text-align:right;padding:var(--space-8) var(--space-10);box-sizing:border-box;border:1.5px solid var(--border);border-radius:var(--radius-8);background:var(--inputBg);color:var(--text);}
+        .sweep-input:focus{border-color:var(--accent);}
+        .sweep-total{margin-top:var(--space-10);font-size:var(--fs-sm);color:var(--textMid);}
+        .sweep-total--over{color:var(--red);font-weight:600;}
+        .sweep-record{display:flex;gap:var(--space-8);align-items:flex-start;margin-top:var(--space-12);font-size:var(--fs-sm);color:var(--textMid);}
         .fundform-title{font-size:var(--fs-lg);font-weight:700;color:var(--text);margin-bottom:var(--space-6);}
         .fundform-subtitle{font-size:var(--fs-xs);color:var(--textLt);margin-bottom:var(--space-16);}
         .moneyinput-lg{font-family:var(--font-mono);font-size:var(--fs-md);padding:var(--space-10) var(--space-12);width:100%;box-sizing:border-box;border:1.5px solid var(--border);border-radius:var(--radius-8);background:var(--inputBg);color:var(--text);outline:none;}

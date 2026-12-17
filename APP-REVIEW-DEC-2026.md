@@ -493,6 +493,14 @@ Ranked by value for effort, given what the app already computes.
 >   endpoint and is still open.
 > - **OFX/QFX import** (`src/lib/ofx.ts`): SGML 1.x and XML 2.x, read into the
 >   same preview as CSV (duplicates, categories, AI suggestions), no mapping.
+> - **Goals v2 (v200)** (`src/lib/goals.ts`): milestone ticks at 25/50/75%
+>   and the next milestone under each bar, a toast when funds pass one, each
+>   goal's projected funding day marked on the Curve, and *Move <month>
+>   surplus…*, which splits last month's surplus across goals (behind their
+>   date first, each up to what it needs) and can record it as entries
+>   leaving the balance. Offered once a month per device. Not automatic: a
+>   rule that moves money on its own needs a server job and a per-goal
+>   setting, which can follow.
 > - **Entry history with restore** (`src/lib/entry-history.ts`): entry lines in
 >   Activity carry the entry's id and, for an edit, end or delete, the version
 >   before; *Open* and *Restore* sit on the line. Stored server-side in a new
@@ -507,7 +515,7 @@ Ranked by value for effort, given what the app already computes.
 | 4 | ~~**Bill calendar feed (ICS)**~~ ✅ (download; a live feed URL still to come) | Bills in the calendar you already use; notifications reach one device only | S |
 | 5 | ~~**OFX/QFX import**~~ ✅ beside CSV; open banking (Flinks or Plaid) still to come | Reconciling actuals by hand is the biggest chore. OFX has unambiguous dates (§1.2) | M / L |
 | 6 | ~~**Reports tab**~~ ✅ (the charts; new reports still to come) | The analytics now on Today, plus year-over-year, category trends and a printable year-end summary | M |
-| 7 | **Goals v2** | Auto-fund from surplus, a projected completion date on the curve, milestones | M |
+| 7 | ~~**Goals v2**~~ ✅ | Auto-fund from surplus, a projected completion date on the curve, milestones | M |
 | 8 | **Canadian tax helpers** | RRSP/TFSA/FHSA room tracker, tax-deductible tags, a year-end PDF | M |
 | 9 | **Ask your budget** | Chat over the household's data through `ai-proxy`, answered with the what-if engine ("Can we afford $2k in March?") | M |
 | 10 | **Split / shared expenses** | "Who paid, who owes" between household members | M |

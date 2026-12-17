@@ -7095,6 +7095,48 @@ await test('activity: a deleted entry is restored from its log line', async () =
   await ctx.close();
 });
 
+// Review §4.7: Goals v2 — milestones on the bar, and last month's surplus
+// moved into goals (behind-schedule goals first), recorded as entries.
+await test('goals: milestones show, and last month\'s surplus moves into goals', async () => {
+  const G = [
+    { id: 'gl1', name: 'New car', target: 1000000, saved: 200000, monthly: 20000, targetDate: `${FIXTURE_YEAR + 1}-03-01` },
+    { id: 'gl2', name: 'Trip', target: 300000, saved: 100000, monthly: 50000, targetDate: `${FIXTURE_YEAR + 1}-12-01` },
+  ];
+  const { ctx, page } = await ctxPage({ stub: (x) => x.replace('goals: [],', 'goals: ' + JSON.stringify(G) + ',') });
+  await page.goto(BASE + '#/plan/goals', { waitUntil: 'load' });
+  await settled(page);
+  const car = page.locator('.goal-row-cursor', { hasText: 'New car' });
+  const carText = (await car.innerText()).replace(/\s+/g, ' ');
+  if (!/Next milestone: 25% at \$2,500\.00/.test(carText)) throw new Error('the next milestone is not shown: ' + carText);
+  if ((await car.locator('.goal-ms-tick').count()) !== 3) throw new Error('milestone ticks missing');
+  const btn = page.getByRole('button', { name: /Move Aug surplus/ });
+  if (!(await btn.count())) throw new Error('no offer to move August\'s surplus');
+  await btn.click();
+  const dlg = page.getByRole('dialog', { name: 'Move surplus into goals' });
+  await dlg.waitFor();
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').length);
+  // Behind its date, the car comes first and gets it all up to its need.
+  const carAmt = await dlg.getByLabel('Amount for New car').inputValue();
+  if (!(parseFloat(carAmt.replace(/,/g, '')) > 0)) throw new Error('the goal behind its date was not given the surplus first: ' + carAmt);
+  // Focus first: the field shows its plain figure while it is being edited.
+  for (const [label, v] of [['Amount for New car', '100'], ['Amount for Trip', '50']]) {
+    const box = dlg.getByLabel(label);
+    await box.click();
+    await box.fill(v);
+  }
+  await dlg.getByRole('button', { name: /^Move \$150\.00/ }).click();
+  await page.waitForTimeout(800);
+  const goals = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_goals') || '[]'));
+  const byId = Object.fromEntries(goals.map((g) => [g.id, g.saved]));
+  if (byId.gl1 !== 210000 || byId.gl2 !== 105000) throw new Error('saved amounts: ' + JSON.stringify(byId));
+  const added = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').filter((e) => /Aug surplus/.test(e.desc)).map((e) => e.amount).sort((a, b) => a - b));
+  if (JSON.stringify(added) !== JSON.stringify([5000, 10000])) throw new Error('recorded entries: ' + JSON.stringify(added));
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').length);
+  if (after !== before + 2) throw new Error('expected two new entries, got ' + (after - before));
+  if (await page.getByRole('button', { name: /Move Aug surplus/ }).count()) throw new Error('the offer is still there after moving August\'s surplus');
+  await ctx.close();
+});
+
 await test('budget: an occurrence can be moved to another month', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });

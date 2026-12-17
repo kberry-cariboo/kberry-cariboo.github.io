@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-JrsD/rX6gu6c+IXAttVza4w0ag7GZSnSXEeCXS917xc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-CVb472I1ghInnJC9oTOyI2U1wwPTTA1ttw6vl2QQoMg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -1484,6 +1484,10 @@
         .app-footer .build-version-tag{background:transparent;border:0;padding:0;
           color:var(--on-dark-60);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;}
         .app-footer .build-version-tag:hover{color:var(--ink-on-accent);}
+        /* It opens What's new, so on a touch screen it is a full-size target. */
+        @media (pointer:coarse){
+          .app-footer .build-version-tag{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;}
+        }
         .whats-new-card{max-width:560px;max-height:80vh;overflow-y:auto;}
         .whats-new-rel+.whats-new-rel{margin-top:var(--space-16);padding-top:var(--space-16);border-top:1px solid var(--border);}
         .whats-new-ver{font-size:var(--fs-sm);font-weight:700;margin:0 0 var(--space-6);color:var(--textMid);}
@@ -1964,6 +1968,7 @@
         .bva-target{color:var(--textMid);white-space:nowrap;flex-shrink:0;}
         /* ── plan-dashboard.js ── */
         .goal-header-row{display:flex;justify-content:space-between;align-items:center;}
+        .goal-header-actions{flex-wrap:wrap;justify-content:flex-end;row-gap:var(--space-8);}
         .goal-empty-wrap{text-align:center;padding:var(--space-18) var(--space-10);font-size:var(--fs-sm);color:var(--textLt);}
         .goal-title-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-10);margin-bottom:var(--space-6);flex-wrap:wrap;}
         .goal-target-date{font-weight:400;color:var(--textLt);}
@@ -1998,6 +2003,21 @@
         .modal-btn-row-18{display:flex;gap:var(--space-10);justify-content:flex-end;margin-top:var(--space-18);}
         .goalform-modal-card{padding:var(--space-24) var(--space-24) var(--space-20);width:min(440px,calc(100vw - 32px));max-height:90vh;overflow-y:auto;}
         .modal-card-360{padding:var(--space-24);width:min(360px,calc(100vw - 32px));}
+        .modal-card-420{padding:var(--space-24);width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow-y:auto;}
+        /* Goals v2 (review §4.7): milestone ticks on the bar, the next one
+           spelled out under it, and the surplus dialog's rows. */
+        .goal-track{position:relative;}
+        .goal-ms-tick{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--bgCard);opacity:.9;}
+        .goal-ms-next{font-size:var(--fs-2xs);color:var(--textLt);margin-top:var(--space-4);}
+        .sweep-list{display:flex;flex-direction:column;margin-top:var(--space-12);}
+        .sweep-row{display:flex;align-items:center;gap:var(--space-12);padding:var(--space-8) 0;border-bottom:1px solid var(--border);}
+        .sweep-row:last-child{border-bottom:none;}
+        .sweep-row-main{flex:1;min-width:0;}
+        .sweep-input{width:9rem;flex-shrink:0;font-family:var(--font-mono);font-size:var(--fs-sm);text-align:right;padding:var(--space-8) var(--space-10);box-sizing:border-box;border:1.5px solid var(--border);border-radius:var(--radius-8);background:var(--inputBg);color:var(--text);}
+        .sweep-input:focus{border-color:var(--accent);}
+        .sweep-total{margin-top:var(--space-10);font-size:var(--fs-sm);color:var(--textMid);}
+        .sweep-total--over{color:var(--red);font-weight:600;}
+        .sweep-record{display:flex;gap:var(--space-8);align-items:flex-start;margin-top:var(--space-12);font-size:var(--fs-sm);color:var(--textMid);}
         .fundform-title{font-size:var(--fs-lg);font-weight:700;color:var(--text);margin-bottom:var(--space-6);}
         .fundform-subtitle{font-size:var(--fs-xs);color:var(--textLt);margin-bottom:var(--space-16);}
         .moneyinput-lg{font-family:var(--font-mono);font-size:var(--fs-md);padding:var(--space-10) var(--space-12);width:100%;box-sizing:border-box;border:1.5px solid var(--border);border-radius:var(--radius-8);background:var(--inputBg);color:var(--text);outline:none;}
@@ -4724,7 +4744,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v199';
+const CF_VERSION='v200';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -11825,6 +11845,90 @@ ${list}` }],
     );
   }
 
+  // src/lib/goals.ts
+  function goalProjection(g, now = /* @__PURE__ */ new Date()) {
+    const target = Number(g && g.target) || 0;
+    const saved = Number(g && g.saved) || 0;
+    const monthly = Number(g && g.monthly) || 0;
+    const remaining = Math.max(0, target - saved);
+    if (remaining <= 0) return { status: "funded", remaining: 0, completeDate: null, monthsToGo: 0, neededMonthly: null };
+    if (monthly <= 0) {
+      return { status: "noFunding", remaining, completeDate: null, monthsToGo: null, neededMonthly: neededFor(g, remaining, now) };
+    }
+    const months = Math.ceil(remaining / monthly);
+    const d = new Date(now.getFullYear(), now.getMonth() + months, Math.min(now.getDate(), 28));
+    let status = "onTrack";
+    if (g.targetDate) {
+      const t = /* @__PURE__ */ new Date(g.targetDate + "T00:00:00");
+      if (!isNaN(t.getTime()) && d > new Date(t.getFullYear(), t.getMonth() + 1, 0)) status = "behind";
+    }
+    return { status, remaining, completeDate: d, monthsToGo: months, neededMonthly: status === "behind" ? neededFor(g, remaining, now) : null };
+  }
+  function neededFor(g, remaining, now) {
+    if (!g || !g.targetDate) return null;
+    const t = /* @__PURE__ */ new Date(g.targetDate + "T00:00:00");
+    if (isNaN(t.getTime())) return null;
+    const monthsLeft = (t.getFullYear() - now.getFullYear()) * 12 + (t.getMonth() - now.getMonth());
+    return monthsLeft > 0 ? Math.ceil(remaining / monthsLeft) : null;
+  }
+  var GOAL_MILESTONES = [25, 50, 75, 100];
+  var pctOf = (saved, target) => target > 0 ? saved / target * 100 : 0;
+  function milestoneCrossed(before, after, target) {
+    if (!(target > 0) || !(after > before)) return null;
+    const a = pctOf(before, target), b = pctOf(after, target);
+    let hit = null;
+    GOAL_MILESTONES.forEach((m) => {
+      if (a < m && b >= m) hit = m;
+    });
+    return hit;
+  }
+  function nextMilestone(saved, target) {
+    if (!(target > 0)) return null;
+    const p = pctOf(saved, target);
+    const m = GOAL_MILESTONES.find((x) => p < x);
+    return m ? { pct: m, amount: Math.ceil(target * m / 100) } : null;
+  }
+  function milestoneMessage(m, name) {
+    if (m === 100) return `${name} is fully funded.`;
+    if (m === 50) return `Halfway to ${name}.`;
+    return `${m}% of the way to ${name}.`;
+  }
+  function monthSurplus(flowsByYear, year, month) {
+    const flow = flowsByYear && flowsByYear[year] || [];
+    let sum = 0, any = false;
+    flow.forEach((ev) => {
+      if (ev.month !== month) return;
+      any = true;
+      sum += signedAmount(ev);
+    });
+    return any ? sum : null;
+  }
+  function lastMonth(now = /* @__PURE__ */ new Date()) {
+    const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return { year: d.getFullYear(), month: d.getMonth() };
+  }
+  function planSurplusSweep(goals, amount, now = /* @__PURE__ */ new Date()) {
+    const live = (goals || []).filter((g) => g && !g.archived && (Number(g.target) || 0) > (Number(g.saved) || 0));
+    const rank = (g) => {
+      const p = goalProjection(g, now);
+      const behind = p.status === "behind" || p.status === "noFunding" && g.targetDate ? 0 : 1;
+      const t = g.targetDate ? (/* @__PURE__ */ new Date(g.targetDate + "T00:00:00")).getTime() : Infinity;
+      return [behind, isNaN(t) ? Infinity : t];
+    };
+    const ordered = live.slice().sort((a, b) => {
+      const ra = rank(a), rb = rank(b);
+      return ra[0] - rb[0] || ra[1] - rb[1] || String(a.name || "").localeCompare(String(b.name || ""));
+    });
+    let left = Math.max(0, Math.floor(Number(amount) || 0));
+    const out = ordered.map((g) => {
+      const need = Math.max(0, g.target - g.saved);
+      const give = Math.min(need, left);
+      left -= give;
+      return { goalId: g.id, amount: give };
+    });
+    return { allocations: out, unallocated: left };
+  }
+
   // src/components/plan-dashboard-shared.ts
   var DASH_AXIS_TICK_X = { fontFamily: "var(--font-ui)", fontSize: 11, fill: "var(--textMid)" };
   var DASH_AXIS_TICK_Y = { fontFamily: "var(--font-mono)", fontSize: 11, fill: "var(--textMid)" };
@@ -11845,7 +11949,7 @@ ${list}` }],
   }, categories = [], categoryColors = {}, addEntry = null, templates = [], setTemplates = null, completed = {}, toggleComplete = () => {
   }, entries = [], scenarioOn = false, setScenarioOn = () => {
   }, scenarioAdj = {}, setScenarioAdj = () => {
-  }, scenarioFlows = null }) {
+  }, scenarioFlows = null, goals = [] }) {
     const isMobile = useIsMobile();
     const [showAddEntry, setShowAddEntry] = useState(false);
     const [pgSize, setPgSize] = useLS("cf_forecastPageSize", 20);
@@ -11939,6 +12043,16 @@ ${list}` }],
       const alt = curveFrom(scenarioEvents, scenarioFlows);
       return base.map((p, i) => ({ ...p, scenario: alt[i] ? alt[i].balance : p.balance }));
     }, [curveFrom, futureEvents, yearFlows, scenarioEvents, scenarioFlows]);
+    const goalMarks = useMemo(() => {
+      const t0 = new Date(today);
+      t0.setHours(0, 0, 0, 0);
+      return (goals || []).filter((g) => g && !g.archived).map((g) => {
+        const p = goalProjection(g, t0);
+        if (!p.completeDate) return null;
+        const day = Math.round((p.completeDate.getTime() - t0.getTime()) / 864e5);
+        return day > 0 && day <= horizon ? { id: g.id, name: g.name, day, date: p.completeDate, behind: p.status === "behind" } : null;
+      }).filter(Boolean);
+    }, [goals, horizon, today]);
     const recurringEntries = useMemo(
       () => entries.filter((e) => e.repeats).slice().sort((a, b) => b.amount - a.amount),
       [entries]
@@ -12060,7 +12174,7 @@ ${list}` }],
       {
         data: curve,
         margin: { top: 22, right: 8, bottom: 0, left: 4 },
-        ariaLabel: `Chart of the projected balance for each of the next ${horizon} days. It opens at ${fmt(curve[0].balance)} and ends at ${fmt(curve[curve.length - 1].balance)}` + (lowPoint && lowPoint.index > 0 ? `, dipping to a low of ${fmt(lowPoint.balance)} on ${fmtDate(lowPoint.date, null)}` : "") + `. Your alert threshold is ${fmt(alertThreshold)}.` + (scenarioDelta ? ` A second, dashed line shows the what-if scenario: it ends ${fmt(scenarioDelta.end, true)} on that, with its low at ${fmt(scenarioDelta.lowAlt)}.` : "") + " The table below lists every event behind it."
+        ariaLabel: `Chart of the projected balance for each of the next ${horizon} days. It opens at ${fmt(curve[0].balance)} and ends at ${fmt(curve[curve.length - 1].balance)}` + (lowPoint && lowPoint.index > 0 ? `, dipping to a low of ${fmt(lowPoint.balance)} on ${fmtDate(lowPoint.date, null)}` : "") + `. Your alert threshold is ${fmt(alertThreshold)}.` + goalMarks.map((m) => ` The goal ${m.name} is projected to be funded on ${fmtDate(m.date, null)}.`).join("") + (scenarioDelta ? ` A second, dashed line shows the what-if scenario: it ends ${fmt(scenarioDelta.end, true)} on that, with its low at ${fmt(scenarioDelta.lowAlt)}.` : "") + " The table below lists every event behind it."
       },
       /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: "var(--border)" }),
       /* @__PURE__ */ React.createElement(
@@ -12087,6 +12201,16 @@ ${list}` }],
           label: `Alert ${fmt(alertThreshold)}`
         }
       ),
+      goalMarks.map((m) => /* @__PURE__ */ React.createElement(
+        ReferenceLine,
+        {
+          key: "goal-" + m.id,
+          x: m.day,
+          stroke: m.behind ? "var(--amberInk)" : "var(--greenDk)",
+          strokeDasharray: "1 3",
+          label: `◎ ${m.name}`
+        }
+      )),
       lowPoint && lowPoint.index > 0 && /* @__PURE__ */ React.createElement(
         ReferenceLine,
         {
@@ -13034,7 +13158,7 @@ Fill every field of the response schema. Rules:
       }
     )), /* @__PURE__ */ React.createElement("ol", { className: "strat-order-list" }, chosen.payoffOrder.map((n, k) => /* @__PURE__ */ React.createElement("li", { key: n + k }, /* @__PURE__ */ React.createElement("span", { className: "strat-order-n" }, k + 1), /* @__PURE__ */ React.createElement("span", { className: "strat-order-name" }, n)))));
   };
-  function PlanView({ flow, openBal, assets = [], setAssets = () => {
+  function PlanView({ flow, yearFlows = {}, openBal, assets = [], setAssets = () => {
   }, entries = [], setEntries = () => {
   }, goals = [], setGoals = () => {
   }, categories = [], alertThreshold = DEFAULT_ALERT_THRESHOLD, activeYear = (/* @__PURE__ */ new Date()).getFullYear(), debtData = {}, setDebtData = () => {
@@ -13063,19 +13187,66 @@ Fill every field of the response schema. Rules:
     const [showFundForm, setShowFundForm] = useState(false);
     const [fundForm, setFundForm] = useState(null);
     const [confirmGoalDelete, setConfirmGoalDelete] = useState(null);
+    const lm = lastMonth();
+    const lmKey = `${lm.year}-${String(lm.month + 1).padStart(2, "0")}`;
+    const lmSurplus = monthSurplus(yearFlows, lm.year, lm.month);
+    const [sweptMonths, setSweptMonths] = useLS("cf_goal_swept", []);
+    const [sweep, setSweep] = useState(null);
+    const sweepGoals = goals.filter((g) => !g.archived && g.target > g.saved);
+    const canSweep = lmSurplus !== null && lmSurplus > 0 && sweepGoals.length > 0 && !(sweptMonths || []).includes(lmKey);
+    const openSweep = () => {
+      const plan = planSurplusSweep(goals, lmSurplus);
+      const amts = {};
+      plan.allocations.forEach((a) => {
+        amts[a.goalId] = a.amount ? String(centsToDollars(a.amount)) : "";
+      });
+      setSweep({ amts, record: true });
+    };
+    const sweepCat = categories.includes("Savings / RRSP") ? "Savings / RRSP" : categories.find((c) => /saving/i.test(c)) || categories[0] || "Savings";
+    const applySweep = () => {
+      const rows = sweepGoals.map((g) => ({ g, amt: dollarsToCents(sweep.amts[g.id] || "0") })).filter((r) => r.amt > 0);
+      const total = rows.reduce((a, r) => a + r.amt, 0);
+      if (!rows.length || total > lmSurplus) return;
+      haptic();
+      const byId2 = new Map(rows.map((r) => [r.g.id, r.amt]));
+      setGoals((prev) => prev.map((g) => byId2.has(g.id) ? { ...g, saved: roundMoney(g.saved + byId2.get(g.id)) } : g));
+      if (sweep.record) {
+        const today = todayStr();
+        setEntries((prev) => [...prev, ...rows.map((r) => ({
+          id: genId(),
+          desc: `Goal: ${r.g.name} — ${MONTHS[lm.month]} surplus`,
+          type: "expense",
+          amount: r.amt,
+          startDate: today,
+          repeats: false,
+          recurEvery: 1,
+          recurUnit: "month",
+          recurDays: [],
+          recurEnd: "",
+          category: sweepCat,
+          notes: "Surplus moved into a savings goal"
+        }))]);
+      }
+      setSweptMonths((prev) => [...(Array.isArray(prev) ? prev : []).filter((k) => k !== lmKey).slice(-11), lmKey]);
+      logActivity("goal", `Moved ${fmt(total)} of ${MONTHS[lm.month]}'s surplus into ${rows.length === 1 ? rows[0].g.name : rows.length + " goals"}`);
+      const ms = rows.map((r) => milestoneCrossed(r.g.saved, r.g.saved + r.amt, r.g.target) && milestoneMessage(milestoneCrossed(r.g.saved, r.g.saved + r.amt, r.g.target), r.g.name)).filter(Boolean);
+      toast(`Moved ${fmt(total)} into goals.` + (ms.length ? " " + ms.join(" ") : ""));
+      setSweep(null);
+    };
     useEffect(() => {
       if (confirmGoalDelete) return void 0;
-      if (!showDebtPicker && !showFundForm && !showGoalForm && !showDebtForm) return void 0;
+      if (!showDebtPicker && !showFundForm && !showGoalForm && !showDebtForm && !sweep) return void 0;
       const h = (e) => {
         if (e.key !== "Escape") return;
-        if (showDebtPicker) setShowDebtPicker(false);
+        if (sweep) setSweep(null);
+        else if (showDebtPicker) setShowDebtPicker(false);
         else if (showFundForm) setShowFundForm(false);
         else if (showGoalForm) setShowGoalForm(false);
         else if (showDebtForm) setShowDebtForm(false);
       };
       window.addEventListener("keydown", h);
       return () => window.removeEventListener("keydown", h);
-    }, [confirmGoalDelete, showDebtPicker, showFundForm, showGoalForm, showDebtForm]);
+    }, [confirmGoalDelete, showDebtPicker, showFundForm, showGoalForm, showDebtForm, sweep]);
     const saveGoal = () => {
       const errs = {};
       const name = (goalForm.name || "").trim();
@@ -13150,7 +13321,10 @@ Fill every field of the response schema. Rules:
       if (amt <= 0) return;
       haptic();
       setGoals((prev) => prev.map((g) => g.id === fundForm.goal.id ? { ...g, saved: roundMoney(g.saved + amt) } : g));
-      toast(`Added ${fmt(amt)} to ${fundForm.goal.name}`);
+      const g0 = goals.find((g) => g.id === fundForm.goal.id) || fundForm.goal;
+      const ms = milestoneCrossed(g0.saved, roundMoney(g0.saved + amt), g0.target);
+      toast(ms ? `Added ${fmt(amt)} — ${milestoneMessage(ms, g0.name)}` : `Added ${fmt(amt)} to ${fundForm.goal.name}`);
+      logActivity("goal", `Added ${fmt(amt)} to ${g0.name}` + (ms ? ` — ${ms}%` : ""));
       setShowFundForm(false);
       setFundForm(null);
     };
@@ -13168,7 +13342,7 @@ Fill every field of the response schema. Rules:
         setGoalErrors({});
         setShowGoalForm(true);
       };
-      return /* @__PURE__ */ React.createElement(Card, { className: "mb-20" + (planSub === "goals" ? "" : " cf-hidden") }, /* @__PURE__ */ React.createElement("div", { className: "goal-header-row", style: { marginBottom: goals.length ? 14 : 0 } }, /* @__PURE__ */ React.createElement(SectionTitle, { className: "mb-0" }, "Savings Goals"), goals.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8" }, archivedGoalsCount > 0 && /* @__PURE__ */ React.createElement("button", { onClick: restoreArchivedGoals, className: "debt-restore-btn" }, "Restore ", archivedGoalsCount, " archived"), /* @__PURE__ */ React.createElement(
+      return /* @__PURE__ */ React.createElement(Card, { className: "mb-20" + (planSub === "goals" ? "" : " cf-hidden") }, /* @__PURE__ */ React.createElement("div", { className: "goal-header-row", style: { marginBottom: goals.length ? 14 : 0 } }, /* @__PURE__ */ React.createElement(SectionTitle, { className: "mb-0" }, "Savings Goals"), goals.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 goal-header-actions" }, archivedGoalsCount > 0 && /* @__PURE__ */ React.createElement("button", { onClick: restoreArchivedGoals, className: "debt-restore-btn" }, "Restore ", archivedGoalsCount, " archived"), /* @__PURE__ */ React.createElement(
         ExportBar,
         {
           onCSV: () => downloadCSV(
@@ -13178,6 +13352,16 @@ Fill every field of the response schema. Rules:
           ),
           onPrint: () => printView("CashFlow Savings Goals")
         }
+      ), canSweep && /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          onClick: openSweep,
+          className: "cf-btn cf-btn--secondary cf-btn--md cf-btn--nowrap",
+          title: `${MONTHS[lm.month]} ended ${fmt(lmSurplus)} ahead`
+        },
+        "Move ",
+        MONTHS[lm.month],
+        " surplus…"
       ), /* @__PURE__ */ React.createElement(
         "button",
         {
@@ -13212,28 +13396,12 @@ Fill every field of the response schema. Rules:
         },
         goalsFiltered.map((g) => {
           const pct = g.target > 0 ? Math.min(100, Math.round(g.saved / g.target * 100)) : 0;
-          const remaining = Math.max(0, g.target - g.saved);
-          let projLabel = null, onTrack = null;
-          if (remaining <= 0) {
-            projLabel = "Funded";
-            onTrack = true;
-          } else if (g.monthly > 0) {
-            const m = Math.ceil(remaining / g.monthly);
-            const d = /* @__PURE__ */ new Date();
-            d.setMonth(d.getMonth() + m);
-            projLabel = MONTHS[d.getMonth()] + " " + d.getFullYear();
-            if (g.targetDate) {
-              const t = /* @__PURE__ */ new Date(g.targetDate + "T00:00:00");
-              onTrack = d <= new Date(t.getFullYear(), t.getMonth() + 1, 0);
-            }
-          }
-          let neededMonthly = null;
-          if (remaining > 0 && onTrack === false && g.targetDate) {
-            const t = /* @__PURE__ */ new Date(g.targetDate + "T00:00:00");
-            const now = /* @__PURE__ */ new Date();
-            const monthsLeft = (t.getFullYear() - now.getFullYear()) * 12 + (t.getMonth() - now.getMonth());
-            if (monthsLeft > 0) neededMonthly = Math.ceil(remaining / monthsLeft);
-          }
+          const proj = goalProjection(g);
+          const remaining = proj.remaining;
+          const projLabel = proj.status === "funded" ? "Funded" : proj.completeDate ? MONTHS[proj.completeDate.getMonth()] + " " + proj.completeDate.getFullYear() : null;
+          const onTrack = proj.status === "funded" ? true : proj.status === "behind" ? false : proj.status === "onTrack" && g.targetDate ? true : null;
+          const neededMonthly = proj.status === "behind" ? proj.neededMonthly : null;
+          const nextMs = nextMilestone(g.saved, g.target);
           const barColor = remaining <= 0 ? "var(--greenDk)" : onTrack === false ? "var(--amberInk)" : "var(--text)";
           return /* @__PURE__ */ React.createElement(
             "div",
@@ -13257,7 +13425,17 @@ Fill every field of the response schema. Rules:
               },
               "⋮"
             ))),
-            /* @__PURE__ */ React.createElement("div", { className: "progress-track-8" }, /* @__PURE__ */ React.createElement("div", { className: "progress-fill", style: { width: pct + "%", background: barColor } })),
+            /* @__PURE__ */ React.createElement("div", { className: "progress-track-8 goal-track" }, /* @__PURE__ */ React.createElement("div", { className: "progress-fill", style: { width: pct + "%", background: barColor } }), [25, 50, 75].map((m) => /* @__PURE__ */ React.createElement(
+              "span",
+              {
+                key: m,
+                className: "goal-ms-tick",
+                "data-reached": pct >= m ? "true" : void 0,
+                style: { left: m + "%" },
+                "aria-hidden": "true"
+              }
+            ))),
+            nextMs && remaining > 0 && /* @__PURE__ */ React.createElement("div", { className: "goal-ms-next" }, "Next milestone: ", nextMs.pct, nextMs.pct === 100 ? "% (funded) at " : "% at ", fmt(nextMs.amount), " — ", fmt(nextMs.amount - g.saved), " to go"),
             /* @__PURE__ */ React.createElement("div", { className: "goal-footer-row" }, /* @__PURE__ */ React.createElement("span", null, g.monthly > 0 ? fmt(g.monthly) + "/mo" : "No monthly funding set", g.targetDate && /* @__PURE__ */ React.createElement("span", { className: "goal-target-date" }, " · by ", (() => {
               const t = /* @__PURE__ */ new Date(g.targetDate + "T00:00:00");
               return MONTHS[t.getMonth()] + " " + t.getFullYear();
@@ -13387,7 +13565,20 @@ Fill every field of the response schema. Rules:
             }
           ))));
         })(), /* @__PURE__ */ React.createElement("div", { className: "oem-footer-row" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowGoalForm(false), className: "cf-btn cf-btn--secondary" }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: saveGoal, className: "cf-btn cf-btn--primary fw-700 btn-pad-24" }, "Save")))
-      ), showFundForm && fundForm && /* @__PURE__ */ React.createElement(
+      ), sweep && /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Move surplus into goals" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card modal-card-420", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setSweep(null) }), /* @__PURE__ */ React.createElement("div", { className: "fundform-title" }, `Move ${MONTHS[lm.month]}'s surplus into goals`), /* @__PURE__ */ React.createElement("div", { className: "fundform-subtitle" }, `${MONTHS[lm.month]} ${lm.year} ended ${fmt(lmSurplus)} ahead. Split it across your goals — the ones behind their date come first.`), (() => {
+        const total = sweepGoals.reduce((a, g) => a + dollarsToCents(sweep.amts[g.id] || "0"), 0);
+        const over = total > lmSurplus;
+        return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "sweep-list" }, sweepGoals.map((g) => /* @__PURE__ */ React.createElement("div", { key: g.id, className: "sweep-row" }, /* @__PURE__ */ React.createElement("div", { className: "sweep-row-main" }, /* @__PURE__ */ React.createElement("div", { className: "tx-sb" }, g.name), /* @__PURE__ */ React.createElement("div", { className: "hint" }, fmt(g.saved), " of ", fmt(g.target), " · needs ", fmt(g.target - g.saved))), /* @__PURE__ */ React.createElement(
+          MoneyInput,
+          {
+            value: sweep.amts[g.id] || "",
+            placeholder: "0",
+            "aria-label": `Amount for ${g.name}`,
+            onChange: (v) => setSweep((sw) => ({ ...sw, amts: { ...sw.amts, [g.id]: v } })),
+            className: "sweep-input"
+          }
+        )))), /* @__PURE__ */ React.createElement("div", { className: "sweep-total" + (over ? " sweep-total--over" : ""), role: "status" }, "Moving ", fmt(total), " of ", fmt(lmSurplus), over ? " — that's more than the surplus." : total < lmSurplus ? ` · ${fmt(lmSurplus - total)} stays in your balance` : ""), /* @__PURE__ */ React.createElement("label", { className: "sweep-record" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: sweep.record, onChange: (e) => setSweep((sw) => ({ ...sw, record: e.target.checked })) }), /* @__PURE__ */ React.createElement("span", null, "Record it as money leaving your balance today (one entry per goal, in ", sweepCat, ")")), /* @__PURE__ */ React.createElement("div", { className: "modal-btn-row-18" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setSweep(null), className: "cf-btn cf-btn--secondary" }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: applySweep, disabled: over || total <= 0, className: "cf-btn cf-btn--primary fw-700 btn-pad-24" }, "Move ", fmt(total))));
+      })())), showFundForm && fundForm && /* @__PURE__ */ React.createElement(
         "div",
         {
           className: "modal-overlay",
@@ -15588,16 +15779,16 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         const now = /* @__PURE__ */ new Date();
         const isCurrentYear = now.getFullYear() === activeYear;
         const isPastYear = now.getFullYear() > activeYear;
-        const lastMonth = isPastYear ? 11 : isCurrentYear ? now.getMonth() : -1;
+        const lastMonth2 = isPastYear ? 11 : isCurrentYear ? now.getMonth() : -1;
         const actualByCat = {};
-        flow.filter((e) => e.type === "expense" && e.month <= lastMonth).forEach((e) => {
+        flow.filter((e) => e.type === "expense" && e.month <= lastMonth2).forEach((e) => {
           actualByCat[e.category] = (actualByCat[e.category] || 0) + e.amount;
         });
         const targetByCat = {};
         Object.keys(budgetTargets).forEach((key) => {
           if (!key.startsWith(activeYear + ":")) return;
           const mIdx = parseInt(key.split(":")[1]);
-          if (isNaN(mIdx) || mIdx > lastMonth) return;
+          if (isNaN(mIdx) || mIdx > lastMonth2) return;
           const monthTargets = budgetTargets[key] || {};
           Object.keys(monthTargets).forEach((cat) => {
             targetByCat[cat] = (targetByCat[cat] || 0) + (Number(monthTargets[cat]) || 0);
@@ -17254,7 +17445,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   }, locale = DEFAULT_LOCALE, setLocale = () => {
   }, holidayRegionCode = DEFAULT_HOLIDAY_REGION, setHolidayRegionCode = () => {
   }, calendarFlows = null, onOpenEntry = null, restoreEntryVersion = null }) {
-    const [calIncludeIncome, setCalIncludeIncome] = useState(false);
+    const [calIncludeIncome, setCalIncludeIncome] = useLS("cf_ics_income", false);
     setAiApiKey = setAiApiKey || (() => {
     });
     const [newCat, setNewCat] = useState("");
@@ -22660,7 +22851,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { sub: "Savings goals" },
         { shot: ["plan-goals", "A savings goal: progress, the date it is reached at the current monthly figure, and whether that clears a target date you set."] },
         { p: "A goal is a target amount, what you have saved so far, and what you put aside each month. The app works out the date you reach it, says whether you are on track for a target date you set, and tells you the monthly figure that would get you there if you aren't. A goal can also add its payout to the budget as a one-time expense on the target date, so a planned purchase shows up in the forecast." },
-        { p: "A goal can repeat, which is what makes it a sinking fund rather than a one-off: insurance every August, the vehicle inspection every two years, something quarterly. When the target date arrives the money is spent and the goal starts again for the next one — the date moves on, the monthly contribution carries on rather than stopping dead, and a payout is written into the forecast for the new date. Anything saved over the target carries into the next cycle, because it is your money. An app left unopened for two years catches up every missed cycle at once and lands on a date that is still ahead." }
+        { p: "A goal can repeat, which is what makes it a sinking fund rather than a one-off: insurance every August, the vehicle inspection every two years, something quarterly. When the target date arrives the money is spent and the goal starts again for the next one — the date moves on, the monthly contribution carries on rather than stopping dead, and a payout is written into the forecast for the new date. Anything saved over the target carries into the next cycle, because it is your money. An app left unopened for two years catches up every missed cycle at once and lands on a date that is still ahead." },
+        { p: "Each bar has ticks at 25, 50 and 75%, with the next milestone and what is left to reach it written under it, and adding funds says when you pass one. On the Curve, a dotted line marks the day each goal is projected to be funded inside the window you are looking at. When last month ended ahead, Goals offers Move <month> surplus…: it splits the surplus across your goals — those behind their target date first, each up to what it still needs — and you can change every amount. Tick Record it as money leaving your balance to add one entry per goal dated today, so your running balance matches what you moved to savings." }
       ]
     },
     {
@@ -24007,6 +24199,11 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
 
   // src/lib/whats-new.ts
   var WHATS_NEW = [
+    { version: "v200", items: [
+      "Goals show milestones at 25, 50 and 75% and say how far the next one is; adding funds tells you when you pass one.",
+      "The Curve marks the day each goal is projected to be funded.",
+      "When last month ended ahead, Goals offers to move the surplus into them — goals behind their date first."
+    ] },
     { version: "v199", items: [
       "Reports → Subscriptions lists your repeating charges with what each costs a year, and flags the ones whose price went up.",
       "Settings → Notifications can download your bills as a calendar file for Google, Apple or Outlook.",
@@ -24878,6 +25075,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       ), tab === "flow" && flowSub === "curve" && /* @__PURE__ */ React.createElement(
         ForecastView,
         {
+          goals,
           apiKey: aiApiKey,
           isOffline,
           yearFlows,
@@ -24949,6 +25147,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       ), tab === "plan" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PlanSubTabs, { value: planSub, onChange: setPlanSub }), /* @__PURE__ */ React.createElement(
         PlanView,
         {
+          yearFlows: viewFlows,
           flow: activeFlow,
           openBal: activeOpenBal,
           entries,

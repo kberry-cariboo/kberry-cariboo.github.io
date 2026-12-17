@@ -136,6 +136,7 @@ node tests/subscriptions.mjs  # subscriptions audit: what counts, annual cost, p
 node tests/ics.mjs            # bills calendar file: which bills, valid iCalendar, browser-free
 node tests/ofx.mjs            # OFX / QFX statements, both dialects, browser-free
 node tests/entry-history.mjs  # Activity → Restore: saved versions and restore plans, browser-free
+node tests/goals.mjs          # goal projections, milestones, moving a surplus into goals, browser-free
 node tests/command-palette.mjs # the ⌘K palette's matching and ranking, browser-free
 node tests/entry-form.mjs     # entry form category picker, schedule chips, next date, browser-free
 node tests/anomaly.mjs        # category anomaly detection, browser-free
