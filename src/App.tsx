@@ -766,30 +766,6 @@ import { YearRolloverCard } from "./components/year-rollover.js";
               </div>
             </div>
             <nav className="cf-page tab-bar" aria-label="Primary" data-noprint={true}>
-              {/* Sidebar only (hidden below 1200px with the rest of the side
-                  rows): fold the menu to icons for more room, and the palette. */}
-              <button
-                className="tab-bar-btn tab-bar-btn--side tab-bar-collapse"
-                onClick={() => setSidebarCompact((v) => !v)}
-                aria-pressed={sidebarCompact}
-                aria-label={sidebarCompact ? "Expand menu" : "Collapse menu"}
-                title={sidebarCompact ? "Expand menu ( [ )" : "Collapse menu ( [ )"}
-                aria-keyshortcuts="["
-              >
-                <Icon name={sidebarCompact ? "chevron-right" : "chevron-left"} size={16} className="tab-bar-icon" />
-                <span className="tab-bar-label">Collapse menu</span>
-              </button>
-              <button
-                className="tab-bar-btn tab-bar-btn--side tab-bar-palette"
-                onClick={() => window.dispatchEvent(new CustomEvent("cf:palette"))}
-                aria-label="Search and commands"
-                title="Search and commands (⌘K)"
-                aria-keyshortcuts="Meta+K Control+K"
-              >
-                <Icon name="search" size={16} className="tab-bar-icon" />
-                <span className="tab-bar-label">Jump to…</span>
-                <kbd className="tab-bar-kbd">⌘K</kbd>
-              </button>
               {tabs.map((t) => <button
                 key={t.id}
                 title={sidebarCompact ? t.label : void 0}
@@ -826,6 +802,30 @@ import { YearRolloverCard } from "./components/year-rollover.js";
         <Icon name={t.icon} size={16} className="tab-bar-icon" />
         <span className="tab-bar-label">{t.label}</span>
       </button>)}
+              {/* Sidebar only (hidden below 1200px with the rest of the side
+                  rows): the palette last among the rows, then the fold-up
+                  toggle pinned to the foot of the rail, icon only. */}
+              <button
+                className="tab-bar-btn tab-bar-btn--side tab-bar-palette"
+                onClick={() => window.dispatchEvent(new CustomEvent("cf:palette"))}
+                aria-label="Search and commands"
+                title="Search and commands (⌘K)"
+                aria-keyshortcuts="Meta+K Control+K"
+              >
+                <Icon name="search" size={16} className="tab-bar-icon" />
+                <span className="tab-bar-label">Jump to…</span>
+                <kbd className="tab-bar-kbd">⌘K</kbd>
+              </button>
+              <button
+                className="tab-bar-btn tab-bar-btn--side tab-bar-collapse"
+                onClick={() => setSidebarCompact((v) => !v)}
+                aria-pressed={sidebarCompact}
+                aria-label={sidebarCompact ? "Expand menu" : "Collapse menu"}
+                title={sidebarCompact ? "Expand menu ( [ )" : "Collapse menu ( [ )"}
+                aria-keyshortcuts="["
+              >
+                <Icon name={sidebarCompact ? "chevron-right" : "chevron-left"} size={16} className="tab-bar-icon" />
+              </button>
             </nav>
           </header>
           {(pullProgress > 0 || pullActive) && <div

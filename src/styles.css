@@ -1391,6 +1391,13 @@
         .alerts-clear-icon{color:var(--greenDk);line-height:0;}
         .alerts-clear-title{font-size:var(--fs-xl);font-weight:700;color:var(--text);}
         .set-group{margin-bottom:var(--space-24);}
+        /* Settings uses the full content width like every other screen. Rather
+           than stretch each row (a label and its value a thousand pixels
+           apart), the groups flow into columns. */
+        @media(min-width:1000px){
+          .set-dir{display:grid;grid-template-columns:repeat(auto-fill,minmax(26rem,1fr));
+            gap:0 var(--space-24);align-items:start;}
+        }
         .set-group-title{font-size:var(--fs-2xs);font-weight:700;letter-spacing:0.08em;
           text-transform:uppercase;color:var(--textLt);margin:0 0 var(--space-8) var(--space-2);}
         .set-list{background:var(--bgCard);border:1px solid var(--border);
@@ -2758,11 +2765,12 @@
         @media(min-width:1400px){:root{--container-gutter:2.5rem;}}
         /* ── Desktop sidebar (review §2.6) ───────────────────────────────
            From 1200px the primary nav leaves the header and becomes a sidebar
-           on the left: fold-up and search at the top, the five places, then
-           Settings and Help. Alerts is the bell beside the avatar. Content
+           on the left: the five places, then Settings, Help and "Jump to…"
+           (the palette), with the fold-up toggle, icon only, pinned to the
+           foot of the rail. Alerts is the bell beside the avatar. Content
            takes the whole width beside it (capped only on very wide screens),
            and the footer runs the full width of the window under both.
-           The sidebar folds to an icon rail ([ or its top button), kept per
+           The sidebar folds to an icon rail ([ or its foot button), kept per
            device; <html data-sidebar-compact> carries the choice to CSS. */
         @media(min-width:1200px){
           :root{--sidebar-w:13.5rem;--container-w:1760px;--measure-rows:1100px;}
@@ -2784,8 +2792,13 @@
             position:relative;}
           .tab-bar-outer .tab-bar-btn:not(.tab-bar-btn--side)+.tab-bar-btn--side::before{content:"";position:absolute;
             left:var(--space-12);right:var(--space-12);top:calc(-1 * var(--space-8));border-top:1px solid var(--on-dark-16);}
-          .tab-bar-outer .tab-bar-collapse{color:var(--on-dark-60);min-height:36px;}
-          .tab-bar-outer .tab-bar-palette{margin-bottom:var(--space-10);border:1px solid var(--on-dark-16);border-left-width:1px;}
+          /* margin-top:auto pushes the toggle to the foot of the rail; it is
+             an icon alone, at the right edge while open (where the rail will
+             fold to) and centred on the closed rail. */
+          .tab-bar-outer .tab-bar-collapse{color:var(--on-dark-60);min-height:36px;margin-top:auto;
+            justify-content:flex-end;flex-shrink:0;}
+          .tab-bar-outer .tab-bar-collapse:hover{color:var(--on-dark-85);}
+          .tab-bar-outer .tab-bar-palette{margin-top:var(--space-6);border:1px solid var(--on-dark-16);border-left-width:1px;}
           .tab-bar-kbd{display:inline-block;font:inherit;font-size:var(--fs-2xs);color:var(--on-dark-60);
             border:1px solid var(--on-dark-30);border-radius:var(--radius-4);padding:0 var(--space-6);}
           html[data-sidebar-compact] .tab-bar-outer .tab-bar{padding-left:var(--space-8);padding-right:var(--space-8);}
@@ -2796,9 +2809,10 @@
           .app-scroll>main.content-area{margin-left:var(--sidebar-w);margin-right:0;
             width:calc(100% - var(--sidebar-w));max-width:none;transition:margin-left var(--dur-slow),width var(--dur-slow);}
           .app-scroll>main.content-area>.cf-page,.app-scroll>main.content-area .cf-page{max-width:var(--container-w);}
-          /* Full window width, over the foot of the sidebar (same colour), so
-             it reads as one band under everything. */
-          .app-scroll>.app-footer{position:relative;z-index:45;width:100%;margin-left:0;
+          /* Full window width, so it reads as one band under everything. It
+             slides under the sidebar (the same colour) rather than over it,
+             so the fold-up toggle at the rail's foot stays reachable. */
+          .app-scroll>.app-footer{position:relative;z-index:30;width:100%;margin-left:0;
             padding-left:calc(var(--sidebar-w) + var(--space-16));}
         }
         @media(max-width:768px){:root{--container-gutter:var(--space-12);}}
@@ -2849,7 +2863,7 @@
            bar, a table — are deliberately not in this list: there the width
            is carrying data, and Envelopes at 1440px is the proof. */
         @media(min-width:1000px){
-          .set-dir,.set-dir-head,.episode-list,
+          .episode-list,
           .alerts-finding,.alerts-group-title,.alerts-head{max-width:var(--measure-rows);
             margin-left:auto;margin-right:auto;}
           /* Upcoming is read top-down from the card's own heading, so it keeps

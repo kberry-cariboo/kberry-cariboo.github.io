@@ -4,7 +4,7 @@
 // src/bootstrap-head.js moves; tests/help-ia.mjs checks the two agree.
 export const WHATS_NEW: { version: string; items: string[] }[] = [
   { version: "v198", items: [
-    "The menu on the left folds down to icons (press [ or the arrow at its top) and the page uses the full width of the screen.",
+    "The menu on the left folds down to icons (press [ or the arrow at its foot) and the page uses the full width of the screen.",
     "Alerts moved to the bell beside your picture, and a small chip there says when a change is still syncing.",
     "Flow and Envelopes show the month as \u2039 September 2026 \u203A; press the month name to jump to any other.",
     "The calendar shows each day's net and tints the heavy days; hover a day for its balance.",

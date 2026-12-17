@@ -747,7 +747,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
       // The centre compose button is an action, not a destination — the phone
       // nav carries it and the desktop tab strip does not, and that is the
       // design rather than a drift between widths.
-      // The sidebar's lower group (Alerts, Settings, Help, the palette) is the
+      // The sidebar's lower group (Settings, Help, the palette, the fold-up) is the
       // avatar menu's contents given a row each on a wide screen — checked
       // against the menu below, not against the phone's bar.
       return [...nav.querySelectorAll('button,a')].filter(vis)
@@ -797,6 +797,48 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
     }
     await wide.ctx.close();
     await narrow.ctx.close();
+  });
+
+  // The sidebar ends with "Jump to…" (the palette) as its last row, and the
+  // fold-up toggle is an icon alone pinned to the foot of the rail. Settings
+  // takes the same width as the other screens rather than a narrow column.
+  await test('sidebar: palette last, icon-only fold-up at the foot; Settings full width', async () => {
+    const { ctx, page } = await ctxPage();
+    await page.goto(BASE + '#/today', { waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+    const nav = await page.evaluate(() => {
+      const bar = document.querySelector('nav.tab-bar');
+      const vis = (el) => getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
+      const btns = [...bar.querySelectorAll('button')].filter(vis);
+      const last = btns[btns.length - 1], prev = btns[btns.length - 2];
+      return {
+        lastLabel: last.getAttribute('aria-label'), lastText: last.innerText.trim(),
+        prevLabel: prev.getAttribute('aria-label'), prevText: prev.innerText.replace(/\s+/g, ' ').trim(),
+        gapToFoot: bar.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom,
+        gapAbove: last.getBoundingClientRect().top - prev.getBoundingClientRect().bottom,
+      };
+    });
+    if (nav.lastLabel !== 'Collapse menu') throw new Error('last sidebar button is ' + nav.lastLabel);
+    if (nav.lastText) throw new Error('fold-up toggle should be an icon only, shows "' + nav.lastText + '"');
+    if (nav.prevLabel !== 'Search and commands' || !/^Jump to/.test(nav.prevText)) {
+      throw new Error('palette is not the last row: ' + nav.prevLabel + ' / ' + nav.prevText);
+    }
+    if (nav.gapToFoot > 40) throw new Error('fold-up toggle is ' + nav.gapToFoot + 'px above the foot of the rail');
+    if (nav.gapAbove < 100) throw new Error('fold-up toggle is not pushed to the foot (' + nav.gapAbove + 'px under the palette)');
+    await page.getByRole('button', { name: 'Collapse menu' }).click();
+    await page.getByRole('button', { name: 'Expand menu' }).waitFor();
+    await page.getByRole('button', { name: 'Expand menu' }).click();
+    await page.getByRole('button', { name: 'Collapse menu' }).waitFor();
+
+    const widthOf = async (route, sel) => {
+      await page.goto(BASE + route, { waitUntil: 'load' });
+      await page.waitForTimeout(1200);
+      return page.evaluate((q) => document.querySelector(q).getBoundingClientRect().width, sel);
+    };
+    const flowW = await widthOf('#/flow/list', 'main .cf-page');
+    const setW = await widthOf('#/you', '.set-dir');
+    if (Math.abs(flowW - setW) > 48) throw new Error(`Settings is ${Math.round(setW)}px wide, other screens ${Math.round(flowW)}px`);
+    await ctx.close();
   });
 
   // Entries had no bulk selection at all, while the Monthly grid — where it

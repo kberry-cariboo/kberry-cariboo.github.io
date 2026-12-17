@@ -384,7 +384,7 @@ The form is a stack of native controls. This is the screen to make delightful.
 > entry, adds one, switches year and exports a backup. Number keys 1–5 open
 > the main pages.
 > **Done (v198), with your changes to the shell:** the sidebar starts at
-> 1200 px and folds to an icon rail (its top button, or `[`), remembered per
+> 1200 px and folds to an icon rail (the arrow at its foot, or `[`), remembered per
 > device. The logo and year sit at the far left of the header; Alerts is a
 > bell beside the avatar; content and footer use the full width. A sync chip
 > beside the bell appears while a save is in flight ("Syncing") or after one
