@@ -1,0 +1,425 @@
+# App Review — December 2026
+
+Against build `v195` (`c3b0e5a`), on 17 December 2026. This review follows
+`FULL-APP-AUDIT.md` (September, `v190`) and the three UI audits. It doesn't
+repeat what they fixed. Where an item from them is still open, it says so.
+
+**How it was done.**
+- Drove the built app in Chromium 160 at 1440 px and 393 px, in light and dark
+  mode, against the regression fixture household. The clock was pinned to
+  3 September and to today (17 December), because the year-end view behaves
+  differently.
+- Read the schedule engine, CSV import, entry form, delete/undo path, year
+  roll-forward and the test suites.
+- Ran the schedule engine against ten cross-year recurrence cases.
+- Ran the full end-to-end pass locally, and confirmed it in CI:
+  - build, typecheck (TypeScript 7), lint;
+  - all 18 browser-free suites;
+  - every SQL suite on Postgres 17 (in CI);
+  - all five browser suites on Playwright 1.66: regression 219/219, cloud
+    sync 34/34, layout sweep 217 screens, focus ring, settings sweep.
+
+Each bug below was reproduced before it was listed. Severity uses the same scale
+as the full audit:
+- **S1**: broken, or data loss.
+- **S2**: wrong data or output.
+- **S3**: a papercut.
+
+---
+
+## 0. The ten things to do first
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 1 | Fix the test fixture year before 1 January (§1.1) | Every browser suite refuses to run in 2027, so CI goes red on every push | S |
+| 2 | Fix CSV day/month dates (§1.2) | A Canadian bank export can file March transactions in January **2028** | S |
+| 3 | Make Today honest at year end (§1.3) | In December the 90-day view claims "above threshold the whole way" over months it has no data for | S–M |
+| 4 | Add a data-invariant check on load and save (§5.3) | It would have caught §1.2, and it guards every future import path | S |
+| 5 | Measure test coverage and set a floor (§5.1) | Today nobody can say what is and isn't covered | S |
+| 6 | Unit-test the budget actions, CSV parsers and money formatting (§5.2) | They write user data and have no tests of their own | M |
+| 7 | Design-system pass: type, numbers, colour, elevation (§2.1) | The biggest visual lift for the effort | M |
+| 8 | Today as a real home screen, with **safe-to-spend** (§2.2, §4) | The number people open a budget app for | M |
+| 9 | Desktop sidebar plus a ⌘K command palette (§2.6) | Uses the empty width, makes everything one keystroke away | M |
+| 10 | Entry form v2: segmented type, category combobox, schedule chips (§2.5) | The most-used form in the app | M |
+
+---
+
+## 1. Bugs
+
+### 1.1 S1 (for development): the browser suites stop running on 1 January
+
+`tests/household-fixture.mjs` fixes `FIXTURE_YEAR = 2026`. The regression,
+cloud-sync and settings suites read the real clock. Their guard (`regression.mjs`
+line 90) exits with an error when today's year isn't the fixture year. From
+1 January 2027, CI fails on every push, before a single test runs, and stays red
+until someone edits the constant. The same thing happens again every year.
+
+This is also why the last two CI runs failed. Two tests had real-clock
+assumptions:
+- the receipts test needed today to be in September;
+- the Upcoming test needed 26 days of room before Dec 31.
+
+Both now pin their own clock (commit `c3b0e5a`). The whole-suite guard is the
+same problem at a larger scale.
+
+**Fix:** pin every suite's page clock to a fixed day in the fixture year, the
+way the layout sweep already does (`2026-09-03`). Let `CF_FAKE_TODAY` override
+it for the date sweep. Never read the machine's date. Then the fixture doesn't
+need rolling forward at all. A one-line CI check that fails when any test calls
+`new Date()` without arguments would stop the problem coming back.
+
+### 1.2 S2: CSV import misreads day/month/year dates and can corrupt them
+
+`parseCsvDate` (`src/components/csv-import.tsx:52`) treats every `nn/nn/yyyy` as
+month/day/year, and never checks that the month and day are in range:
+
+| CSV value | Parsed as | What the app then does with it |
+|---|---|---|
+| `05/03/2026` (5 March, dd/mm) | `2026-05-03` | Files it on **3 May** without a word |
+| `25/03/2026` (25 March, dd/mm) | `2026-25-03` | `parseDate` overflows month 25 to **3 January 2028** |
+| `2026/13/40` | `2026-13-40` | **9 February 2027** |
+
+Many Canadian banks export day-first dates. An out-of-range month lands the
+transaction in a budget year you may not even have, so it doesn't show in the
+preview's context. The code comment says a wrong guess is recoverable in the
+preview. That holds for a plausible wrong date, not an impossible one.
+
+**Fix:**
+- Decide the order per file, not per row. If any value's first part is above 12,
+  the file is day-first. If any second part is above 12, it's month-first. If
+  every value is ambiguous, ask with a "Dates are: Day/Month · Month/Day" toggle
+  in the column-mapping step, and remember the answer per bank.
+- Reject anything that doesn't round-trip through `new Date(y, m-1, d)`.
+- Show rejected rows in the preview as errors, not as dates.
+
+Add unit tests for the parser (§5.2).
+
+### 1.3 S2: Today overstates what it knows at year end
+
+Today has a 2026 household and no 2027 year configured. Then:
+- **Next 90 days** runs to 17 March and says *"Above your $500.00 threshold the
+  whole way"*, but there's no data after 31 December. The strip goes flat, and
+  the sentence promises something the app can't see.
+- **Upcoming** stops at Dec 31. In the test fixture it shows 2 items where 9
+  exist.
+- **Next low point** reads $56,025 while **Balance today** is $52,865. A "low
+  point" above today's balance is confusing. It's the lowest balance *after
+  today*, and the label doesn't say so.
+
+**Fix (pick one):**
+1. **Recommended:** project the next year automatically. Recurring entries
+   already "carry forward automatically" (the roll-forward toast says so), so
+   expand them into the next year for forecasting even before the year is
+   formally added. Label that part of the strip *Projected*.
+2. Or clip the claim: "Above your threshold through Dec 31. Add 2027 to see
+   further", with an **Add 2027** button. The month strip already has one
+   (`addNextYearInline`) from October; Today has none.
+
+For the low point, show it only when it's below today's balance, or rename it
+*Lowest ahead*.
+
+### 1.4 S3: "Settings → General" points to a page that doesn't exist
+
+Five places tell you to add an API key in **Settings → General**. The page is
+**Settings → AI** (`#/you/ai`):
+- `forecast-plan.tsx:991` and `:1232` (the second is a button that opens
+  Settings, not the AI page);
+- `forms.tsx:256`, `csv-import.tsx:512`, `misc-ui.tsx:1081`, `dashboard.tsx:132`.
+
+Point the link at `you/ai` and fix the wording.
+
+### 1.5 S3: AI "Describe it" can create a schedule the engine ignores
+
+The form locks the weekday picker when a weekly schedule repeats every 2+ weeks
+(`forms.tsx:440`, `:507`). The natural-language fill (`forms.tsx:134`) doesn't
+apply that rule. "Every 2 weeks on Monday and Thursday" saves with both days,
+and `expandEntries` only honours several weekdays when the interval is 1
+(`dates.ts:294`). The result is Mondays only, with no warning.
+
+Either support several weekdays for any interval (the loop needs only a small
+change), or normalise the AI result the way the form does and say so.
+
+### 1.6 S3: visual defects found on the way
+
+- **Dashboard cards clip their last row.** *Top expense categories* and *Budget
+  vs Actual* cut a row in half at the bottom edge (desktop, December). Use a
+  fade-out with "Show all", or let the card grow.
+- **The Plan search placeholder is cut off:** "Search goals and de…". Shorten
+  it to "Search Plan".
+- **The mobile month strip still clips "May"** at the left edge, and doesn't
+  centre the selected month (open since the full audit §3.4).
+- **The 90-day strip is a flat grey block** in both themes. Its y-axis starts
+  at $0 while the balance moves between $40k and $56k (open since §3.2).
+
+### 1.7 Fixed in this round (for the record)
+
+- **Deleting a repeating entry wiped every year it had run in.** Fixed: an
+  entry that has already run now ends the day before the delete, and keeps its
+  history. Entries with no past dates are still removed (commit `ebe3bae`).
+- **Two date-dependent browser tests**, which caused the last two red CI runs
+  (`c3b0e5a`).
+- **Dependencies:**
+  - React 19.3.1, Supabase client 2.120.1;
+  - TypeScript 7 for the typecheck;
+  - Playwright 1.66, Node 26 LTS;
+  - web-push 4 (that import would have crashed the notifications function when
+    deployed);
+  - a critical `cross-spawn` advisory.
+
+---
+
+## 2. UX and visual design
+
+The foundations are strong: tokens, focus rings, reduced motion, 44 px targets,
+landmarks, routes for every screen, and a clean dark theme. What's missing is
+hierarchy and colour. Every screen has the same visual weight, and the data
+itself is grey. Since no change is too big, the proposals below go further than
+the September audit.
+
+### 2.1 Design system (foundation for everything else)
+
+- **Numbers in the sans face with tabular figures**, not monospace. The
+  ledger, Upcoming and Envelopes read like a terminal. Use the sans face with
+  `font-variant-numeric: tabular-nums` for column alignment. Keep mono for the
+  build tag only.
+- **A true minus sign** (`−$55.00`, U+2212) and consistent signs. The Flow list
+  shows expenses unsigned in an Expense column, while Today and Entries show
+  `-$55.00` with a hyphen.
+- **Hierarchy: the thing first, the number second.** In Envelopes the category
+  name is 10 px grey and the amount is 16 px bold. Scanning for "Food" is the
+  task, so the name should be the stronger of the two. The same goes for
+  category chips in Flow (11 px).
+- **A type scale:** 12 / 14 / 16 / 20, plus a 32 px display size for balances.
+  Today has eight sizes in one screen.
+- **Colour in data:**
+  - brand-green gradient fills under balance lines;
+  - coral only below the threshold;
+  - income green, expenses a muted coral, everywhere.
+  The Running balance, Projected balance and 90-day charts are all grey.
+- **Elevation:** one soft shadow token and a 14–16 px radius, with fewer 1 px
+  borders. Cards on Today are border-only and blend into each other.
+- **Motion:** a 150 ms number tween when a balance changes (mark paid, undo).
+  It tells you something happened. `prefers-reduced-motion` is already wired.
+
+### 2.2 Today
+
+Today is three stat tiles, a list and then a full analytics dashboard. Make it
+answer *"am I OK until payday?"* at a glance, and move the analytics to its own
+place.
+
+- **Hero:**
+  - *Balance today* at 32 px;
+  - beneath it, **Safe to spend until payday** (§4.1) and a delta ("+$3,090
+    this month");
+  - then a real sparkline: auto-scaled y-axis, a shaded band below the
+    threshold, dots on paydays and big bills.
+- **Upcoming:** left-aligned; on desktop, two columns (*Upcoming* beside
+  *Alerts & insights*). Today it sits centred in a full-width card with
+  ~180 px of empty gutter.
+- **Mark paid:** swipe right on mobile (the `design/` redesign sketches it). On
+  desktop, a visible "Mark paid" on hover. Empty circles alone don't say what
+  they do.
+- **Move the charts** (Running balance, Surplus/Shortfall, Income vs Expenses,
+  Top categories, Income sources, Budget vs Actual, Monthly summary) to a
+  **Reports** tab, or behind "Year at a glance ›". Today is 2,900 px tall in
+  December.
+
+### 2.3 Flow
+
+- **Merge the month strip into the header** as `‹ September 2026 ›` with swipe,
+  and drop the 12-pill row. It costs 50 px, clips on mobile, and never shows
+  the year.
+- **Make the surplus bar the month summary:** income, expenses, surplus and
+  closing balance in one compact sticky row.
+- **List:** show category as a coloured left edge or a small dot plus text in
+  the same size as the description. Collapse the separate Income/Expense
+  columns into one signed Amount column on narrow desktops.
+- **Calendar:** good already. Add a heat tint for heavy days, and the day's net
+  in place of the repeated balance on every cell (the balance belongs on hover).
+- **Curve:** auto-scale the y-axis, colour it, and drag across two dates to
+  compare.
+
+### 2.4 Envelopes
+
+- **Simplify the right column.** It currently reads `$0.00 / $560.00 +$520.00
+  scheduled $40.00 unplanned`: four numbers in two sizes. Proposal: name and a
+  bar on one line; under it, "$520 scheduled · $40 free of $560". When there's
+  an overspend, one coral line: "$60 over plan".
+- **Colour states:** a full green bar for "fully spent as planned" (Housing is
+  currently grey), amber when close, coral when over.
+- **Make "tap to see payments" visible** with a chevron (still open).
+- **Move money between envelopes** (still open).
+
+### 2.5 Entry form
+
+The form is a stack of native controls. This is the screen to make delightful.
+
+- **Type:** a segmented control *Expense · Income · Transfer*, not a `<select>`.
+- **Category:** a searchable combobox with colour dots and the three most
+  recent at the top. Remember the last category per description (Hydro →
+  Utilities).
+- **Amount:** large, first, with the currency symbol inside the field. On
+  mobile, a calculator-style keypad with `+`/`−` for splitting a bill.
+- **Schedule:** chips — *Once · Weekly · Every 2 weeks · Monthly · Yearly ·
+  Custom…* — and a live sentence ("Every second Tuesday · next Sep 8 · ends
+  never"), replacing the Repeats toggle that opens more fields.
+- **Date:** follows the locale (en-CA shows `yyyy-mm-dd`). Today it's
+  `mm/dd/yyyy`.
+- **"Describe it" first:** one prominent field with a sparkle button, which
+  fills the structured fields below.
+- **Footer:** *Save* as the primary action and *Cancel* secondary. Move
+  *Save as Template* into a ⋯ menu.
+
+### 2.6 Navigation and shell
+
+- **Desktop sidebar** at ≥1280 px: Today, Flow, Envelopes, Plan, Reports,
+  Alerts, Settings, with the year and account switchers at the bottom. At
+  1440 px the 1120 px content column leaves 320 px empty.
+- **⌘K command palette:** jump to any screen, find an entry, "Add expense…",
+  "Switch to 2027", "Export backup". The route table and shortcut system
+  already exist.
+- **A persistent sync indicator** beside the avatar (✓ Saved · ↻ Syncing ·
+  ⚠ Offline).
+- **The avatar menu:** show the member's name and household on desktop.
+
+### 2.7 Smaller polish
+
+- **Entries:**
+  - drop the Type column (colour and sign already carry it);
+  - "Every 1wk" → "Weekly", "Every 2wk" → "Every 2 weeks";
+  - six filter controls → a filter bar with removable chips;
+  - show column drag handles on hover only.
+- **Empty states:** Plan → Goals could show an example ("Emergency fund —
+  $6,000 by June") and *Suggest a goal*.
+- **Insights:** the "not set up" notice should link straight to Settings → AI
+  (§1.4) and explain the two options in one line each.
+- **"What's new":** link the build tag to a sheet generated from commit titles.
+- **`theme-color` for both schemes**, and manifest `shortcuts` (Add entry,
+  Today, Envelopes).
+
+---
+
+## 3. Usability
+
+- **Deleting repeating entries (after this round's fix).** Delete now *ends* a
+  repeating entry that has run. To remove one completely you have to delete it
+  twice: once to end it, then again, since an ended entry is removed. Make the
+  dialog explicit with three choices:
+  - **End it today** (default);
+  - **End it on…** (date picker);
+  - **Delete everywhere, including past years** (danger, typed confirmation).
+- **Editing repeating entries** already splits at the current month. Offer the
+  same "From when?" choice there (this month · a date · all time). It's the
+  mental model people have for calendars.
+- **Year rollover:** from 1 December, show one card on Today: "Set up 2027 —
+  your recurring entries carry over; review one-offs and targets". It's a
+  three-step sheet: confirm the opening balance, review copied one-offs,
+  review targets.
+- **CSV import:** remember the column mapping and date order per bank (the
+  file name or header row is a good key). Show a running count of "new ·
+  likely duplicates · already scheduled".
+- **Undo everywhere:** deletes, bulk recategorise and category removal have
+  undo. Mark paid, skip occurrence and year roll-forward should too.
+- **Search results** should open the entry's editor directly, not just filter
+  the list.
+
+---
+
+## 4. New features
+
+Ranked by value for effort, given what the app already computes.
+
+| # | Feature | Why | Size |
+|---|---|---|---|
+| 1 | **Safe to spend until payday** | Balance − bills before the next income − threshold. All inputs exist. The headline number for Today | S |
+| 2 | **Auto-projected next year** (§1.3) | Forecasts, alerts and Upcoming work across New Year without any setup | S–M |
+| 3 | **Subscriptions audit** | Find recurring small debits, show the annual cost, flag price rises. The drift detector already does the maths | S |
+| 4 | **Bill calendar feed (ICS)** | Bills in the calendar you already use; notifications reach one device only | S |
+| 5 | **OFX/QFX import** beside CSV, then open banking (Flinks or Plaid) | Reconciling actuals by hand is the biggest chore. OFX has unambiguous dates (§1.2) | M / L |
+| 6 | **Reports tab** | The analytics now on Today, plus year-over-year, category trends and a printable year-end summary | M |
+| 7 | **Goals v2** | Auto-fund from surplus, a projected completion date on the curve, milestones | M |
+| 8 | **Canadian tax helpers** | RRSP/TFSA/FHSA room tracker, tax-deductible tags, a year-end PDF | M |
+| 9 | **Ask your budget** | Chat over the household's data through `ai-proxy`, answered with the what-if engine ("Can we afford $2k in March?") | M |
+| 10 | **Split / shared expenses** | "Who paid, who owes" between household members | M |
+| 11 | **Receipt inbox** | Android share target and email-in, read by AI into a draft occurrence | M |
+| 12 | **Entry history with restore** | The activity log and override history already exist; link a log line to the entry and offer "Restore this version" | S |
+
+---
+
+## 5. Bugs and data safety: tests
+
+The suites are large: over 600 checks across 38 files (353 browser-free, 219 regression, 34 cloud-sync, plus the SQL suites), plus a 217-screen layout
+sweep. They're also disciplined (pinned versions, vendor hashes, contrast and
+motion checks). The gaps are measurement, and some modules that write data
+without tests of their own.
+
+### 5.1 Measure coverage, then hold a floor
+
+Nothing reports coverage today, so "full coverage" can't be checked.
+
+- **Unit suites:** `tests/load-src.mjs` bundles with esbuild. Emit an inline
+  sourcemap there and run the fast group under `c8`. That gives per-file line
+  and branch coverage for `src/lib`.
+- **Browser suites:** collect Chromium's V8 coverage
+  (`page.coverage.startJSCoverage()`) in `regression.mjs`, map it through a
+  sourcemap built by `build.js --coverage`, and merge it with the unit report.
+- **Gate in CI:** start at the measured figure and ratchet it up. Aim for 90%+
+  branches on `src/lib` (the logic that touches money and dates) and 70%+
+  overall. Chasing 100% on UI components isn't worth it; covering every
+  data-writing path is.
+
+### 5.2 Add unit tests where data is written
+
+| Module | What it does | Tested today | Add |
+|---|---|---|---|
+| `app/use-budget-actions.ts` | Add, edit (split), delete/end, undo, mark paid, roll-forward | Browser only | Extract the pure parts (as `expireDateForDelete` now is) and unit-test delete/end/undo, split-and-remap, roll-forward |
+| `components/csv-import.tsx` | `parseCsv`, `parseCsvDate`, `parseCsvAmount`, duplicate detection | Browser only | Table tests: quoted fields, CRLF, BOM, `(42.50)`, `1,234.56`, dd/mm and mm/dd files, invalid dates (§1.2) |
+| `lib/format.tsx` | Money and date display across locales | None | en-CA / en-US / fr-CA, negatives, zero, large values, the U+2212 change (§2.1) |
+| `lib/household-sync.ts` (1,554 lines) | Load, save, field versions, realtime | Browser + SQL | Unit-test the payload builders and conflict resolution with a fake Supabase |
+| `lib/ai.ts` | Parses model replies into entries | None | Malformed JSON, missing fields, out-of-range values, the §1.5 weekday case |
+| `lib/receipt-store.ts` | IndexedDB receipts | None | `fake-indexeddb`: put/get/delete, quota errors |
+
+### 5.3 Defend the data itself
+
+- **An invariant check on load and before every save:**
+  - dates are real `YYYY-MM-DD`;
+  - amounts are integer cents;
+  - ids are unique;
+  - `recurEnd ≥ startDate`;
+  - every override key names an entry that exists.
+
+  In development, fail loudly. In production, log to the activity feed and
+  quarantine the bad record rather than saving it. This turns a whole class of
+  bugs (§1.2 included) from silent corruption into a visible error.
+- **Property-based tests** (`fast-check`) for the engine's laws:
+  - expanding year by year equals expanding the whole range;
+  - `splitEntryEditFromCurrentMonth` never changes a past occurrence;
+  - roll-forward is idempotent;
+  - the sync merge gives the same result in either order.
+
+  Ten hand-written cross-year cases passed in this review; generated cases
+  would cover thousands.
+- **Server-side validation** of nested fields (still open from the full audit
+  §2.5): the schema should reject what the client's types reject.
+- **Automatic versioned backups:** a nightly server-side snapshot per
+  household, keeping 30, with "Restore from 3 days ago" in Settings → Backup.
+  Today the only backup is a manual export.
+- **Still open from the full audit:**
+  - TypeScript `strict` mode (§2.1);
+  - receipts in Supabase Storage rather than `bytea` (§1.7);
+  - IndexedDB as the working copy (§2.3).
+
+---
+
+## 6. Suggested order
+
+1. **Before 1 January:** §1.1 (fixture clock). Ship §1.2 (CSV dates) and §1.4
+   (Settings link) as a small patch.
+2. **Next:** §1.3 / §4.2 (projected next year) and §4.1 (safe to spend). Then
+   §5.1–5.3 (coverage, unit tests, invariants), so the redesign has a safety
+   net.
+3. **Design program:** §2.1 design system → §2.2 Today plus the Reports tab →
+   §2.5 entry form → §2.6 sidebar and command palette → §2.3–2.4 Flow and
+   Envelopes.
+4. **Features:** subscriptions audit and ICS feed (small wins), then OFX import,
+   Goals v2, tax helpers and Ask your budget.
