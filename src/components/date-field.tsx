@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "../lib/runtime.js";
 import { _money } from "../lib/format.js";
 import { autoSeparate, datePattern, formatDateField, parseDateField } from "../lib/date-field.js";
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 
 export interface DateFieldProps {
   value: string;

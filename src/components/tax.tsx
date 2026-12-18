@@ -9,9 +9,9 @@ import { downloadCSV, fmt, memberName, printView } from "../lib/format.js";
 import { ExportBar } from "./export-bar.js";
 import { HouseholdContext, autoFocusOnDesktop, useLS } from "../lib/app-data.js";
 import { Card, ConfirmDialog, SectionTitle, SheetHandle } from "./primitives.js";
-import { MoneyInput } from "./auth-misc.js";
+import { MoneyInput } from "./money-input.js";
 import { toast } from "../lib/toast.js";
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 import {
   FHSA_ANNUAL, FHSA_LIFETIME, RRSP_BUFFER, TAX_ACCOUNT_KINDS, TAX_TAGS, fhsaRoom, limitKnown, medicalThreshold,
   roomStatus, rrspDeadlineContributions, rrspFromIncome, rrspMax, scheduledContributions, taxKindLabel,

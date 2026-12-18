@@ -7,7 +7,7 @@ import { entryPatchFromAi } from "../lib/ai-entry.js";
 import { HouseholdContext, MONTHS, WEEKDAYS, autoFocusOnDesktop, scheduleSentence, useIsCoarsePointer, useLS } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { FieldError, FieldLabel, SheetHandle, TemplatePicker, Toggle } from "./primitives.js";
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 import { toast } from "../lib/toast.js";
 import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, nextOccurrence, presetOf, presetPatch, rememberCategory } from "./entry-form-parts.js";
 import { DateField } from "./date-field.js";

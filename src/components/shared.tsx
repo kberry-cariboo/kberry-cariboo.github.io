@@ -7,7 +7,7 @@ import { downloadCSV, fmt, memberName, printView } from "../lib/format.js";
 import { ExportBar } from "./export-bar.js";
 import { HouseholdContext, autoFocusOnDesktop } from "../lib/app-data.js";
 import { Card, ConfirmDialog, SectionTitle, SheetHandle } from "./primitives.js";
-import { MoneyInput } from "./auth-misc.js";
+import { MoneyInput } from "./money-input.js";
 import { toast } from "../lib/toast.js";
 import { balances, equalShares, peopleOf, percentShares, settlement, simplifyDebts, validateItem } from "../lib/split.js";
 import { DateField } from "./date-field.js";

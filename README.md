@@ -170,6 +170,8 @@ node tests/theme-tokens.mjs   # CSS palette vs its JS mirror, browser-free
 node tests/breakpoints.mjs    # one ladder of media widths, browser-free
 node tests/contrast.mjs       # WCAG contrast in both themes, browser-free
 node --experimental-strip-types tests/ai-proxy.mjs  # who the AI proxy serves, browser-free
+node --experimental-strip-types tests/send-notifications.mjs  # the notification functions: who, what, failures, Snooze
+deno check --node-modules-dir=none supabase/functions/*/index.ts  # the functions' entry points, as Deno sees them
 node --experimental-strip-types tests/ics-feed.mjs  # the live calendar link function, browser-free
 node tests/regression.mjs     # the browser suite
 node tests/layout-sweep.mjs   # every route at every width
@@ -271,6 +273,14 @@ paydays land differently in a different year.
 in its own name what it is protecting. When adding a feature, add a test that
 drives it the way a person would — through the controls, not through the state
 behind them.
+
+The tests themselves live in `tests/regression/`, one file per area (`mobile`,
+`sync`, `backup-restore`, `edge-cases` and so on), with what they share — the
+server, the browser, the fixture household and `test()` — in
+`tests/regression/harness.mjs`. `tests/regression.mjs` runs the area files in
+a fixed order and prints the report. Add a test to the file for its area; a new
+area file goes in the list in `regression.mjs`, at the end, because shards take
+every n-th test counted across the whole run.
 
 The list of what to cover is not a matter of taste: the Help page in
 `src/components/help.tsx` *is* the app's statement of what it does, and a feature
@@ -505,7 +515,7 @@ replaces `window.supabase` with a stub, so nothing else would notice).
 # src/vendor/react-bundle.js — React + ReactDOM, minified into window.React /
 # window.ReactDOM. The entry pulls react-dom/client (not react-dom): that's why
 # ReactDOM.createRoot exists but ReactDOM.flushSync is absent, which the
-# self-test harness in src/components/auth-misc.tsx feature-detects around.
+# self-test harness in src/components/self-test.tsx feature-detects around.
 npm install react@<version> react-dom@<version> esbuild
 printf 'import React from "react";\nimport ReactDOM from "react-dom/client";\nwindow.React = React;\nwindow.ReactDOM = ReactDOM;\n' > entry.js
 npx esbuild entry.js --bundle --minify --format=iife --legal-comments=eof \
@@ -867,6 +877,20 @@ site can't send anything:
 
    `--no-verify-jwt` lets pg_cron call it without a user session; `CRON_SECRET`
    is what actually keeps it private.
+
+   **Optional: "Remind me later" on bill reminders.** Deploy the snooze
+   function and give both functions one shared signing secret:
+
+   ```bash
+   supabase functions deploy notification-snooze --no-verify-jwt
+   supabase secrets set NOTIFY_ACTION_SECRET=$(openssl rand -hex 32)
+   ```
+
+   The service worker has no session, so each reminder carries a token the
+   sender signed for that one device and reminder (valid 36 hours); the snooze
+   function accepts nothing else. Without `NOTIFY_ACTION_SECRET` reminders
+   simply have no Snooze button. Reminders come back about three hours later,
+   on the next hourly run after that.
 
 4. **Schedule it** — store the same `CRON_SECRET` in Supabase Vault, then run
    `supabase/push-cron.sql` in the SQL editor:

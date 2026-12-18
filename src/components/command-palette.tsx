@@ -12,7 +12,7 @@ import { safeStorage, useEffect, useMemo, useRef, useState } from "../lib/runtim
 import { VIEW_NAMES } from "../lib/app-data.js";
 import { fmt } from "../lib/format.js";
 import { signedAmount } from "../lib/dates.js";
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 import type { Entry } from "../types.js";
 
 // The Settings pages by route, in the words their headings use.

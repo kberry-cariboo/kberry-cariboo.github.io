@@ -95,7 +95,7 @@ every inline script by hash. `npm audit` reports no vulnerabilities.
 
 ### B.0 The ten to do first
 
-All ten are done (see Part D). The rest of Part B is done too, including the larger items in §B.6; only a notification Snooze is left, for the reason in Part E. Part E says what each became; ✅ marks done, ➖ marks a change that was reconsidered.
+All ten are done (see Part D). The rest of Part B is done too, including the larger items in §B.6 and Snooze (Part F). Part E says what each became; ✅ marks done, ➖ marks a change that was reconsidered.
 
 | # | What | Why | Size |
 |---|---|---|---|
@@ -240,13 +240,13 @@ All ten are done (see Part D). The rest of Part B is done too, including the lar
 
 | What | Why | Size |
 |---|---|---|
-| Split the four very large views (Dashboard ~2,475 lines, Settings ~1,770, Budget ~1,750, Plan ~1,500) into sections with their own files | Review, testing and render cost all scale with file size | L |
-| Break up `auth-misc.tsx` (MoneyInput, LoginView, LockScreen, SelfTestView, sub-tabs) and `misc-ui.tsx` (Icon, modals, nav) | Grab-bag files hide ownership and resist the layering test | M |
-| Split `tests/regression.mjs` (8,900 lines) by feature, with shared fixtures | Faster failure triage and parallel runs | M |
-| Keep ratcheting strict-mode errors (2,320 left) | The ratchet only stops growth. Pick one file a week | ongoing |
-| Unit-test `send-notifications` with Deno's test runner in CI | The bug fixed in §A.1 would have been caught | S |
+| ✅ Split the four very large views (Dashboard ~2,475 lines, Settings ~1,770, Budget ~1,750, Plan ~1,500) into sections with their own files. Each view is now a `use…Model` hook (its state and derived figures) plus section files that take the model: `dashboard-today`/`dashboard-reports`, `settings-money`/`-display`/`-sharing`/`-advanced`, `budget-list`/`budget-envelopes`, `plan-goals`/`plan-debts` | Review, testing and render cost all scale with file size | L |
+| ✅ Break up `auth-misc.tsx` (MoneyInput, LoginView, LockScreen, SelfTestView, sub-tabs) and `misc-ui.tsx` (Icon, modals, nav). Now eleven files, one job each: `auth`, `money-input`, `toasts`, `self-test`, `sub-tabs`, `icon`, `nav`, `notices`, `modals`, `reconcile`, `occurrence-editor` | Grab-bag files hide ownership and resist the layering test | M |
+| ✅ Split `tests/regression.mjs` (8,900 lines) by feature, with shared fixtures. 22 area files under `tests/regression/` plus `harness.mjs`; `regression.mjs` runs them in a fixed order, so shards and the name filter work as before | Faster failure triage and parallel runs | M |
+| Keep ratcheting strict-mode errors (2,264 left; the splits fixed the small files outright) | The ratchet only stops growth. Pick one file a week | ongoing |
+| ✅ Unit-test `send-notifications` with Deno's test runner in CI | The bug fixed in §A.1 would have been caught | S |
 | Move hosting off GitHub Pages | Real security headers (see §A.1) | M |
-| Date formatting in the Edge Function uses a hard-coded `en-CA` locale | Use the household's locale setting | S |
+| ✅ Date formatting in the Edge Function uses a hard-coded `en-CA` locale | Use the household's locale setting | S |
 
 ---
 
@@ -296,10 +296,27 @@ All ten are done (see Part D). The rest of Part B is done too, including the lar
 |---|---|
 | Reconciliation after an import | Statement rows that match a scheduled bill (same amount, within three days) are tagged **Scheduled bill** and not added again. A box above the preview offers **"Mark 2 scheduled bills paid"** and names them, and the button reads "Import 1 entry · mark 2 paid". Each bill matches at most one row; an unpaid bill and the nearest date win. Ticking a row back on imports it and leaves its bill alone. Marking comes with an undo |
 | Bill reminders with actions | A bill reminder has a **Mark paid** button (**Mark all paid** when it lists several). The service worker has no session to write with, so it hands the bills' ids to the app: by message when the app is open, as `?paid=<ids>` when it isn't. The app accepts only ids shaped like an occurrence id (30 at most), marks only real, unpaid ones, and says "Rent marked paid". `tests/sw-push.mjs` runs the built worker against a stand-in; a regression test covers both routes into the app |
-| Snooze | ➖ Not done. A service worker can't schedule a notification for later: timers die when the browser stops the worker, and the Notification Triggers API never shipped. A snooze has to be a server-side row that `send-notifications` honours, which is a schema change of its own |
+| Snooze | Done server-side in the next batch — see Part F |
 | The chart rule | Every chart is given a sentence that states its figures (they all had one; two pie summaries now say where the full list is). `tests/chart-a11y.mjs` fails the build if a chart or a `role="img"` picture has no label, and a regression test checks four views in a browser: every drawn chart is labelled or hidden, every label states a dollar figure, and a label that points to "the table below" has a table there |
 
 ### Deploy notes for this batch
 
 - `send-notifications` now puts the outstanding bills' ids in the push payload, so **redeploy it** for the Mark paid button to appear. Older payloads still show as before, without the button.
 - No database change.
+
+---
+
+## Part F — Server follow-ups and Snooze
+
+| Item | Change |
+|---|---|
+| Settings padding | Detail pages had a rule that stripped every card's padding, border and background, so forms sat flush against the content edge (all desktop pages, some phone ones). They use ordinary cards now; a regression test checks padding and surface at both widths |
+| Snooze | Bill reminders have **Remind me later**. The service worker has no session, so each reminder carries a token the sender signs (HMAC-SHA256) for that device and reminder, valid 36 hours. The new `notification-snooze` function accepts nothing else and records a row in `notification_snoozes`; the hourly sender re-sends it about three hours later, unless the bills have been paid or the day has passed. Without `NOTIFY_ACTION_SECRET` there is no button and the function refuses everything |
+| Household locale in reminders | The sender reads the household's currency and number format and words reminders with them. A test holds the server's money format equal to the app's `fmt` across every format and currency the app offers |
+| Testing the functions | `send-notifications` is split like `ai-proxy`: logic in `handler.ts`, wiring in `index.ts`. `tests/send-notifications.mjs` (43 checks) drives both notification functions with a fake database and push service. CI also runs `deno check` on every function's entry point, which catches what only Deno sees. The review asked for Deno's own test runner; driving the handlers from Node fits the suite the other functions already use, and the type check covers the Deno side |
+
+### Deploy notes for this batch
+
+- **Database:** re-run `supabase/schema.sql` (adds `notification_snoozes`, with RLS and no client policy).
+- **Functions:** deploy `send-notifications` and the new `notification-snooze` (both `--no-verify-jwt`), and set `NOTIFY_ACTION_SECRET` (see the README's push section).
+

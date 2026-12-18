@@ -171,7 +171,7 @@ import { supabaseClient } from "./supabase-config.js";
   // returns values for the caller to prefill a form with rather than writing
   // anything: OCR of a crumpled receipt is a guess, and the user is already in
   // an edit dialog where checking three fields costs nothing.
-  export async function aiExtractReceipt({ dataUrl, categories = [], apiKey = "" }) {
+  export async function aiExtractReceipt({ dataUrl, categories = [], apiKey = "" }: { dataUrl: string; categories?: string[]; apiKey?: string }) {
     const image = aiImageBlockFromDataUrl(dataUrl);
     if (!image) throw aiFail("bad_image", "That attachment isn't an image this can read.");
     const properties: Record<string, object> = {

@@ -10,7 +10,7 @@ import { fmt } from "../lib/format.js";
 import { HouseholdContext, compressReceiptImage } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, aiExtractReceipt } from "../lib/ai.js";
 import { Card, SectionTitle, SheetHandle } from "./primitives.js";
-import { MoneyInput } from "./auth-misc.js";
+import { MoneyInput } from "./money-input.js";
 import { toast } from "../lib/toast.js";
 import {
   applyRead, draftEntry, inboxAll, inboxDelete, inboxEvent, inboxPut, matchCandidates, occIdFor, takeSharedReceipts,

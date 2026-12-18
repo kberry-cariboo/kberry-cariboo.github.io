@@ -3,7 +3,7 @@ import { planYearRollforward } from "../lib/year-copy.js";
 import { fmt, fmtDate } from "../lib/format.js";
 import { MONTHS } from "../lib/app-data.js";
 import { Card, SheetHandle } from "./primitives.js";
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 
 // Review §3: from 1 December, one card on Today offers to set up next year,
 // and a three-step sheet walks through what that does — the opening balance it

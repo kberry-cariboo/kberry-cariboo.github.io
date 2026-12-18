@@ -4,7 +4,7 @@ import { humanShortDate, localDateStr, parseDate } from "../lib/dates.js";
 import { fmt } from "../lib/format.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { FieldLabel, PillToggle, SheetHandle, Toggle } from "./primitives.js";
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 import { toast } from "../lib/toast.js";
 import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
   // Minimal, dependency-free CSV parser (RFC 4180-ish): handles quoted

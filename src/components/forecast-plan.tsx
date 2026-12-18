@@ -9,7 +9,7 @@ import { Area, AreaChart, CartesianGrid, DEFAULT_ALERT_THRESHOLD, Legend, Line, 
 import { aiCanRun, aiErrorMessage, aiProbeProxy, callClaude } from "../lib/ai.js";
 import { Card, CatChip, ChartTip, GridPagination, HelpTip, KpiCard, LedgerRow, PillToggle, Toggle, cumulativeRows, useInfiniteScroll } from "./primitives.js";
 import { AddEntryModal } from "./forms.js";
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 import { DASH_AXIS_TICK_X, DASH_AXIS_TICK_Y } from "./plan-dashboard-shared.js";
 import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
   export interface ForecastViewProps {

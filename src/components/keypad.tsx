@@ -6,7 +6,7 @@
 // through keypadInsert, so the caret and selection behave as typed text does.
 import { keypadInsert } from "../lib/amount-expr.js";
 import { haptic } from "../lib/app-data.js";
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 
 const ROWS = [
   ["7", "8", "9", "\u00f7"],
