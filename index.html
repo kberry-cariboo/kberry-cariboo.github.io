@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-CVb472I1ghInnJC9oTOyI2U1wwPTTA1ttw6vl2QQoMg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-RLrRh/sFMyVWRQQzZnCSxIxwM4BvT9R4GH9xgMPZm5I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -2156,6 +2156,49 @@
         .nw-asset-name{font-weight:600;font-size:var(--fs-md);margin-bottom:var(--space-2);
           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .nw-asset-amt{font-family:var(--font-mono);font-weight:600;font-size:var(--fs-md);flex-shrink:0;}
+        /* Plan → Tax */
+        .tax-head{flex-wrap:wrap;gap:var(--space-8);}
+        .tax-actions{flex-wrap:wrap;justify-content:flex-end;}
+        .tax-year-select{width:auto;min-width:6.5rem;}
+        .tax-owner + .tax-owner{margin-top:var(--space-16);}
+        .tax-owner-name{margin:var(--space-16) 0 var(--space-4);}
+        .tax-room-row{display:flex;flex-wrap:wrap;gap:var(--space-4) var(--space-12);align-items:flex-start;padding:var(--space-12) 0;border-bottom:1px solid var(--border);}
+        .tax-room-row:last-child{border-bottom:none;}
+        .tax-room-main{flex:1;min-width:0;}
+        .tax-room-kind{font-weight:700;font-size:var(--fs-md);}
+        .tax-room-fig{font-family:var(--font-mono);font-weight:600;font-size:var(--fs-sm);}
+        .tax-room-of{color:var(--textLt);font-weight:500;}
+        .tax-bar{height:8px;border-radius:var(--radius-4);background:var(--border);overflow:hidden;margin:var(--space-6) 0;}
+        .tax-bar-fill{height:100%;border-radius:var(--radius-4);background:var(--green);}
+        .tax-bar-fill[data-tone="warn"]{background:var(--amber);}
+        .tax-bar-fill[data-tone="bad"]{background:var(--red);}
+        .tax-room-detail{margin-bottom:var(--space-2);}
+        .tax-room-status{font-size:var(--fs-sm);font-weight:600;color:var(--green);}
+        .tax-room-status[data-tone="warn"]{color:var(--amberInk);}
+        .tax-room-status[data-tone="bad"]{color:var(--red);}
+        .tax-room-main{flex-basis:100%;}
+        .tax-room-btns{display:flex;gap:var(--space-4);flex-shrink:0;margin-left:auto;}
+        @media (min-width:1000px){
+          .tax-room-row{flex-wrap:nowrap;}
+          .tax-room-main{flex-basis:auto;}
+        }
+        .tax-tags-toggle{display:inline-flex;align-items:center;gap:var(--space-6);}
+        .tax-tags-toggle svg{transition:transform var(--dur-base);}
+        .tax-tags-toggle[aria-expanded="true"] svg{transform:rotate(180deg);}
+        .tax-help-input{max-width:10rem;}
+        .tax-helper{padding:var(--space-10) var(--space-12);border-radius:var(--radius-8);background:var(--inputBg);}
+        .tax-helper .hint{margin-top:var(--space-6);}
+        .tax-sum-row{padding:var(--space-12) 0;border-bottom:1px solid var(--border);}
+        .tax-sum-amt{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-md);}
+        .tax-sum-cats{margin-top:var(--space-6);display:flex;flex-direction:column;gap:var(--space-2);}
+        .tax-sum-total{padding:var(--space-12) 0 var(--space-4);}
+        .tax-med{margin-top:var(--space-12);}
+        .tax-tags{margin-top:var(--space-16);border-top:1px solid var(--border);padding-top:var(--space-12);}
+        .tax-tag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:var(--space-6) var(--space-16);margin-top:var(--space-10);}
+        .tax-tag-row{display:flex;align-items:center;gap:var(--space-8);justify-content:space-between;}
+        .tax-tag-cat{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm);}
+        .tax-tag-select{width:12rem;flex-shrink:0;padding-top:var(--space-6);padding-bottom:var(--space-6);}
+        .tax-foot{margin:0 var(--space-4) var(--space-20);}
         .drift-list{display:flex;flex-direction:column;gap:var(--space-2);}
         .drift-row{display:flex;align-items:center;gap:var(--space-14);padding:var(--space-10) 0;
           border-bottom:1px solid var(--border);}
@@ -4744,7 +4787,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v200';
+const CF_VERSION='v201';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -5226,6 +5269,7 @@ document.addEventListener('DOMContentLoaded',function(){
     entries: { kind: "rows", key: byId },
     goals: { kind: "rows", key: byId },
     assets: { kind: "rows", key: byId },
+    taxRooms: { kind: "rows", key: byId },
     accounts: { kind: "rows", key: byId },
     templates: { kind: "rows", key: (t) => String(t && t.desc) },
     yearConfigs: { kind: "rows", key: (y) => String(y && y.year) },
@@ -5234,6 +5278,7 @@ document.addEventListener('DOMContentLoaded',function(){
     holidays: { kind: "map", depth: 2 },
     completed: { kind: "map", depth: 1 },
     categoryColors: { kind: "map", depth: 1 },
+    categoryTaxTags: { kind: "map", depth: 1 },
     debtData: { kind: "map", depth: 1 },
     deletedCopyIds: { kind: "map", depth: 1 },
     budgetTargets: { kind: "map", depth: 1 },
@@ -5370,7 +5415,9 @@ document.addEventListener('DOMContentLoaded',function(){
     currency: "Currency",
     locale: "Number format",
     holidayRegion: "Holiday region",
-    activity: "Activity"
+    activity: "Activity",
+    taxRooms: "Contribution room",
+    categoryTaxTags: "Category tax tag"
   };
   function describeClashes(clashes, data, months, other = {}) {
     const find = (field, id) => (data[field] || []).find((x) => String(x.id) === id) || (other[field] || []).find((x) => String(x.id) === id);
@@ -5510,6 +5557,10 @@ document.addEventListener('DOMContentLoaded',function(){
     // accounts; this is the third part, and the only one nothing could infer.
     { key: "assets", storage: "cf_assets", initial: () => [], kind: "array", backup: true },
     { key: "goals", storage: "cf_goals", initial: () => [], kind: "array", backup: true },
+    // Registered-account room (RRSP, TFSA, FHSA) per person and year, and what
+    // each category is for tax purposes — src/lib/tax.ts, Plan → Tax.
+    { key: "taxRooms", storage: "cf_tax_rooms", initial: () => [], kind: "array", backup: true },
+    { key: "categoryTaxTags", storage: "cf_category_tax_tags", initial: () => ({}), kind: "object", backup: true },
     // The two inputs to the payoff simulation. Not reading preferences: they
     // change the debt-free date, the total interest and the payoff order the
     // Payoff screen reports, so with them on the device two people looking at
@@ -17416,7 +17467,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     ));
   }
   function SettingsView({ youSub = null, setYouSub = () => {
-  }, categories, setCategories, categoryColors = {}, setCategoryColors = () => {
+  }, categories, setCategories, categoryColors = {}, setCategoryTaxTags = (_f) => {
+  }, setTaxRooms = (_f) => {
+  }, setCategoryColors = () => {
   }, alertThreshold, setAlertThreshold, darkMode, setDarkMode, notifyEnabled = false, setNotifyEnabled = () => {
   }, enableNotifications = async () => {
   }, disableNotifications = async () => {
@@ -17648,9 +17701,18 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         delete n[name];
         return n;
       });
+      let prevTags = null;
+      setCategoryTaxTags((p) => {
+        prevTags = p;
+        if (!p || !p[name]) return p;
+        const n = { ...p };
+        delete n[name];
+        return n;
+      });
       pushUndo(`Category "${name}" removed`, () => {
         setCategories(prevCats);
         setCategoryColors(prevColors);
+        if (prevTags) setCategoryTaxTags(prevTags);
       });
     };
     const saveEdit = () => {
@@ -17693,6 +17755,18 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           }
           return touched ? next : p;
         });
+        let prevTags = null, prevRooms = null;
+        setCategoryTaxTags((p) => {
+          prevTags = p;
+          if (!p || !(oldName in p)) return p;
+          const n = { ...p, [v]: p[oldName] };
+          delete n[oldName];
+          return n;
+        });
+        setTaxRooms((p) => {
+          prevRooms = p;
+          return Array.isArray(p) && p.some((r) => r.category === oldName) ? p.map((r) => r.category === oldName ? { ...r, category: v } : r) : p;
+        });
         logActivity("category", `Renamed the category ${oldName} to ${v}`);
         pushUndo(`Category "${oldName}" renamed`, () => {
           setCategories(prevCats);
@@ -17700,6 +17774,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           setEntries(prevEntries);
           setTemplates(prevTemplates);
           setBudgetTargets(prevTargets);
+          if (prevTags) setCategoryTaxTags(prevTags);
+          if (prevRooms) setTaxRooms(prevRooms);
         });
       }
       setEditIdx(null);
@@ -19928,6 +20004,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       { id: "debt", label: "Debts", icon: "credit-card" },
       { id: "strategy", label: "Payoff", icon: "mountain" },
       { id: "networth", label: "Net worth", icon: "banknote" },
+      { id: "tax", label: "Tax", icon: "file-list" },
       { id: "insights", label: "Insights", icon: "sparkle" }
     ];
     return /* @__PURE__ */ React.createElement(
@@ -20454,7 +20531,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   };
   var ROUTE_TABS = ["today", "flow", "envelopes", "plan", "reports", "you", "alerts", "help"];
   var ROUTE_FLOW_SUBS = ["list", "calendar", "curve", "entries"];
-  var ROUTE_PLAN_SUBS = ["goals", "strategy", "debt", "networth", "insights"];
+  var ROUTE_PLAN_SUBS = ["goals", "strategy", "debt", "networth", "tax", "insights"];
   var ROUTE_YOU_SUBS = [
     "accounts",
     "years",
@@ -20503,6 +20580,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     "plan/strategy": "Plan · Payoff",
     "plan/goals": "Plan · Goals",
     "plan/networth": "Plan · Net worth",
+    "plan/tax": "Plan · Tax",
     "plan/insights": "Plan · Insights"
   };
   function viewName(tab, flowSub, planSub) {
@@ -20546,6 +20624,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     year: "Year",
     account: "Account",
     category: "Category",
+    tax: "Tax",
     data: "Data check"
   };
   function parseTabHash() {
@@ -22848,6 +22927,10 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { sub: "Net worth" },
         { p: "What you own, plus what is in your accounts today, less what you owe. The debts are the ones already on this tab and the cash is the same projected balance Today shows, so the only thing to enter is what you own — the house, the car, an investment account, anything you would count if you were adding up what you are worth." },
         { p: "Nothing is estimated. A value is whatever you last typed in, and the date beside it records when you confirmed it; anything left untouched for more than a year is flagged as such rather than quietly counted as current. There is no growth rate and no history, because a figure grown forward by an assumed rate looks like a measurement and is a guess." },
+        { sub: "Tax" },
+        { p: "Contribution room for each person's RRSP, TFSA and FHSA, by year. Type in the room CRA reports — in My Account, or on the Notice of Assessment for an RRSP — and anything already put in outside the budget. Link the room to the category you budget contributions under, and every scheduled payment there counts against it: the bar fills as the year goes, and you are warned before a contribution takes you over, with what CRA would charge a month on the excess (an RRSP gets a $2,000 allowance; a TFSA or FHSA none). For an RRSP, payments in the first 60 days of the next year are shown too, since they can count toward this year." },
+        { p: "Not sure of the figure? The form estimates it: TFSA room from your year of birth if you have never contributed, RRSP room from last year's earned income, FHSA room from what you have put in before. CRA's number is the one that counts." },
+        { p: "Tag categories with what they are for tax purposes — donations, medical, child care, union dues, business expenses — and the Tax summary adds up the year's spending in each, with the line of the return it belongs on, the categories behind it and every payment. Print it or download it as CSV at tax time. Refunds booked back into a tagged category are listed apart rather than netted. It is a record for your taxes, not advice." },
         { sub: "Savings goals" },
         { shot: ["plan-goals", "A savings goal: progress, the date it is reached at the current monthly figure, and whether that clears a target date you set."] },
         { p: "A goal is a target amount, what you have saved so far, and what you put aside each month. The app works out the date you reach it, says whether you are on track for a target date you set, and tells you the monthly figure that would get you there if you aren't. A goal can also add its payout to the budget as a one-time expense on the target date, so a planned purchase shows up in the forecast." },
@@ -24013,6 +24096,362 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     return { appFindings, appNotices };
   }
 
+  // src/lib/tax.ts
+  var TAX_ACCOUNT_KINDS = [
+    { id: "rrsp", label: "RRSP", long: "Registered Retirement Savings Plan" },
+    { id: "tfsa", label: "TFSA", long: "Tax-Free Savings Account" },
+    { id: "fhsa", label: "FHSA", long: "First Home Savings Account" }
+  ];
+  var taxKindLabel = (k) => (TAX_ACCOUNT_KINDS.find((x) => x.id === k) || { label: String(k || "").toUpperCase() }).label;
+  var TFSA_LIMITS = {
+    2009: 5e5,
+    2010: 5e5,
+    2011: 5e5,
+    2012: 5e5,
+    2013: 55e4,
+    2014: 55e4,
+    2015: 1e6,
+    2016: 55e4,
+    2017: 55e4,
+    2018: 55e4,
+    2019: 6e5,
+    2020: 6e5,
+    2021: 6e5,
+    2022: 6e5,
+    2023: 65e4,
+    2024: 7e5,
+    2025: 7e5,
+    2026: 7e5
+  };
+  var RRSP_MAX = {
+    2022: 2921e3,
+    2023: 3078e3,
+    2024: 3156e3,
+    2025: 3249e3,
+    2026: 3381e3
+  };
+  var FHSA_ANNUAL = 8e5;
+  var FHSA_LIFETIME = 4e6;
+  var FHSA_CARRY_MAX = 8e5;
+  var RRSP_BUFFER = 2e5;
+  var OVER_TAX_RATE = 0.01;
+  var lastKnown = (table, year) => {
+    const years = Object.keys(table).map(Number).sort((a, b) => a - b);
+    if (year in table) return table[year];
+    if (year > years[years.length - 1]) return table[years[years.length - 1]];
+    return 0;
+  };
+  var tfsaLimit = (year) => year < 2009 ? 0 : lastKnown(TFSA_LIMITS, year);
+  var rrspMax = (year) => lastKnown(RRSP_MAX, year);
+  var limitKnown = (kind, year) => kind === "tfsa" ? year in TFSA_LIMITS : kind === "rrsp" ? year in RRSP_MAX : true;
+  function tfsaCumulativeRoom(birthYear, year) {
+    if (!Number.isFinite(birthYear) || !Number.isFinite(year)) return 0;
+    const from = Math.max(2009, birthYear + 18);
+    let sum = 0;
+    for (let y = from; y <= year; y++) sum += tfsaLimit(y);
+    return sum;
+  }
+  function rrspFromIncome(earnedIncomeLastYear, year) {
+    const n = Math.max(0, Math.round(Number(earnedIncomeLastYear) || 0));
+    return Math.min(Math.round(n * 0.18), rrspMax(year));
+  }
+  function fhsaRoom(contributedBefore, unusedLastYear) {
+    const lifetimeLeft = Math.max(0, FHSA_LIFETIME - Math.max(0, Number(contributedBefore) || 0));
+    const carry = Math.min(FHSA_CARRY_MAX, Math.max(0, Number(unusedLastYear) || 0));
+    return Math.min(FHSA_ANNUAL + carry, lifetimeLeft);
+  }
+  var isOut = (ev) => signedAmount(ev) < 0;
+  function scheduledContributions(flowsByYear, year, category, { months = null } = {}) {
+    if (!category) return { total: 0, events: [] };
+    const flow = flowsByYear && flowsByYear[year] || [];
+    const events = flow.filter((ev) => ev && ev.category === category && isOut(ev) && !ev._leg && (!months || months.includes(ev.month)));
+    return { total: events.reduce((s, ev) => s + Math.abs(signedAmount(ev)), 0), events };
+  }
+  function rrspFirst60Days(year) {
+    const start = new Date(year + 1, 0, 1);
+    const end = new Date(year + 1, 0, 1);
+    end.setDate(end.getDate() + 59);
+    return { start, end };
+  }
+  function rrspDeadlineContributions(flowsByYear, year, category) {
+    if (!category) return 0;
+    const { start, end } = rrspFirst60Days(year);
+    const flow = flowsByYear && flowsByYear[year + 1] || [];
+    return flow.filter((ev) => ev && ev.category === category && isOut(ev) && !ev._leg && ev.date >= start && ev.date <= end).reduce((s, ev) => s + Math.abs(signedAmount(ev)), 0);
+  }
+  function roomStatus(r, scheduled) {
+    const room = Math.max(0, Number(r && r.room) || 0);
+    const contributed = Math.max(0, Number(r && r.contributed) || 0);
+    const used = contributed + Math.max(0, Number(scheduled) || 0);
+    const remaining = room - used;
+    const buffer = r && r.kind === "rrsp" ? RRSP_BUFFER : 0;
+    const over = remaining < 0 ? -remaining : 0;
+    const taxable = Math.max(0, over - buffer);
+    const status = taxable > 0 ? "over" : over > 0 ? "buffer" : remaining === 0 && room > 0 ? "full" : room > 0 && remaining < room * 0.1 ? "near" : "ok";
+    return {
+      room,
+      contributed,
+      scheduled: Math.max(0, Number(scheduled) || 0),
+      used,
+      remaining,
+      over,
+      taxable,
+      penaltyMonthly: Math.round(taxable * OVER_TAX_RATE),
+      pct: room > 0 ? Math.min(100, Math.round(used / room * 100)) : used > 0 ? 100 : 0,
+      status
+    };
+  }
+  var TAX_TAGS = [
+    { id: "charity", label: "Charitable donations", line: "Line 34900", credit: true },
+    { id: "medical", label: "Medical expenses", line: "Line 33099", credit: true },
+    { id: "childcare", label: "Child care", line: "Line 21400" },
+    { id: "rrsp", label: "RRSP contributions", line: "Line 20800" },
+    { id: "fhsa", label: "FHSA contributions", line: "Line 20805" },
+    { id: "union", label: "Union and professional dues", line: "Line 21200" },
+    { id: "support", label: "Support payments", line: "Line 22000" },
+    { id: "interest", label: "Carrying charges and interest", line: "Line 22100" },
+    { id: "moving", label: "Moving expenses", line: "Line 21900" },
+    { id: "tuition", label: "Tuition", line: "Line 32300", credit: true },
+    { id: "business", label: "Business expenses", line: "Form T2125" },
+    { id: "homeoffice", label: "Home office", line: "Form T777" }
+  ];
+  var taxTagOf = (id) => TAX_TAGS.find((t) => t.id === id) || null;
+  function taxYearSummary(flowsByYear, year, tagsByCategory) {
+    const flow = flowsByYear && flowsByYear[year] || [];
+    const tags = /* @__PURE__ */ new Map();
+    for (const ev of flow) {
+      if (!ev || ev._leg) continue;
+      const tagId = tagsByCategory && tagsByCategory[ev.category];
+      const tag = taxTagOf(tagId);
+      if (!tag) continue;
+      if (!tags.has(tag.id)) tags.set(tag.id, { tag, total: 0, refunds: 0, categories: /* @__PURE__ */ new Map(), events: [] });
+      const t = tags.get(tag.id);
+      const amt = signedAmount(ev);
+      if (amt < 0) {
+        t.total += -amt;
+        const c = t.categories.get(ev.category) || { total: 0, count: 0 };
+        c.total += -amt;
+        c.count += 1;
+        t.categories.set(ev.category, c);
+        t.events.push(ev);
+      } else {
+        t.refunds += amt;
+      }
+    }
+    const rows = TAX_TAGS.filter((t) => tags.has(t.id)).map((t) => {
+      const x = tags.get(t.id);
+      return {
+        id: t.id,
+        label: t.label,
+        line: t.line,
+        credit: !!t.credit,
+        total: x.total,
+        refunds: x.refunds,
+        categories: [...x.categories.entries()].map(([name, c]) => ({ name, ...c })).sort((a, b) => b.total - a.total),
+        events: x.events.slice().sort((a, b) => a.date - b.date)
+      };
+    });
+    return { year, rows, total: rows.reduce((s, r) => s + r.total, 0) };
+  }
+  var MEDICAL_FLOOR = { 2024: 275900, 2025: 283400 };
+  var medicalThreshold = (netIncome, year) => Math.min(Math.round(Math.max(0, Number(netIncome) || 0) * 0.03), lastKnown(MEDICAL_FLOOR, year));
+  function upsertRoom(rooms, next) {
+    const list = Array.isArray(rooms) ? rooms : [];
+    const i = list.findIndex((r) => r.id === next.id);
+    if (i >= 0) return list.map((r, j) => j === i ? next : r);
+    const same2 = list.findIndex((r) => r.kind === next.kind && r.year === next.year && String(r.owner || "").trim().toLowerCase() === String(next.owner || "").trim().toLowerCase());
+    if (same2 >= 0) return list.map((r, j) => j === same2 ? { ...next, id: r.id } : r);
+    return [...list, next];
+  }
+
+  // src/components/tax.tsx
+  var STATUS_TONE = { over: "bad", buffer: "warn", near: "warn", full: "good", ok: "good" };
+  function TaxView({ flowsAhead, activeYear, yearsConfigured = [], categories = [], taxRooms = [], setTaxRooms, categoryTaxTags = {}, setCategoryTaxTags, canWrite = true, pushUndo = () => {
+  } }) {
+    const { members, sessionUser, logActivity } = useContext(HouseholdContext);
+    const [year, setYear] = useState(activeYear);
+    const flows = useMemo(() => flowsAhead(430), [flowsAhead]);
+    const years = useMemo(() => {
+      const ys = /* @__PURE__ */ new Set([...yearsConfigured, activeYear, ...taxRooms.map((r) => r.year)]);
+      return [...ys].filter((y) => Number.isFinite(y)).sort((a, b) => a - b);
+    }, [yearsConfigured, activeYear, taxRooms]);
+    const today = /* @__PURE__ */ new Date();
+    const rows = taxRooms.filter((r) => r.year === year).map((r) => {
+      const sched = scheduledContributions(flows, year, r.category);
+      const st = roomStatus(r, sched.total);
+      const toCome = sched.events.filter((ev) => ev.date > today).reduce((s, ev) => s + Math.abs(ev.amount), 0);
+      const deadline = r.kind === "rrsp" ? rrspDeadlineContributions(flows, year, r.category) : 0;
+      return { r, st, toCome, deadline };
+    });
+    const owners = [...new Set(rows.map((x) => x.r.owner || ""))];
+    const blank2 = { id: null, owner: "", kind: "tfsa", year, room: "", contributed: "", category: "", note: "" };
+    const [form, setForm] = useState(null);
+    const [helper, setHelper] = useState({ birthYear: "", income: "", fhsaBefore: "", fhsaUnused: "" });
+    const [confirmRemove, setConfirmRemove] = useState(null);
+    const [formErr, setFormErr] = useState("");
+    const memberNames = (members || []).map((m) => memberName(m.user_id, members, { selfId: sessionUser && sessionUser.id })).filter(Boolean).map((n) => n.replace(/ \(you\)$/, ""));
+    const openForm = (r) => {
+      setFormErr("");
+      setHelper({ birthYear: "", income: "", fhsaBefore: "", fhsaUnused: "" });
+      setForm(r ? { ...r, room: String(centsToDollars(r.room || 0)), contributed: r.contributed ? String(centsToDollars(r.contributed)) : "" } : blank2);
+    };
+    const saveForm = () => {
+      const room = dollarsToCents(form.room || "0");
+      if (!(room >= 0) || form.room === "") {
+        setFormErr("Enter the room CRA shows for this year — $0 if there is none.");
+        return;
+      }
+      const y = parseInt(form.year, 10);
+      if (!(y >= 2009 && y <= 2100)) {
+        setFormErr("Enter a year from 2009 on.");
+        return;
+      }
+      const next = {
+        id: form.id || genId(),
+        owner: form.owner.trim(),
+        kind: form.kind,
+        year: y,
+        room,
+        contributed: dollarsToCents(form.contributed || "0"),
+        category: form.category,
+        note: form.note.trim()
+      };
+      setTaxRooms((p) => upsertRoom(p, next));
+      logActivity("tax", `${form.id ? "Updated" : "Added"} ${taxKindLabel(next.kind)} room for ${next.owner || "the household"}, ${y}`);
+      setForm(null);
+      setYear(y);
+      toast(`${taxKindLabel(next.kind)} room saved.`);
+    };
+    const remove = (r) => {
+      const prev = taxRooms;
+      setTaxRooms((p) => p.filter((x) => x.id !== r.id));
+      logActivity("tax", `Removed ${taxKindLabel(r.kind)} room for ${r.owner || "the household"}, ${r.year}`);
+      pushUndo(`${taxKindLabel(r.kind)} room removed`, () => setTaxRooms(prev));
+    };
+    const helperLine = (() => {
+      if (!form) return null;
+      if (form.kind === "tfsa") {
+        const by = parseInt(helper.birthYear, 10);
+        const v2 = by > 1900 ? tfsaCumulativeRoom(by, parseInt(form.year, 10)) : null;
+        return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-help-born" }, "Never contributed? Year of birth"), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8" }, /* @__PURE__ */ React.createElement(
+          "input",
+          {
+            id: "tax-help-born",
+            className: "field-input tax-help-input",
+            inputMode: "numeric",
+            placeholder: "1985",
+            value: helper.birthYear,
+            onChange: (e) => setHelper((h) => ({ ...h, birthYear: e.target.value.replace(/\D/g, "").slice(0, 4) }))
+          }
+        ), v2 !== null && /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact", onClick: () => setForm((f) => ({ ...f, room: String(centsToDollars(v2)) })) }, "Use " + fmt(v2))), /* @__PURE__ */ React.createElement("div", { className: "hint" }, `Room builds every year from the year you turn 18 (or 2009), whether or not you open an account. ${form.year}'s limit is ${fmt(tfsaLimit(parseInt(form.year, 10)))}${limitKnown("tfsa", parseInt(form.year, 10)) ? "" : " (the latest announced)"}. Withdrawals come back as room the next January.`));
+      }
+      if (form.kind === "rrsp") {
+        const inc = dollarsToCents(helper.income || "0");
+        const v2 = inc > 0 ? rrspFromIncome(inc, parseInt(form.year, 10)) : null;
+        return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-help-income" }, `Estimate from ${parseInt(form.year, 10) - 1} earned income`), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8" }, /* @__PURE__ */ React.createElement(
+          MoneyInput,
+          {
+            id: "tax-help-income",
+            className: "field-input tax-help-input",
+            placeholder: "0",
+            value: helper.income,
+            onChange: (v22) => setHelper((h) => ({ ...h, income: v22 }))
+          }
+        ), v2 !== null && /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact", onClick: () => setForm((f) => ({ ...f, room: String(centsToDollars(v2)) })) }, "Use " + fmt(v2))), /* @__PURE__ */ React.createElement("div", { className: "hint" }, `18% of last year's earned income, up to ${fmt(rrspMax(parseInt(form.year, 10)))}, plus any room you didn't use — less a pension adjustment if you have a workplace plan. Your Notice of Assessment has the exact figure.`));
+      }
+      const v = fhsaRoom(dollarsToCents(helper.fhsaBefore || "0"), dollarsToCents(helper.fhsaUnused || "0"));
+      return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "grid-2-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-help-fhsa-before" }, "Put in before this year"), /* @__PURE__ */ React.createElement(
+        MoneyInput,
+        {
+          id: "tax-help-fhsa-before",
+          className: "field-input",
+          placeholder: "0",
+          value: helper.fhsaBefore,
+          onChange: (v2) => setHelper((h) => ({ ...h, fhsaBefore: v2 }))
+        }
+      )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-help-fhsa-unused" }, "Unused from last year"), /* @__PURE__ */ React.createElement(
+        MoneyInput,
+        {
+          id: "tax-help-fhsa-unused",
+          className: "field-input",
+          placeholder: "0",
+          value: helper.fhsaUnused,
+          onChange: (v2) => setHelper((h) => ({ ...h, fhsaUnused: v2 }))
+        }
+      ))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 mt-8" }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact", onClick: () => setForm((f) => ({ ...f, room: String(centsToDollars(v)) })) }, "Use " + fmt(v))), /* @__PURE__ */ React.createElement("div", { className: "hint" }, `${fmt(FHSA_ANNUAL)} a year, plus up to ${fmt(FHSA_ANNUAL)} carried forward, and ${fmt(FHSA_LIFETIME)} in a lifetime.`));
+    })();
+    const roomCard = /* @__PURE__ */ React.createElement(Card, { className: "mb-20" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row-between tax-head" }, /* @__PURE__ */ React.createElement(SectionTitle, { className: "mb-0", help: "The room CRA reports for each registered account — in My Account, or on your Notice of Assessment for an RRSP — and what your budget puts into it. Link an account to the category you budget its contributions under, and scheduled payments count against the room as the year goes." }, "Contribution room"), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 tax-actions" }, /* @__PURE__ */ React.createElement("select", { "aria-label": "Tax year", className: "field-input tax-year-select", value: year, onChange: (e) => setYear(parseInt(e.target.value, 10)) }, years.map((y) => /* @__PURE__ */ React.createElement("option", { key: y, value: y }, y))), canWrite && /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--md cf-btn--nowrap", onClick: () => openForm(null) }, "+ Add room"))), rows.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "hint mt-12" }, `No room recorded for ${year}. Add each person's RRSP, TFSA and FHSA room — and the category you budget contributions under — and you'll be warned before a scheduled contribution goes over.`) : owners.map((owner) => /* @__PURE__ */ React.createElement("div", { key: owner, className: "tax-owner" }, owners.length > 1 || owner ? /* @__PURE__ */ React.createElement("h3", { className: "cf-section-title-text tax-owner-name" }, owner || "Household") : null, rows.filter((x) => (x.r.owner || "") === owner).sort((a, b) => TAX_ACCOUNT_KINDS.findIndex((k) => k.id === a.r.kind) - TAX_ACCOUNT_KINDS.findIndex((k) => k.id === b.r.kind)).map(({ r, st, toCome, deadline }) => /* @__PURE__ */ React.createElement("div", { key: r.id, className: "tax-room-row", "data-status": st.status }, /* @__PURE__ */ React.createElement("div", { className: "tax-room-main" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row-between" }, /* @__PURE__ */ React.createElement("div", { className: "tax-room-kind" }, taxKindLabel(r.kind)), /* @__PURE__ */ React.createElement("div", { className: "tax-room-fig" }, fmt(st.used), /* @__PURE__ */ React.createElement("span", { className: "tax-room-of" }, " of ", fmt(st.room)))), /* @__PURE__ */ React.createElement("div", { className: "tax-bar", role: "img", "aria-label": `${taxKindLabel(r.kind)}: ${st.pct}% of the room used` }, /* @__PURE__ */ React.createElement("div", { className: "tax-bar-fill", "data-tone": STATUS_TONE[st.status], style: { width: st.pct + "%" } })), /* @__PURE__ */ React.createElement("div", { className: "hint tax-room-detail" }, r.contributed > 0 && `${fmt(r.contributed)} put in already`, r.contributed > 0 && st.scheduled > 0 && " · ", st.scheduled > 0 && `${fmt(st.scheduled)} in ${r.category}${toCome > 0 ? ` (${fmt(toCome)} still to come)` : ""}`, !r.category && " · not linked to a budget category", r.note ? " · " + r.note : ""), /* @__PURE__ */ React.createElement("div", { className: "tax-room-status", "data-tone": STATUS_TONE[st.status], role: st.status === "over" ? "alert" : void 0 }, st.status === "over" && `Over by ${fmt(st.over)}${r.kind === "rrsp" ? ` — ${fmt(st.taxable)} past the ${fmt(RRSP_BUFFER)} allowance` : ""}. CRA charges 1% a month on the excess (${fmt(st.penaltyMonthly)}/mo) until it comes out.`, st.status === "buffer" && `${fmt(st.over)} over, inside the ${fmt(RRSP_BUFFER)} RRSP allowance — no tax, but no deduction for it either.`, st.status === "full" && "Room used exactly.", (st.status === "near" || st.status === "ok") && `${fmt(st.remaining)} left`), deadline > 0 && /* @__PURE__ */ React.createElement("div", { className: "hint" }, `Plus ${fmt(deadline)} scheduled in the first 60 days of ${year + 1}, which can be deducted for ${year} or carried forward.`)), canWrite && /* @__PURE__ */ React.createElement("div", { className: "tax-room-btns" }, /* @__PURE__ */ React.createElement("button", { className: "link-btn-sm", onClick: () => openForm(r), "aria-label": `Edit ${r.owner ? r.owner + "'s " : ""}${taxKindLabel(r.kind)} room` }, "Edit"), /* @__PURE__ */ React.createElement("button", { className: "link-btn-sm", onClick: () => setConfirmRemove(r), "aria-label": `Remove ${r.owner ? r.owner + "'s " : ""}${taxKindLabel(r.kind)} room` }, "Remove")))))));
+    const summary = useMemo(() => taxYearSummary(flows, year, categoryTaxTags), [flows, year, categoryTaxTags]);
+    const tagged = categories.filter((c) => categoryTaxTags[c]);
+    const [showTagsPref, setShowTags] = useLS("cf_tax_tags_open", null);
+    const showTags = showTagsPref === null ? Object.keys(categoryTaxTags || {}).length === 0 : !!showTagsPref;
+    const [medIncome, setMedIncome] = useState("");
+    const setTag = (cat, tag) => {
+      setCategoryTaxTags((p) => {
+        const n = { ...p || {} };
+        if (tag) n[cat] = tag;
+        else delete n[cat];
+        return n;
+      });
+    };
+    const summaryCSV = () => downloadCSV(
+      `CashFlow_Tax_${year}.csv`,
+      summary.rows.flatMap((r) => r.events.map((ev) => [r.label, r.line, ev.category, `${ev.date.getFullYear()}-${String(ev.date.getMonth() + 1).padStart(2, "0")}-${String(ev.date.getDate()).padStart(2, "0")}`, ev.desc, centsToDollars(Math.abs(ev.amount)), ev.date > today ? "scheduled" : ""])),
+      ["Tag", "Line", "Category", "Date", "Description", "Amount", "Status"]
+    );
+    const medical = summary.rows.find((r) => r.id === "medical");
+    const medFloor = medIncome ? medicalThreshold(dollarsToCents(medIncome), year) : null;
+    const summaryCard = /* @__PURE__ */ React.createElement(Card, { className: "mb-20 tax-summary" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row-between tax-head" }, /* @__PURE__ */ React.createElement(SectionTitle, { className: "mb-0", help: "Your budget's spending in the categories you tag below, grouped by the line of the return it belongs on. A record for your taxes, not advice: what is deductible depends on your situation, and the receipts are what count." }, `Tax summary ${year}`), summary.rows.length > 0 && /* @__PURE__ */ React.createElement(ExportBar, { onCSV: summaryCSV, onPrint: () => printView(`CashFlow Tax summary ${year}`) })), summary.rows.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "hint mt-12" }, tagged.length === 0 ? "Tag the categories you spend on for tax reasons — donations, medical, child care — and the year's total for each lands here, ready to print at tax time." : `Nothing spent in a tagged category in ${year}.`) : /* @__PURE__ */ React.createElement("div", { className: "tax-summary-list mt-12" }, summary.rows.map((r) => /* @__PURE__ */ React.createElement("div", { key: r.id, className: "tax-sum-row" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row-between" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "tx-sb" }, r.label), /* @__PURE__ */ React.createElement("div", { className: "hint" }, r.line, r.credit ? " · a credit" : " · a deduction")), /* @__PURE__ */ React.createElement("div", { className: "tax-sum-amt" }, fmt(r.total))), /* @__PURE__ */ React.createElement("div", { className: "tax-sum-cats" }, r.categories.map((c) => /* @__PURE__ */ React.createElement("div", { key: c.name, className: "cf-row-between hint" }, /* @__PURE__ */ React.createElement("span", null, c.name, ` · ${c.count} payment${c.count === 1 ? "" : "s"}`), /* @__PURE__ */ React.createElement("span", null, fmt(c.total)))), r.refunds > 0 && /* @__PURE__ */ React.createElement("div", { className: "hint" }, `${fmt(r.refunds)} came back as refunds; claim what you paid less what was refunded.`)))), /* @__PURE__ */ React.createElement("div", { className: "cf-row-between tax-sum-total" }, /* @__PURE__ */ React.createElement("span", { className: "tx-sb" }, "Total"), /* @__PURE__ */ React.createElement("span", { className: "tax-sum-amt" }, fmt(summary.total))), (() => {
+      const toCome = summary.rows.reduce((s, r) => s + r.events.filter((ev) => ev.date > today).reduce((a, ev) => a + Math.abs(ev.amount), 0), 0);
+      return toCome > 0 ? /* @__PURE__ */ React.createElement("div", { className: "hint" }, `Includes ${fmt(toCome)} scheduled after today.`) : null;
+    })(), medical && /* @__PURE__ */ React.createElement("div", { className: "tax-med", "data-noprint": true }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-med-income" }, "Medical: your net income, to see what counts"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "tax-med-income", className: "field-input tax-help-input", placeholder: "0", value: medIncome, onChange: setMedIncome }), medFloor !== null && /* @__PURE__ */ React.createElement("div", { className: "hint" }, medical.total > medFloor ? `Expenses over ${fmt(medFloor)} count — about ${fmt(medical.total - medFloor)} of ${fmt(medical.total)}.` : `Under the ${fmt(medFloor)} threshold, so none of it counts on its own. Pooling the family's expenses on one return can get over it.`))), /* @__PURE__ */ React.createElement("div", { className: "tax-tags", "data-noprint": true }, /* @__PURE__ */ React.createElement("button", { className: "link-btn-sm tax-tags-toggle", "aria-expanded": showTags ? "true" : "false", onClick: () => setShowTags(!showTags) }, `Tax tags on categories${tagged.length ? ` (${tagged.length})` : ""}`, /* @__PURE__ */ React.createElement(Icon, { name: "chevron-down", size: 16 })), showTags && /* @__PURE__ */ React.createElement("div", { className: "tax-tag-grid" }, categories.map((c) => /* @__PURE__ */ React.createElement("label", { key: c, className: "tax-tag-row" }, /* @__PURE__ */ React.createElement("span", { className: "tax-tag-cat" }, c), /* @__PURE__ */ React.createElement("select", { className: "field-input tax-tag-select", "aria-label": `Tax tag for ${c}`, value: categoryTaxTags[c] || "", disabled: !canWrite, onChange: (e) => setTag(c, e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "—"), TAX_TAGS.map((t) => /* @__PURE__ */ React.createElement("option", { key: t.id, value: t.id }, t.label))))))));
+    const formModal = form && /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Contribution room" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card oem-card", onClick: (e) => e.stopPropagation(), onKeyDown: (e) => {
+      if (e.key === "Escape") setForm(null);
+    } }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setForm(null) }), /* @__PURE__ */ React.createElement(SectionTitle, null, form.id ? "Edit room" : "Add room"), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-owner" }, "Whose"), /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        id: "tax-owner",
+        className: "field-input",
+        list: "tax-owner-names",
+        placeholder: "e.g. Sam",
+        autoFocus: autoFocusOnDesktop(),
+        value: form.owner,
+        onChange: (e) => setForm((f) => ({ ...f, owner: e.target.value }))
+      }
+    ), /* @__PURE__ */ React.createElement("datalist", { id: "tax-owner-names" }, memberNames.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n })))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-kind" }, "Account"), /* @__PURE__ */ React.createElement("select", { id: "tax-kind", className: "field-input", value: form.kind, onChange: (e) => setForm((f) => ({ ...f, kind: e.target.value })) }, TAX_ACCOUNT_KINDS.map((k) => /* @__PURE__ */ React.createElement("option", { key: k.id, value: k.id, title: k.long }, k.label))))), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12 mt-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-year" }, "Year"), /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        id: "tax-year",
+        className: "field-input",
+        inputMode: "numeric",
+        value: form.year,
+        onChange: (e) => setForm((f) => ({ ...f, year: e.target.value.replace(/\D/g, "").slice(0, 4) }))
+      }
+    )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-room" }, "Room for the year"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "tax-room", className: "field-input", placeholder: "0", value: form.room, onChange: (v) => setForm((f) => ({ ...f, room: v })) }))), /* @__PURE__ */ React.createElement("div", { className: "tax-helper mt-12" }, helperLine), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12 mt-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-contributed" }, "Put in outside the budget"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "tax-contributed", className: "field-input", placeholder: "0", value: form.contributed, onChange: (v) => setForm((f) => ({ ...f, contributed: v })) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-category" }, "Budget category for contributions"), /* @__PURE__ */ React.createElement("select", { id: "tax-category", className: "field-input", value: form.category, onChange: (e) => setForm((f) => ({ ...f, category: e.target.value })) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "None"), categories.map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, c))))), /* @__PURE__ */ React.createElement("div", { className: "mt-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-note" }, "Note"), /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        id: "tax-note",
+        className: "field-input",
+        placeholder: `optional — e.g. from the ${parseInt(form.year, 10) - 1 || ""} Notice of Assessment`,
+        value: form.note,
+        onChange: (e) => setForm((f) => ({ ...f, note: e.target.value }))
+      }
+    )), formErr && /* @__PURE__ */ React.createElement("div", { className: "form-err-text mt-8", role: "alert" }, formErr), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 mt-16", style: { justifyContent: "flex-end" } }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: () => setForm(null) }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary", onClick: saveForm }, "Save"))));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, roomCard, summaryCard, formModal, confirmRemove && /* @__PURE__ */ React.createElement(
+      ConfirmDialog,
+      {
+        title: "Remove this room?",
+        message: `${confirmRemove.owner ? confirmRemove.owner + "'s " : ""}${taxKindLabel(confirmRemove.kind)} room for ${confirmRemove.year} will be removed.`,
+        confirmLabel: "Remove",
+        onConfirm: () => {
+          remove(confirmRemove);
+          setConfirmRemove(null);
+        },
+        onCancel: () => setConfirmRemove(null)
+      }
+    ), /* @__PURE__ */ React.createElement("div", { className: "hint tax-foot", "data-noprint": true }, `Limits as of ${humanShortDate(new Date(2026, 0, 1).toISOString().slice(0, 10))}: TFSA ${fmt(tfsaLimit(2026))}, RRSP up to ${fmt(rrspMax(2026))}, FHSA ${fmt(FHSA_ANNUAL)}. A record for your taxes, not tax advice.`));
+  }
+
   // src/components/command-palette.tsx
   var YOU_TITLES = {
     accounts: "Accounts",
@@ -24101,7 +24540,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       place("today", "Today", "today");
       ["list", "calendar", "curve", "entries"].forEach((s) => place("flow/" + s, VIEW_NAMES["flow/" + s], "flow", s));
       place("envelopes", "Envelopes", "envelopes");
-      ["goals", "strategy", "debt", "networth", "insights"].forEach((s) => place("plan/" + s, VIEW_NAMES["plan/" + s], "plan", s));
+      ["goals", "strategy", "debt", "networth", "tax", "insights"].forEach((s) => place("plan/" + s, VIEW_NAMES["plan/" + s], "plan", s));
       place("reports", "Reports", "reports");
       place("alerts", "Alerts", "alerts");
       place("you", "Settings", "you");
@@ -24199,6 +24638,10 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
 
   // src/lib/whats-new.ts
   var WHATS_NEW = [
+    { version: "v201", items: [
+      "Plan → Tax tracks RRSP, TFSA and FHSA room for each person, counts what your budget schedules into each account, and warns before you go over.",
+      "Tag categories as donations, medical, child care and more, and the Tax summary adds up the year for each — printable at tax time."
+    ] },
     { version: "v200", items: [
       "Goals show milestones at 25, 50 and 75% and say how far the next one is; adding funds tells you when you pass one.",
       "The Curve marks the day each goal is projected to be funded.",
@@ -24314,6 +24757,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       alertThreshold: alertThresh,
       assets,
       goals,
+      taxRooms,
+      categoryTaxTags,
       debtExtra,
       debtSimExcluded,
       budgetTargets,
@@ -24338,6 +24783,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       alertThreshold: setAlertThresh,
       assets: setAssets,
       goals: setGoals,
+      taxRooms: setTaxRooms,
+      categoryTaxTags: setCategoryTaxTags,
       debtExtra: setDebtExtra,
       debtSimExcluded: setDebtSimExcluded,
       budgetTargets: setBudgetTargets,
@@ -25172,7 +25619,21 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           debtSimExcluded,
           setDebtSimExcluded
         }
-      )), tab === "plan" && planSub === "insights" && /* @__PURE__ */ React.createElement(
+      )), tab === "plan" && planSub === "tax" && /* @__PURE__ */ React.createElement(
+        TaxView,
+        {
+          flowsAhead: forecastAhead,
+          activeYear,
+          yearsConfigured: sortedConfigs.map((yc) => yc.year),
+          categories,
+          taxRooms,
+          setTaxRooms,
+          categoryTaxTags,
+          setCategoryTaxTags,
+          canWrite,
+          pushUndo
+        }
+      ), tab === "plan" && planSub === "insights" && /* @__PURE__ */ React.createElement(
         AIInsightsView,
         {
           flow: activeFlow,
@@ -25214,6 +25675,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           setCategories,
           categoryColors,
           setCategoryColors,
+          setCategoryTaxTags,
+          setTaxRooms,
           alertThreshold: alertThresh,
           setAlertThreshold: setAlertThresh,
           darkMode,

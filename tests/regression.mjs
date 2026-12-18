@@ -7121,6 +7121,54 @@ await test('activity: a deleted entry is restored from its log line', async () =
 
 // Review §4.7: Goals v2 — milestones on the bar, and last month's surplus
 // moved into goals (behind-schedule goals first), recorded as entries.
+await test('tax: room counts the budget, warns when over, and the summary adds up tagged categories', async () => {
+  const withTax = (x) => x.replace('goals: [],', 'goals: [], taxRooms: ' + JSON.stringify([
+    { id: 'tr1', owner: 'Dev', kind: 'rrsp', year: FIXTURE_YEAR, room: 600000, contributed: 0, category: 'Savings / RRSP', note: '' },
+  ]) + ', categoryTaxTags: ' + JSON.stringify({ 'Farm / Animals': 'business' }) + ',');
+  const { ctx, page } = await ctxPage({ stub: withTax });
+  await page.goto(BASE + '#/plan/tax', { waitUntil: 'load' });
+  await settled(page);
+  const main = page.locator('main');
+  // $400 a month into Savings / RRSP, twelve times, against $6,000 of room.
+  let text = (await main.innerText()).replace(/\s+/g, ' ');
+  if (!/\$4,800\.00 of \$6,000\.00/.test(text)) throw new Error('the RRSP does not count the budget: ' + text.slice(0, 300));
+  if (!/\$1,200\.00 left/.test(text)) throw new Error('no room left shown');
+  // The summary: Farm / Animals is tagged business, and the vet bill is in it.
+  if (!/Business expenses/.test(text) || !/\$240\.00/.test(text)) throw new Error('the summary is missing the tagged category');
+  // Tag Savings / RRSP too, and it joins the summary.
+  const tagsToggle = page.getByRole('button', { name: /Tax tags on categories/ });
+  if ((await tagsToggle.getAttribute('aria-expanded')) !== 'true') await tagsToggle.click();
+  await page.getByLabel('Tax tag for Savings / RRSP').selectOption('rrsp');
+  await page.waitForTimeout(400);
+  text = (await main.innerText()).replace(/\s+/g, ' ');
+  if (!/RRSP contributions Line 20800/.test(text) || !/\$5,040\.00/.test(text)) throw new Error('tagging did not add to the summary: ' + text.slice(text.indexOf('TAX SUMMARY'), text.indexOf('TAX SUMMARY') + 400));
+  const tags = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_category_tax_tags') || '{}'));
+  if (tags['Savings / RRSP'] !== 'rrsp') throw new Error('the tag was not saved: ' + JSON.stringify(tags));
+  // Add a TFSA already over its room.
+  await page.getByRole('button', { name: '+ Add room' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Contribution room' });
+  await dlg.waitFor();
+  await dlg.getByLabel('Whose').fill('Dev');
+  await dlg.getByLabel('Account').selectOption('tfsa');
+  // The helper fills the room in from a year of birth.
+  await dlg.getByLabel('Never contributed? Year of birth').fill('2007');
+  await dlg.getByRole('button', { name: /^Use \$14,000\.00$/ }).click();
+  const roomBox = dlg.getByLabel('Room for the year');
+  if ((await roomBox.inputValue()).replace(/,/g, '') !== '14000.00' && (await roomBox.inputValue()).replace(/,/g, '') !== '14000') throw new Error('the helper did not fill the room: ' + await roomBox.inputValue());
+  const put = dlg.getByLabel('Put in outside the budget');
+  await put.click();
+  await put.fill('14500');
+  await dlg.getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(500);
+  const alert = page.getByRole('alert').filter({ hasText: 'Over by $500.00' });
+  if (!(await alert.count())) throw new Error('no over-contribution warning');
+  if (!/\$5\.00\/mo/.test(await alert.first().innerText())) throw new Error('the monthly charge is wrong: ' + await alert.first().innerText());
+  const rooms = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_tax_rooms') || '[]'));
+  const tfsa = rooms.find((r) => r.kind === 'tfsa');
+  if (!tfsa || tfsa.room !== 1400000 || tfsa.contributed !== 1450000 || tfsa.owner !== 'Dev') throw new Error('saved: ' + JSON.stringify(rooms));
+  await ctx.close();
+});
+
 await test('goals: milestones show, and last month\'s surplus moves into goals', async () => {
   const G = [
     { id: 'gl1', name: 'New car', target: 1000000, saved: 200000, monthly: 20000, targetDate: `${FIXTURE_YEAR + 1}-03-01` },

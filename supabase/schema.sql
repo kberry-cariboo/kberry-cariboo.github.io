@@ -141,6 +141,9 @@ create table if not exists categories (
   sort_order int not null default 0,
   primary key (household_id, name)
 );
+-- What the category is for tax purposes (charity, medical, …; see TAX_TAGS in
+-- src/lib/tax.ts), for the year-end tax summary. Null for most.
+alter table categories add column if not exists tax_tag text;
 
 -- Where a household's money lives. A credit card is an ordinary row here whose
 -- balance simply runs below zero — the client keeps one arithmetic for every
@@ -213,6 +216,24 @@ create table if not exists assets (
   as_of date,
   note text not null default '',
   created_at timestamptz,
+  primary key (household_id, id)
+);
+
+-- Registered-account contribution room (RRSP, TFSA, FHSA): one row per
+-- person, account and year. `room` is what CRA reports; `contributed` is what
+-- went in outside the budget; `category` names the budget category whose
+-- spending counts as contributions on top of it.
+create table if not exists tax_rooms (
+  household_id uuid not null references households(id) on delete cascade,
+  id text not null,                         -- client-generated, opaque (see cf_id)
+  sort_order int not null default 0,
+  owner text not null default '',
+  kind text not null default 'tfsa' check (kind in ('rrsp', 'tfsa', 'fhsa')),
+  year int not null,
+  room numeric(14,2) not null default 0,
+  contributed numeric(14,2) not null default 0,
+  category text not null default '',
+  note text not null default '',
   primary key (household_id, id)
 );
 
@@ -722,6 +743,7 @@ alter table budget_targets enable row level security;
 alter table templates enable row level security;
 alter table completed_occurrences enable row level security;
 alter table assets enable row level security;
+alter table tax_rooms enable row level security;
 alter table goals enable row level security;
 alter table debts enable row level security;
 alter table activity_log enable row level security;
@@ -874,6 +896,10 @@ create policy "member read completed_occurrences" on completed_occurrences
 
 drop policy if exists "member read assets" on assets;
 create policy "member read assets" on assets
+  for select using (is_household_member(household_id));
+
+drop policy if exists "member read tax_rooms" on tax_rooms;
+create policy "member read tax_rooms" on tax_rooms
   for select using (is_household_member(household_id));
 
 drop policy if exists "member read goals" on goals;
@@ -1093,7 +1119,8 @@ returns text[] language sql immutable as $$
     'activeYear', 'alertThreshold', 'goals', 'budgetTargets', 'templates',
     'completed', 'debtData', 'deletedCopyIds', 'holidays',
     'debtExtra', 'debtSimExcluded',
-    'currency', 'locale', 'holidayRegion', 'activity', 'accounts', 'assets'
+    'currency', 'locale', 'holidayRegion', 'activity', 'accounts', 'assets',
+    'taxRooms', 'categoryTaxTags'
   ]::text[];
 $$;
 
@@ -1387,17 +1414,26 @@ begin
 
   -- categories --------------------------------------------------------------
   if jsonb_typeof(d->'categories') = 'array' then
-    insert into categories (household_id, name, color, sort_order)
+    insert into categories (household_id, name, color, sort_order, tax_tag)
     select hid, c.v,
            case when jsonb_typeof(d->'categoryColors') = 'object'
                 then d->'categoryColors'->>c.v end,
-           c.o
+           c.o,
+           case when jsonb_typeof(d->'categoryTaxTags') = 'object'
+                then nullif(d->'categoryTaxTags'->>c.v, '') end
     from jsonb_array_elements_text(d->'categories') with ordinality c(v, o)
     where c.v is not null and c.v <> ''
     on conflict (household_id, name) do update set
       color = excluded.color,
-      sort_order = excluded.sort_order
-    where (categories.color, categories.sort_order) is distinct from (excluded.color, excluded.sort_order);
+      sort_order = excluded.sort_order,
+      -- A payload from before tax tags has no categoryTaxTags at all; it
+      -- must not wipe the tags another device set.
+      tax_tag = case when jsonb_typeof(d->'categoryTaxTags') = 'object'
+                     then excluded.tax_tag else categories.tax_tag end
+    where (categories.color, categories.sort_order, categories.tax_tag)
+      is distinct from (excluded.color, excluded.sort_order,
+                        case when jsonb_typeof(d->'categoryTaxTags') = 'object'
+                             then excluded.tax_tag else categories.tax_tag end);
 
     delete from categories c
     where c.household_id = hid
@@ -1563,6 +1599,44 @@ begin
       and not exists (
         select 1 from jsonb_array_elements(d->'assets') x(value)
         where cf_id(x.value->>'id') = a.id
+      );
+  end if;
+
+  -- tax rooms -----------------------------------------------------------------
+  if jsonb_typeof(d->'taxRooms') = 'array' then
+    insert into tax_rooms (household_id, id, sort_order, owner, kind, year, room, contributed, category, note)
+    select hid,
+           cf_id(t.value->>'id'),
+           t.ord,
+           coalesce(t.value->>'owner', ''),
+           case when t.value->>'kind' in ('rrsp', 'tfsa', 'fhsa') then t.value->>'kind' else 'tfsa' end,
+           cf_int(t.value->>'year', extract(year from now())::int),
+           coalesce(cf_num(t.value->>'room'), 0),
+           coalesce(cf_num(t.value->>'contributed'), 0),
+           coalesce(t.value->>'category', ''),
+           coalesce(t.value->>'note', '')
+    from jsonb_array_elements(d->'taxRooms') with ordinality t(value, ord)
+    where cf_id(t.value->>'id') is not null
+    on conflict (household_id, id) do update set
+      sort_order = excluded.sort_order,
+      owner = excluded.owner,
+      kind = excluded.kind,
+      year = excluded.year,
+      room = excluded.room,
+      contributed = excluded.contributed,
+      category = excluded.category,
+      note = excluded.note
+    where (tax_rooms.sort_order, tax_rooms.owner, tax_rooms.kind, tax_rooms.year,
+           tax_rooms.room, tax_rooms.contributed, tax_rooms.category, tax_rooms.note)
+      is distinct from
+          (excluded.sort_order, excluded.owner, excluded.kind, excluded.year,
+           excluded.room, excluded.contributed, excluded.category, excluded.note);
+
+    delete from tax_rooms r
+    where r.household_id = hid
+      and not exists (
+        select 1 from jsonb_array_elements(d->'taxRooms') x(value)
+        where cf_id(x.value->>'id') = r.id
       );
   end if;
 
@@ -2170,6 +2244,21 @@ begin
     'categoryColors', coalesce((
       select jsonb_object_agg(c.name, c.color)
       from categories c where c.household_id = hid and c.color is not null), '{}'::jsonb),
+    'categoryTaxTags', coalesce((
+      select jsonb_object_agg(c.name, c.tax_tag)
+      from categories c where c.household_id = hid and c.tax_tag is not null), '{}'::jsonb),
+    'taxRooms', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', cf_id_json(r.id),
+        'owner', r.owner,
+        'kind', r.kind,
+        'year', r.year,
+        'room', r.room,
+        'contributed', r.contributed,
+        'category', r.category,
+        'note', r.note
+      ) order by r.sort_order, r.id)
+      from tax_rooms r where r.household_id = hid), '[]'::jsonb),
     'yearConfigs', coalesce((
       select jsonb_agg(jsonb_build_object('year', y.year, 'openingBalance', y.opening_balance)
                        order by y.year)

@@ -217,6 +217,10 @@ jobs:
       - name: Check savings goal projections and surplus
         run: node tests/goals.mjs
 
+      # Browser-free: RRSP/TFSA/FHSA limits and room, and the year's tax summary.
+      - name: Check the tax helpers
+        run: node tests/tax.mjs
+
       # Browser-free: the ⌘K palette's matching and ranking.
       - name: Check the command palette finds what is typed
         run: node tests/command-palette.mjs

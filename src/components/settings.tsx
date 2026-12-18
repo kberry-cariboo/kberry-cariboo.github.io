@@ -469,6 +469,8 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
     setCategories: (...args: any[]) => any;
     categoryColors?: Record<string, any>;
     setCategoryColors?: (...args: any[]) => any;
+    setCategoryTaxTags?: (...args: any[]) => any;
+    setTaxRooms?: (...args: any[]) => any;
     alertThreshold: any;
     setAlertThreshold: (...args: any[]) => any;
     darkMode: any;
@@ -542,7 +544,7 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
     setHolidayRegionCode?: (...args: any[]) => any;
   }
   export function SettingsView({ youSub = null, setYouSub = () => {
-  }, categories, setCategories, categoryColors = {}, setCategoryColors = () => {
+  }, categories, setCategories, categoryColors = {}, setCategoryTaxTags = (_f: any) => {}, setTaxRooms = (_f: any) => {}, setCategoryColors = () => {
   }, alertThreshold, setAlertThreshold, darkMode, setDarkMode, notifyEnabled = false, setNotifyEnabled = () => {
   }, enableNotifications = async () => {
   }, disableNotifications = async () => {
@@ -809,9 +811,18 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
         delete n[name];
         return n;
       });
+      let prevTags = null;
+      setCategoryTaxTags((p) => {
+        prevTags = p;
+        if (!p || !p[name]) return p;
+        const n = { ...p };
+        delete n[name];
+        return n;
+      });
       pushUndo(`Category "${name}" removed`, () => {
         setCategories(prevCats);
         setCategoryColors(prevColors);
+        if (prevTags) setCategoryTaxTags(prevTags);
       });
     };
     // A category's name is not a label sitting beside the data, it is the key
@@ -869,6 +880,21 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
           }
           return touched ? next : p;
         });
+        // The tax tag and any contribution room linked to the category follow
+        // it, as the colour does.
+        let prevTags = null, prevRooms = null;
+        setCategoryTaxTags((p) => {
+          prevTags = p;
+          if (!p || !(oldName in p)) return p;
+          const n = { ...p, [v]: p[oldName] };
+          delete n[oldName];
+          return n;
+        });
+        setTaxRooms((p) => {
+          prevRooms = p;
+          return Array.isArray(p) && p.some((r) => r.category === oldName)
+            ? p.map((r) => r.category === oldName ? { ...r, category: v } : r) : p;
+        });
         logActivity("category", `Renamed the category ${oldName} to ${v}`);
         pushUndo(`Category "${oldName}" renamed`, () => {
           setCategories(prevCats);
@@ -876,6 +902,8 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
           setEntries(prevEntries);
           setTemplates(prevTemplates);
           setBudgetTargets(prevTargets);
+          if (prevTags) setCategoryTaxTags(prevTags);
+          if (prevRooms) setTaxRooms(prevRooms);
         });
       }
       setEditIdx(null);

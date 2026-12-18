@@ -11,6 +11,7 @@ import { AccountFilter, BottomNav, HouseholdOnboardingView, Icon, NoticeStack, S
 import { BudgetView } from "./components/budget.js";
 import { AIInsightsView, ForecastView } from "./components/forecast-plan.js";
 import { PlanView } from "./components/plan.js";
+import { TaxView } from "./components/tax.js";
 import { DashboardView } from "./components/dashboard.js";
 import { HelpView } from "./components/help.js";
 import { AlertsPanel, ErrorBoundary, SettingsView } from "./components/settings.js";
@@ -91,6 +92,8 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       alertThreshold: alertThresh,
       assets,
       goals,
+      taxRooms,
+      categoryTaxTags,
       debtExtra,
       debtSimExcluded,
       budgetTargets,
@@ -115,6 +118,8 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       alertThreshold: setAlertThresh,
       assets: setAssets,
       goals: setGoals,
+      taxRooms: setTaxRooms,
+      categoryTaxTags: setCategoryTaxTags,
       debtExtra: setDebtExtra,
       debtSimExcluded: setDebtSimExcluded,
       budgetTargets: setBudgetTargets,
@@ -1061,6 +1066,18 @@ import { YearRolloverCard } from "./components/year-rollover.js";
                   setDebtSimExcluded={setDebtSimExcluded}
                 />
               </>}
+              {tab === "plan" && planSub === "tax" && <TaxView
+                flowsAhead={forecastAhead}
+                activeYear={activeYear}
+                yearsConfigured={sortedConfigs.map((yc) => yc.year)}
+                categories={categories}
+                taxRooms={taxRooms}
+                setTaxRooms={setTaxRooms}
+                categoryTaxTags={categoryTaxTags}
+                setCategoryTaxTags={setCategoryTaxTags}
+                canWrite={canWrite}
+                pushUndo={pushUndo}
+              />}
               {tab === "plan" && planSub === "insights" && <AIInsightsView
                 flow={activeFlow}
                 openBal={activeOpenBal}
@@ -1100,6 +1117,8 @@ import { YearRolloverCard } from "./components/year-rollover.js";
                 setCategories={setCategories}
                 categoryColors={categoryColors}
                 setCategoryColors={setCategoryColors}
+                setCategoryTaxTags={setCategoryTaxTags}
+                setTaxRooms={setTaxRooms}
                 alertThreshold={alertThresh}
                 setAlertThreshold={setAlertThresh}
                 darkMode={darkMode}

@@ -39,6 +39,8 @@ export const AREAS = {
   'src/components/year-rollover.tsx': ['year rollover', 'years', 'year copy'],
   'src/components/quarantine-panel.tsx': ['invariant', 'backup'],
   'src/lib/goals.ts': ['goals', 'plan goals'],
+  'src/components/tax.tsx': ['tax'],
+  'src/lib/tax.ts': ['tax'],
   'src/lib/ics.ts': ['settings'],
   'src/lib/ofx.ts': ['import'],
   'src/lib/subscriptions.ts': ['reports'],

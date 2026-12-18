@@ -143,6 +143,11 @@ const payload = {
             createdAt: '2026-01-02T00:00:00.000Z' }],
   categories: ['Housing', 'Income', 'Food', 'Utilities', 'Savings / RRSP', 'Farm / Animals'],
   categoryColors: { Housing: '#2F6FED', Income: '#1FA97A' },
+  categoryTaxTags: { 'Savings / RRSP': 'rrsp', 'Farm / Animals': 'business' },
+  taxRooms: [{ id: 'tr-rrsp', owner: 'Sam', kind: 'rrsp', year: 2026, room: 600000, contributed: 0,
+               category: 'Savings / RRSP', note: 'From the 2025 NOA' },
+             { id: 'tr-tfsa', owner: '', kind: 'tfsa', year: 2026, room: 700000, contributed: 125050,
+               category: '', note: '' }],
   yearConfigs: [{ year: 2026, openingBalance: 500000 }, { year: 2027, openingBalance: 0 }],
   budgetTargets: { '2026:0': { Housing: 165000, Food: 56000 }, '2026:1': { Housing: 165000 },
                    _rollover: { Food: true } },
@@ -221,7 +226,7 @@ for (const [occ, ov] of Object.entries(payload.overridesByYr[2026])) {
   if (!g) { issues.push({ label: `override ${occ}`, sent: show(ov), got: '(DROPPED ENTIRELY)' }); continue; }
   for (const k of Object.keys(ov)) check(`override ${occ}.${k}`, ov[k], g[k]);
 }
-for (const k of ['completed', 'assets', 'goals', 'categories', 'categoryColors', 'yearConfigs', 'budgetTargets',
+for (const k of ['completed', 'assets', 'goals', 'categories', 'categoryColors', 'categoryTaxTags', 'taxRooms', 'yearConfigs', 'budgetTargets',
                  'templates', 'debtData', 'deletedCopyIds', 'holidays',
                  'activeYear', 'alertThreshold', 'debtExtra', 'debtSimExcluded', 'activity']) {
   check(k, payload[k], back[k]);
