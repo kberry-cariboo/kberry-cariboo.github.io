@@ -179,8 +179,7 @@ import { DateField } from "./date-field.js";
           {ev.category && <CatChip
             category={ev.category}
             categories={categories}
-            categoryColors={categoryColors}
-            style={{ flexShrink: 0 }}
+            categoryColors={categoryColors} className="shrink-0"
           />}
         </div>
         <div className="card-bottom-row" style={{ justifyContent: dateLabel ? "space-between" : "flex-end" }}>

@@ -5,14 +5,15 @@ import { findAmountDrift } from "../lib/drift.js";
 import { auditSubscriptions } from "../lib/subscriptions.js";
 import { netWorthSummary } from "../lib/networth.js";
 import { categoryDetail } from "../lib/cat-detail.js";
-import { ExportBar, MINUS, downloadCSV, fmt, fmtAxisK, fmtDate, printView, roundMoney } from "../lib/format.js";
+import { MINUS, downloadCSV, fmt, fmtAxisK, fmtDate, printView, roundMoney } from "../lib/format.js";
+import { ExportBar } from "./export-bar.js";
 import { Area, AreaChart, Bar, BarChart, CAT_PALETTE, CartesianGrid, Cell, Legend, Line, LineChart, MONTHS, Pie, PieChart, RUNWAY_DAYS, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, haptic, notifyStorageWriteFailure, railTone, useIsMobile } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { Card, CatChip, CategoryDetailSheet, ChartTip, ChartToggle, HelpTip, LedgerRow, PillToggle, SectionTitle, SheetHandle, Sparkline, getCatColor, useMoreBelow, useTweenedNumber } from "./primitives.js";
 import { Icon, RECONCILE_DESC, ReconcileModal, lastReconciledDate, reconcileCategory } from "./misc-ui.js";
 import { OnboardingWizard } from "./forecast-plan.js";
 import { DASH_AXIS_TICK_X, DASH_AXIS_TICK_Y, projectPayoffBalances } from "./plan-dashboard-shared.js";
-import { toast } from "./auth-misc.js";
+import { toast } from "../lib/toast.js";
 import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../types.js";
   export interface GlanceTileProps {
     title: any;
@@ -138,15 +139,13 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       </div>
       {err && <div className="field-error-text mb-8">{err}</div>}
       {brief ? <>
-        <div className="txm mb-8" style={{ fontWeight: 600 }}>{brief.headline}</div>
+        <div className="txm mb-8 fw-600">{brief.headline}</div>
         {(brief.bullets || []).map((b, i) => <div
           key={i}
-          className="ai-bullet-row"
-          style={{ marginBottom: 6 }}
+          className="ai-bullet-row mb-6"
         >
           <div
             className="ai-bullet-dot"
-            style={{ width: 6, height: 6, background: "var(--navyLt)", marginTop: 7 }}
           />
           <div className="ai-item-text">{b}</div>
         </div>)}
@@ -802,7 +801,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         </>}
       </Card>,
       runway: () => runway && <Card className="runway-card">
-        <div className="lbl mb-5">Next 90 days</div>
+        <div className="lbl mb-6">Next 90 days</div>
         <div
           className="runway-bar"
           role="img"
@@ -1160,7 +1159,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
                 >
                   {ev.desc}
                 </span>
-                <CatChip category={ev.category} className="text-9" />
+                <CatChip category={ev.category} className="fs-3xs" />
               </div>
               <div className="upcoming-desktop-amts">
                 <span
@@ -1202,21 +1201,21 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       kpis: () => <>
         <div className="kpi-grid-4">
           <Card className="kpi-tile">
-            <div className="lbl mb-5">Annual Income</div>
+            <div className="lbl mb-6">Annual Income</div>
             <div className="kpi-spark-row">
-              <div className="kpi-spark-value" style={{ color: "var(--greenDk)" }}>{fmt(totalIncome)}</div>
+              <div className="kpi-spark-value text-green">{fmt(totalIncome)}</div>
               <Sparkline data={summaries.map((m) => m.income)} height={28} width={64} />
             </div>
           </Card>
           <Card className="kpi-tile">
-            <div className="lbl mb-5">Annual Expenses</div>
+            <div className="lbl mb-6">Annual Expenses</div>
             <div className="kpi-spark-row">
-              <div className="kpi-spark-value" style={{ color: "var(--text)" }}>{fmt(totalExpense)}</div>
+              <div className="kpi-spark-value text-default">{fmt(totalExpense)}</div>
               <Sparkline data={summaries.map((m) => m.expense)} height={28} width={64} />
             </div>
           </Card>
           <Card className="kpi-tile">
-            <div className="lbl mb-5">Net Surplus/Deficit</div>
+            <div className="lbl mb-6">Net Surplus/Deficit</div>
             <div className="kpi-spark-row">
               <div
                 className="kpi-spark-value"
@@ -1229,7 +1228,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
             {netSurplus < 0 && <div className="kpi-warn-note">⚠ Spending exceeds income</div>}
           </Card>
           <Card className="kpi-tile">
-            <div className="lbl mb-5">Lowest Balance</div>
+            <div className="lbl mb-6">Lowest Balance</div>
             <div className="kpi-spark-row">
               <div
                 className="kpi-spark-value"
@@ -1657,7 +1656,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
           {" "}
           {activeYear}
           {" \xB7 year-to-date \xB7 "}
-          <span className="cf-text-mono text-10">spent / budget</span>
+          <span className="cf-text-mono fs-3xs">spent / budget</span>
         </div> : null;
       })()}
           {(() => {
@@ -1717,7 +1716,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
                   category={r.cat}
                   categories={categories}
                   categoryColors={categoryColors}
-                  className="text-9"
+                  className="fs-3xs"
                 />
                 <div className="dash-bva-amounts">
                   <span
@@ -1846,14 +1845,13 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
               </div>
               <div className="debtsnap-amounts">
                 {payoffTrend && <span
-                  title="Projected balance decline to payoff"
-                  style={{ display: "inline-flex", verticalAlign: "middle", marginRight: 2 }}
+                  title="Projected balance decline to payoff" className="inline-flex va-middle mr-2"
                 >
                   <Sparkline data={payoffTrend} color="var(--red)" height={18} width={44} />
                 </span>}
                 <span className="cf-text-mono-13 debt-item-bal">{fmt(bal)}</span>
                 {payoffDate && <span className="debtsnap-payoff">{"\u2713 "}{payoffDate}</span>}
-                {totalInterest != null && <span className="text-10 c-textLt">
+                {totalInterest != null && <span className="fs-3xs c-textLt">
                   +
                   {fmt(totalInterest)}
                   {" int."}
@@ -2152,7 +2150,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         </Card> : <div
         className="yoy-empty-wrap"
       >
-        <Icon name="calendar" size={14} style={{ color: "var(--textLt)", flexShrink: 0 }} />
+        <Icon name="calendar" size={14} className="text-muted shrink-0" />
         <span className="txl">Add a second year to unlock the Year-over-Year comparison.</span>
       </div>}
       </>

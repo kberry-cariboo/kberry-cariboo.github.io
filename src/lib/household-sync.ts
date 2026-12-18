@@ -8,7 +8,7 @@ import { receiptSig, receiptStoreAll, receiptStoreClear, receiptStoreDelete, rec
 import { describeClashes, mergeFields, sameRow, type ClashRule } from "./sync-merge.js";
 import { syncBaseClear, syncBaseGet, syncBasePut, type SyncBase } from "./sync-base.js";
 import { DEFAULT_ALERT_THRESHOLD, DEFAULT_BUDGET_COLS, DEFAULT_CATEGORIES, DEFAULT_CATEGORY_COLORS, DEFAULT_ENTRIES_COLS, MONTHS, useLS } from "./app-data.js";
-import { toast } from "../components/auth-misc.js";
+import { toast } from "./toast.js";
 import type { DebtFigures, HouseholdData, HouseholdPayload, MemberPrefs, OverridesByYear, Setters } from "../types.js";
   // ── Centralized Supabase auth calls ────────────────────────────────
   // Every supabase.auth touchpoint lives in this file (these helpers plus

@@ -5,7 +5,7 @@ import { fmt } from "../lib/format.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { FieldLabel, PillToggle, SheetHandle, Toggle } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
-import { toast } from "./auth-misc.js";
+import { toast } from "../lib/toast.js";
 import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
   // Minimal, dependency-free CSV parser (RFC 4180-ish): handles quoted
   // fields with embedded commas/newlines and doubled-quote escapes, since
@@ -13,6 +13,9 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
   // text.split(",").split("\n") breaks the moment a description contains a
   // comma — which for a "Vendor, Inc." style payee is common enough to matter.
   export function parseCSV(text) {
+    // A byte-order mark (Excel's "CSV UTF-8", several banks) would otherwise
+    // be glued to the first header and stop "Date" being recognised.
+    if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
     const rows = [];
     let row = [], field = "", inQuotes = false;
     for (let i = 0; i < text.length; i++) {
@@ -516,7 +519,7 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
       <div className="modal-card csvimport-modal-card" onClick={(e) => e.stopPropagation()}>
         <SheetHandle onDismiss={close} />
         <div className="cf-row-between mb-16">
-          <div className="modal-title-lg" style={{ marginBottom: 0 }}>Import bank file</div>
+          <div className="modal-title-lg mb-0">Import bank file</div>
           <button onClick={close} aria-label="Close" className="cf-close-x">✕</button>
         </div>
         {step === "upload" && <>
@@ -615,8 +618,7 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
           <div className="oem-footer-row">
             <button
               onClick={() => setStep("upload")}
-              className="cf-btn cf-btn--secondary"
-              style={{ marginRight: "auto" }}
+              className="cf-btn cf-btn--secondary mr-auto"
             >
               ← Back
             </button>
@@ -646,7 +648,7 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
                 return <span className="csvimport-counts">{` \u2014 ${v.length - sch - dup} new \u00B7 ${dup} likely duplicate${dup === 1 ? "" : "s"} \u00B7 ${sch} already scheduled`}</span>;
               })()}
             </span>
-            <label className="cf-row cf-gap-6" style={{ fontSize: 12 }}>
+            <label className="cf-row cf-gap-6 fs-3xs">
               <input
                 type="checkbox"
                 checked={skipDuplicates}
@@ -728,8 +730,7 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
           <div className="oem-footer-row">
             <button
               onClick={() => setStep("map")}
-              className="cf-btn cf-btn--secondary"
-              style={{ marginRight: "auto" }}
+              className="cf-btn cf-btn--secondary mr-auto"
             >
               ← Back
             </button>

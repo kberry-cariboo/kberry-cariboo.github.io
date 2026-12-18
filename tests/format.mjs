@@ -1,12 +1,12 @@
-// Money and date display (src/lib/format.tsx) across the locales and
+// Money and date display (src/lib/format.ts) across the locales and
 // currencies Settings offers. Every figure in the app goes through fmt, so a
 // regression here is a wrong number on every screen at once.
 //
 //   node tests/format.mjs
 import { loadSrc } from './load-src.mjs';
 
-const F = loadSrc(['src/lib/format.tsx'], {});
-const { fmt, fmtAxisK, fmtDate, fmtVarRange, setMoneyFormat, currencySymbol, roundMoney, moneySymbol, memberName, MINUS, CURRENCIES, NUMBER_LOCALES } = F;
+const F = loadSrc(['src/lib/format.ts'], {});
+const { fmt, fmtAxisK, fmtDate, fmtVarRange, setMoneyFormat, currencySymbol, roundMoney, moneySymbol, memberName, MINUS, CURRENCIES, NUMBER_LOCALES, csvCell, csvText } = F;
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -90,6 +90,14 @@ check('roundMoney: a numeric string', roundMoney('12.4') === 12);
   check('memberName: empty for an unknown id', memberName('zz', members) === '');
   check('memberName: empty in a household of one', memberName('a', [members[0]]) === '');
 }
+
+// ── CSV export cells ─────────────────────────────────────────────────────────
+check('csvCell: a formula is defused with a leading apostrophe', csvCell('=HYPERLINK("http://x","y")') === `"'=HYPERLINK(""http://x"",""y"")"`, csvCell('=HYPERLINK("http://x","y")'));
+check('csvCell: + - @ tab and CR starts are defused too', ['+1+1', '-cmd', '@SUM(A1)', '\tx', '\rx'].every((v) => csvCell(v).replace(/^"/, '').startsWith("'")), J(['+1+1', '-cmd', '@SUM(A1)'].map(csvCell)));
+check('csvCell: a negative number stays a number', csvCell(-12.5) === '-12.5' && csvCell('-12.50') === '-12.50', J([csvCell(-12.5), csvCell('-12.50')]));
+check('csvCell: plain text, commas and quotes', csvCell('Rent') === 'Rent' && csvCell('a,b') === '"a,b"' && csvCell('say "hi"') === '"say ""hi"""');
+check('csvCell: null and undefined are empty', csvCell(null) === '' && csvCell(undefined) === '');
+check('csvText: starts with a BOM so Excel reads UTF-8, rows end CRLF', csvText([['Café', 3]], ['Desc', 'Amt']) === '\uFEFFDesc,Amt\r\nCafé,3', J(csvText([['Café', 3]], ['Desc', 'Amt'])));
 
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} passed, ${failed} failed`);

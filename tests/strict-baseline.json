@@ -44,7 +44,6 @@
   "src/lib/dates.ts": 17,
   "src/lib/drift.ts": 17,
   "src/lib/entry-history.ts": 12,
-  "src/lib/format.tsx": 28,
   "src/lib/goals.ts": 24,
   "src/lib/holidays.ts": 49,
   "src/lib/household-sync.ts": 159,

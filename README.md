@@ -410,7 +410,7 @@ CF_TEST_PG=1 node tests/sync-sql.mjs
 ```
 
 Playwright is resolved from a local install, `PLAYWRIGHT_LIB`, or the global
-npm root. **CI pins the version** (`playwright@1.66.0` in
+npm root. **CI pins the version** (`playwright@1.66.1` in
 `.github/workflows/build.yml`); it used to install whatever npm had published
 that morning, which is how a suite passing locally on 1.56.1 threw on the
 runner when `page.accessibility` was removed upstream. Your global install can
@@ -419,7 +419,7 @@ browser test fails in CI and not here — run the suite against the pinned one:
 
 ```bash
 mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null
-PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright@1.66.0
+PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright@1.66.1
 cd -   # back to the repo
 PLAYWRIGHT_LIB=/tmp/pw/node_modules/playwright/index.mjs \
   CHROMIUM_PATH=/opt/pw-browsers/chromium node tests/regression.mjs

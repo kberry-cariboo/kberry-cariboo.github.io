@@ -208,7 +208,17 @@ self.addEventListener('push', (e) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const target = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  // The URL comes from a row any editor in the household can write, so it is
+  // held to this app's own scope: a notification that looks like the app's
+  // must not open someone else's page (a lookalike sign-in, say).
+  const scope = self.registration.scope;
+  let target = scope;
+  try {
+    const u = new URL((e.notification.data && e.notification.data.url) || './', scope);
+    if (u.href.startsWith(scope)) target = u.href;
+  } catch (err) {
+    // Not a URL at all; the app's home page is the safe answer.
+  }
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
       for (const c of cs) {

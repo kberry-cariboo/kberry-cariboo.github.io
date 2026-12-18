@@ -18,7 +18,8 @@ import { SharedView } from "./components/shared.js";
 import { DashboardView } from "./components/dashboard.js";
 import { HelpView } from "./components/help.js";
 import { AlertsPanel, ErrorBoundary, SettingsView } from "./components/settings.js";
-import { BudgetSubTabs, FeedbackToast, LockScreen, LoginView, PlanSubTabs, SelfTestView, UndoToast, toast } from "./components/auth-misc.js";
+import { BudgetSubTabs, FeedbackToast, LockScreen, LoginView, PlanSubTabs, SelfTestView, UndoToast } from "./components/auth-misc.js";
+import { toast } from "./lib/toast.js";
 import { LOCK_KEY, useIdleLock } from "./app/use-idle-lock.js";
 import { useRoute } from "./app/use-route.js";
 import { useDialogFocus } from "./app/use-dialog-focus.js";
@@ -795,11 +796,10 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       const n = new Date(today);
       n.setDate(today.getDate() + 30);
       return ev.date >= today && ev.date <= n && ev.balance < alertThresh;
-    }).length > 0 && <span className="tab-alert-dot" style={{ background: "var(--red)" }}>!</span>}
+    }).length > 0 && <span className="tab-alert-dot">!</span>}
                 {t.id === "flow" && globalSearch && <span
                   aria-label="Search active"
                   className="tab-search-dot"
-                  style={{ color: "var(--amber)" }}
                 >
                   <Icon name="search" size={11} />
                 </span>}

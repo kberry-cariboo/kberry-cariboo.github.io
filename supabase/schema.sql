@@ -802,6 +802,14 @@ alter table receipts enable row level security;
 alter table push_subscriptions enable row level security;
 alter table notification_schedule enable row level security;
 alter table notification_sends enable row level security;
+-- These two had no RLS, which in a Supabase project means the anon key can read
+-- and write them through the REST API: notification_schedule_items holds every
+-- household's upcoming bill names and amounts. Neither has a policy, because
+-- no client reads either directly — the service role (send-notifications) and
+-- this file's own functions, which run as the owner, are the only users, and
+-- both bypass RLS. tests/rls-coverage.sql keeps every public table covered.
+alter table notification_schedule_items enable row level security;
+alter table cf_migrations enable row level security;
 
 -- Helper: is the calling user a member of household `hid`?
 -- security definer + a fixed search_path so it can be used inside RLS policies
@@ -2930,7 +2938,9 @@ begin
     coalesce(r->>'occurrence_id', ''),
     coalesce(r->>'title', 'CashFlow'),
     coalesce(r->>'body', ''),
-    coalesce(nullif(r->>'url', ''), './')
+    -- A relative path inside the app only: the service worker opens this on
+    -- click, and an editor must not be able to point it at another site.
+    case when coalesce(r->>'url', '') ~ '^\./[A-Za-z0-9_./?#=&%-]*$' then r->>'url' else './' end
   from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) as r
   where cf_date(r->>'for_date') is not null
     and coalesce(r->>'kind', '') <> ''

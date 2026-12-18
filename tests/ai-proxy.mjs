@@ -23,7 +23,7 @@ const CALLERS = {
   'Bearer outsider': { ok: true, userId: 'u-outsider', member: false },
   'Bearer bad': { ok: false },
 };
-const run = async ({ auth = 'Bearer member', body, method = 'POST', key = 'sk-test', quota, origins, origin } = {}) => {
+const run = async ({ auth = 'Bearer member', body, method = 'POST', key = 'sk-test', quota, origins, origin, upstreamStatus = 200 } = {}) => {
   const sent = [];
   let quotaTaken = 0;
   const deps = {
@@ -32,8 +32,10 @@ const run = async ({ auth = 'Bearer member', body, method = 'POST', key = 'sk-te
     takeQuota: quota === undefined ? undefined : async () => { quotaTaken++; return quota; },
     identify: async (h) => CALLERS[h] || { ok: false },
     fetch: async (url, init) => {
-      sent.push({ url, body: JSON.parse(init.body) });
-      return new Response(JSON.stringify({ content: [{ type: 'text', text: 'hi' }] }), { status: 200 });
+      sent.push({ url, body: JSON.parse(init.body), headers: init.headers });
+      return upstreamStatus === 200
+        ? new Response(JSON.stringify({ content: [{ type: 'text', text: 'hi' }] }), { status: 200 })
+        : new Response(JSON.stringify({ error: { message: 'invalid x-api-key' } }), { status: upstreamStatus });
     },
   };
   const headers = Object.assign(auth ? { Authorization: auth } : {}, origin ? { Origin: origin } : {});
@@ -45,7 +47,7 @@ const run = async ({ auth = 'Bearer member', body, method = 'POST', key = 'sk-te
   try { json = await res.json(); } catch {}
   return { status: res.status, json, sent, quotaTaken, allowOrigin: res.headers.get('Access-Control-Allow-Origin') };
 };
-const call = { request: { model: 'claude-opus-5', max_tokens: 100, messages: [{ role: 'user', content: 'hi' }] } };
+const call = { request: { model: 'claude-opus-5-5', max_tokens: 100, messages: [{ role: 'user', content: 'hi' }] } };
 
 // ── Who is answered ──────────────────────────────────────────────────────────
 {
@@ -94,6 +96,27 @@ const call = { request: { model: 'claude-opus-5', max_tokens: 100, messages: [{ 
   const b = r.sent[0] && r.sent[0].body;
   check('max_tokens is capped and unreviewed parameters are dropped',
     b && b.max_tokens === MAX_OUTPUT_TOKENS && !('temperature' in b) && !('tools' in b), JSON.stringify(b));
+}
+{
+  const r = await run({ body: { request: { ...call.request, fallbacks: 'default' } } });
+  const s = r.sent[0];
+  check('fallbacks: "default" is forwarded with its beta header',
+    s && s.body.fallbacks === 'default' && s.headers['anthropic-beta'] === 'server-side-fallback-2026-07-01', JSON.stringify(s));
+}
+{
+  const r = await run({ body: { request: { ...call.request, fallbacks: [{ model: 'claude-some-other' }] } } });
+  const s = r.sent[0];
+  check('the array form of fallbacks (which names models) is dropped, and no beta is sent',
+    s && !('fallbacks' in s.body) && !('anthropic-beta' in s.headers), JSON.stringify(s));
+}
+{
+  const r = await run({ body: { request: { ...call.request, model: 'claude-opus-5' } } });
+  check('the previous model is still served, for installed copies not yet updated', r.status === 200 && r.sent.length === 1, `status ${r.status}`);
+}
+{
+  const r = await run({ body: call, upstreamStatus: 401 });
+  check('Anthropic rejecting the server key is a 502, not a 401 that reads as signed out',
+    r.status === 502 && /x-api-key/.test(r.json && r.json.error), `status ${r.status}`);
 }
 {
   const r = await run({ method: 'GET' });

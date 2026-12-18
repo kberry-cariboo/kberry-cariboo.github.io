@@ -12,7 +12,15 @@
 // ever sends one of these, but the allowlist is what makes that true rather
 // than merely intended — without it, anyone with a login could ask for the
 // most expensive model available and you'd pay for it.
-export const ALLOWED_MODELS = new Set(["claude-opus-5", "claude-sonnet-5", "claude-haiku-4-5"]);
+//
+// The current generation, plus claude-opus-5: an installed copy of the app
+// keeps sending the model it was built with until it next updates, and
+// refusing it would break AI for those users in the meantime. Drop it once
+// every client has had a release or two to pick up the new build.
+export const ALLOWED_MODELS = new Set(["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5"]);
+// The one beta this function will turn on, and only when the request asks for
+// server-side refusal fallbacks in their simplest form.
+export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 // Ceiling on a single response. The app's largest request (the yearly
 // assessment) asks for 4000; this leaves headroom without letting a caller
 // request a 128k-token essay on your bill.
@@ -89,6 +97,9 @@ export function sanitize(request: Record<string, unknown>): Record<string, unkno
   if (typeof request.system === "string" && request.system) out.system = request.system;
   if (request.thinking && typeof request.thinking === "object") out.thinking = request.thinking;
   if (request.output_config && typeof request.output_config === "object") out.output_config = request.output_config;
+  // Only the "default" form: the array form names models, which would be a
+  // way around the allowlist above.
+  if (request.fallbacks === "default") out.fallbacks = "default";
   return out;
 }
 
@@ -151,6 +162,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       "Content-Type": "application/json",
       "x-api-key": deps.anthropicKey,
       "anthropic-version": "2023-06-01",
+      ...(clean.fallbacks ? { "anthropic-beta": FALLBACK_BETA } : {}),
     },
     body: JSON.stringify(clean),
   });
@@ -167,7 +179,10 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     } catch {
       // Non-JSON error body; the status line above stands on its own.
     }
-    return json({ error: message }, res.status);
+    // 401/403 from Anthropic are about this function's key, not the caller's
+    // login; passing them through would read as "you're signed out".
+    const status = res.status === 401 || res.status === 403 ? 502 : res.status;
+    return json({ error: message }, status);
   }
 
   return new Response(text, { status: 200, headers: { ...cors, "Content-Type": "application/json" } });

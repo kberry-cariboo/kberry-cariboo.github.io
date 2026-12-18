@@ -8,7 +8,7 @@ import { HouseholdContext, MONTHS, WEEKDAYS, autoFocusOnDesktop, scheduleSentenc
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { FieldError, FieldLabel, SheetHandle, TemplatePicker, Toggle } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
-import { toast } from "./auth-misc.js";
+import { toast } from "../lib/toast.js";
 import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, nextOccurrence, presetOf, presetPatch, rememberCategory } from "./entry-form-parts.js";
 import { DateField } from "./date-field.js";
 import { AmountKeypad } from "./keypad.js";
@@ -268,8 +268,7 @@ import { AmountKeypad } from "./keypad.js";
         <div className="cf-row cf-gap-8 cf-wrap">
           <input
             id="entry-nl"
-            className="field-input"
-            style={{ flex: "1 1 220px" }}
+            className="field-input flex-grow-220"
             placeholder="hydro $180 every second Tuesday"
             value={nlText}
             disabled={nlBusy}
@@ -554,8 +553,7 @@ import { AmountKeypad } from "./keypad.js";
           <div className="cf-row cf-gap-8 cf-wrap">
             <select
               aria-label="Which occurrence in the month"
-              className={inpCls(false)}
-              style={{ flex: "0 1 130px" }}
+              className={inpCls(false) + " flex-fixed-130"}
               value={String(f.recurNth)}
               onChange={(e) => set({ recurNth: parseInt(e.target.value, 10) })}
             >
@@ -568,8 +566,7 @@ import { AmountKeypad } from "./keypad.js";
             </select>
             <select
               aria-label="Weekday"
-              className={inpCls(false)}
-              style={{ flex: "0 1 150px" }}
+              className={inpCls(false) + " flex-fixed-150"}
               value={String(f.recurDays[0] != null ? f.recurDays[0] : startWD || 0)}
               onChange={(e) => set({ recurDays: [parseInt(e.target.value, 10)] })}
             >

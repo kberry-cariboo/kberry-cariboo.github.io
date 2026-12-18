@@ -2,13 +2,15 @@ import { genId, useContext, useEffect, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { getCurrentBalance, humanShortDate, isOutflowEvent, todayStr } from "../lib/dates.js";
 import { ASSET_KINDS, assetKindLabel, netWorthSummary } from "../lib/networth.js";
-import { ExportBar, downloadCSV, fmt, fmtAxisK, moneySymbol, printView, roundMoney } from "../lib/format.js";
+import { downloadCSV, fmt, fmtAxisK, moneySymbol, printView, roundMoney } from "../lib/format.js";
+import { ExportBar } from "./export-bar.js";
 import { CartesianGrid, DEFAULT_ALERT_THRESHOLD, HouseholdContext, Legend, Line, LineChart, MONTHS, ResponsiveContainer, Tooltip, XAxis, YAxis, autoFocusOnDesktop, debtStrategyFinding, haptic, simulateDebtStrategy, useLS } from "../lib/app-data.js";
 import { Card, ChartTip, ConfirmDialog, EmptyState, FieldLabel, HelpTip, KpiCard, PillToggle, SectionTitle, SheetHandle, Sparkline } from "./primitives.js";
 import { ContextMenu } from "./forms.js";
 import { Icon } from "./misc-ui.js";
 import { DASH_AXIS_TICK_X, DASH_AXIS_TICK_Y, projectPayoffBalances } from "./plan-dashboard-shared.js";
-import { MoneyInput, toast } from "./auth-misc.js";
+import { MoneyInput } from "./auth-misc.js";
+import { toast } from "../lib/toast.js";
 import { goalProjection, lastMonth, milestoneCrossed, milestoneMessage, monthSurplus, nextMilestone, planSurplusSweep } from "../lib/goals.js";
 import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
 import { DateField } from "./date-field.js";
@@ -395,7 +397,7 @@ import { DateField } from "./date-field.js";
           })()}
         </div> : <>
         {gq && <div className="notice notice--sm mb-12" data-tone="warn" role="status">
-          <Icon name="search" size={12} style={{ marginRight: 4, verticalAlign: -2 }} />
+          <Icon name="search" size={12} className="icon-lead" />
           Filtering goals by "
           {globalSearch}
           {'" \u2014 '}
@@ -1114,7 +1116,7 @@ import { DateField } from "./date-field.js";
               onKeyDown={(e) => e.key === "Enter" && saveAssetForm()}
             />)}
           </div>
-          <div className="cf-row cf-gap-8 mt-16" style={{ justifyContent: "flex-end" }}>
+          <div className="cf-row cf-gap-8 mt-16 justify-end">
             <button className="cf-btn cf-btn--secondary" onClick={() => setShowAssetForm(false)}>
               Cancel
             </button>
@@ -1490,10 +1492,7 @@ import { DateField } from "./date-field.js";
         </div>}
         <Card className={"mb-20 mt-16" + (planSub === "debt" ? "" : " cf-hidden")}>
           <div
-            className="goal-header-row"
-            style={{
-        marginBottom: 12
-      }}
+            className="goal-header-row mb-12"
           >
             <SectionTitle className="mb-0">Debt Payoff Tracker</SectionTitle>
           </div>
@@ -1552,7 +1551,7 @@ import { DateField } from "./date-field.js";
             />
           </div> : <>
         {gq && <div className="notice notice--sm mb-10" data-tone="warn" role="status">
-          <Icon name="search" size={12} style={{ marginRight: 4, verticalAlign: -2 }} />
+          <Icon name="search" size={12} className="icon-lead" />
           Filtering debts by "
           {globalSearch}
           {'" \u2014 '}

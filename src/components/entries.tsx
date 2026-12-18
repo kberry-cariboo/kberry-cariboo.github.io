@@ -471,7 +471,7 @@ import { DateField } from "./date-field.js";
           + Add Entry
         </button>
         {globalSearch && <div className="notice notice--sm" data-tone="warn" role="status">
-          <Icon name="search" size={12} style={{ marginRight: 4, verticalAlign: -2 }} />
+          <Icon name="search" size={12} className="icon-lead" />
           Filtering by "
           {globalSearch}
           {'" \u2014 '}
@@ -557,7 +557,7 @@ import { DateField } from "./date-field.js";
         <div className="modal-card entryform-modal-card" onClick={(e) => e.stopPropagation()}>
           <SheetHandle onDismiss={close} />
           <div className="cf-row-between mb-16">
-            <div className="modal-title-lg" style={{ marginBottom: 0 }}>
+            <div className="modal-title-lg mb-0">
               {editing ? "Edit Entry" : "Add Entry"}
             </div>
             <button onClick={close} aria-label="Close" className="cf-close-x">✕</button>

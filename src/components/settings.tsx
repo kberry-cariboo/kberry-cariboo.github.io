@@ -13,7 +13,7 @@ import { ServerBackups } from "./server-backups.js";
 import { ACCOUNT_KINDS, ACTIVITY_LABELS, HouseholdContext, MONTHS, WEEKDAYS, accountName, accountOpenings, haptic, useLS, lowBalanceEpisodes, moveEntryAttachmentsToOverrides, useIsCoarsePointer } from "../lib/app-data.js";
 import { Card, ConfirmDialog, FieldLabel, HelpTip, SectionTitle, Sparkline, Toggle, getCatColor } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
-import { toast } from "./auth-misc.js";
+import { toast } from "../lib/toast.js";
 import { QuarantinePanel } from "./quarantine-panel.js";
 import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig } from "../types.js";
 import { DateField } from "./date-field.js";
@@ -278,8 +278,7 @@ import { DateField } from "./date-field.js";
         <label className="txm" htmlFor="holiday-region">Province or territory</label>
         <select
           id="holiday-region"
-          className="field-input settings-input"
-          style={{ flex: "0 1 240px" }}
+          className="field-input settings-input flex-fixed-240"
           value={holidayRegionCode}
           onChange={(e) => setHolidayRegionCode(e.target.value)}
         >
@@ -1354,8 +1353,7 @@ import { DateField } from "./date-field.js";
             <label className="field-label" htmlFor="set-currency">Currency</label>
             <select
               id="set-currency"
-              className="field-input settings-input"
-              style={{ minWidth: 220 }}
+              className="field-input settings-input min-w-220"
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
             >
@@ -1368,8 +1366,7 @@ import { DateField } from "./date-field.js";
             <label className="field-label" htmlFor="set-locale">Number format</label>
             <select
               id="set-locale"
-              className="field-input settings-input"
-              style={{ minWidth: 220 }}
+              className="field-input settings-input min-w-220"
               value={locale}
               onChange={(e) => setLocale(e.target.value)}
             >

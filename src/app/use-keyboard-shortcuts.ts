@@ -1,6 +1,6 @@
 import { useEffect } from "../lib/runtime.js";
 import { prefersReducedMotion } from "../lib/app-data.js";
-import { toast } from "../components/auth-misc.js";
+import { toast } from "../lib/toast.js";
   // The app-wide keyboard shortcuts: tab digits and letters, "/" for search,
   // arrows for the month, Escape, and Ctrl/⌘+Z for the undo toast — never
   // while typing, never under a dialog. Moved out of App as is.

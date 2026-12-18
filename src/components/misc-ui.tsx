@@ -1094,8 +1094,7 @@ import type { Account } from "../types.js";
                 </button>
               </div>
               {(scanErr || scanNote) && <div
-                className={scanErr ? "field-error-text" : "field-hint-text"}
-                style={{ flexBasis: "100%" }}
+                className={(scanErr ? "field-error-text" : "field-hint-text") + " basis-full"}
               >
                 {scanErr || scanNote}
               </div>}
@@ -1152,9 +1151,8 @@ import type { Account } from "../types.js";
             </button>}
             {onSkip && <button
               onClick={onSkip}
-              className="cf-btn cf-btn--secondary"
+              className="cf-btn cf-btn--secondary mr-auto"
               title="Remove just this date — the recurring entry keeps going"
-              style={{ marginRight: "auto" }}
             >
               ⏭ Skip this date
             </button>}

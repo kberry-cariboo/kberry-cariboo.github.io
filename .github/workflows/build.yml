@@ -129,6 +129,10 @@ jobs:
       - name: Lint source
         run: npm run lint
 
+      # lib/ never imports components/ or app/; components/ never imports app/.
+      - name: Dependency direction
+        run: node tests/layering.mjs
+
       # Global install (not a package.json dependency) matches how the rest of
       # this repo has no node_modules — tests/regression.mjs resolves it via
       # `npm root -g` when no local install is present.
@@ -140,8 +144,8 @@ jobs:
       # against the new version before you do — see README, "Making a change".
       - name: Install Playwright
         run: |
-          npm install -g playwright@1.66.0
-          npx playwright@1.66.0 install --with-deps chromium
+          npm install -g playwright@1.66.1
+          npx playwright@1.66.1 install --with-deps chromium
 
       # Needs neither a browser nor a database: it reads HOUSEHOLD_FIELDS out of
       # src/lib/household-sync.ts and cf_payload_keys() out of
@@ -408,6 +412,16 @@ jobs:
       - name: Check the schema round-trips what the client sends
         run: psql -v ON_ERROR_STOP=1 -f supabase/schema-test.sql
 
+      # The anon key reaches every public table over REST; RLS is the only
+      # boundary. Fails on any table created without it.
+      - name: Check every public table has row level security
+        run: psql -v ON_ERROR_STOP=1 -f tests/rls-coverage.sql
+
+      # What the push schedule stores, read back the way send-notifications
+      # reads it, and the click URL held to the app's own pages.
+      - name: Check the notification schedule
+        run: psql -v ON_ERROR_STOP=1 -f tests/notification-schedule.sql
+
       # Theme, forecast window, column orders, dashboard layout and Entries
       # filters are each member's own row, not household data. Asserts, as each
       # caller, that one member's preferences never reach another (by RPC or
@@ -585,8 +599,8 @@ jobs:
 
       - name: Install Playwright
         run: |
-          npm install -g playwright@1.66.0
-          npx playwright@1.66.0 install --with-deps chromium
+          npm install -g playwright@1.66.1
+          npx playwright@1.66.1 install --with-deps chromium
 
       - name: Run UI regression suite (shard)
         if: startsWith(matrix.part, 'regression')

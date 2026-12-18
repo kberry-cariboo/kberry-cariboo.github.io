@@ -2,6 +2,7 @@
 // inline script index.html carries. Imported in the order the files used to
 // be concatenated, so module evaluation keeps the order it always had.
 import "./lib/runtime.js";
+import "./lib/toast.js";
 import "./lib/supabase-config.js";
 import "./lib/migrate.js";
 import "./lib/holidays.js";
@@ -21,6 +22,7 @@ import "./lib/push.js";
 import "./lib/app-data.js";
 import "./lib/ai.js";
 import "./components/primitives.js";
+import "./components/export-bar.js";
 import "./components/forms.js";
 import "./components/csv-import.js";
 import "./components/entries.js";

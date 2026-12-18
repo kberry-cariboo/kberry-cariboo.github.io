@@ -2,7 +2,7 @@ import { createContext, useCallback, useEffect, useState } from "./runtime.js";
 import { DEFAULT_ACCOUNT_ID, DEFAULT_ACCOUNT_NAME, centsToDollars } from "./migrate.js";
 import { parseDate } from "./dates.js";
 import { MINUS, fmt, roundMoney } from "./format.js";
-import { toast } from "../components/auth-misc.js";
+import { toast } from "./toast.js";
 import type { Account, Member } from "../types.js";
   export interface CategoriesContextValue {
     categories: string[];

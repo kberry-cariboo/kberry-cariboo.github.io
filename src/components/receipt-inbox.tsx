@@ -10,7 +10,8 @@ import { fmt } from "../lib/format.js";
 import { HouseholdContext, compressReceiptImage } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, aiExtractReceipt } from "../lib/ai.js";
 import { Card, SectionTitle, SheetHandle } from "./primitives.js";
-import { MoneyInput, toast } from "./auth-misc.js";
+import { MoneyInput } from "./auth-misc.js";
+import { toast } from "../lib/toast.js";
 import {
   applyRead, draftEntry, inboxAll, inboxDelete, inboxEvent, inboxPut, matchCandidates, occIdFor, takeSharedReceipts,
   type InboxItem,
@@ -256,7 +257,7 @@ export function ReceiptInbox({ showCard = false, yearFlows = {}, completed = {},
           </div>;
         })}
       </div>
-      <div className="cf-row cf-gap-8 mt-16" style={{ justifyContent: "flex-end" }}>
+      <div className="cf-row cf-gap-8 mt-16 justify-end">
         <button className="cf-btn cf-btn--secondary" onClick={close}>Done</button>
       </div>
     </div>

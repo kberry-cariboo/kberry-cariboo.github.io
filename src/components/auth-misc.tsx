@@ -54,14 +54,6 @@ import type { Entry } from "../types.js";
       style={style}
     />;
   }
-  export function toast(message, kind = "success") {
-    try {
-      window.dispatchEvent(new CustomEvent("cf:toast", { detail: { message, kind } }));
-    } catch (err) {
-      // Toasts are advisory. If the event can't be dispatched the user
-      // simply doesn't see a confirmation.
-    }
-  }
   // Small FIFO queue (max 3) so a save-error toast can't be silently
   // overwritten by a routine success toast landing a moment later — each
   // queued message gets its own dwell time before the next one shows.
@@ -1252,7 +1244,7 @@ import type { Entry } from "../types.js";
           color: value === s.id ? "#fff" : "var(--textMid)"
         }}
       >
-        <Icon name={s.icon} size={15} style={{ verticalAlign: "middle", flexShrink: 0 }} />
+        <Icon name={s.icon} size={15} className="va-middle shrink-0" />
         <span className="bp-label">{" "}{s.label}</span>
       </button>)}
     </div>;
@@ -1311,7 +1303,7 @@ import type { Entry } from "../types.js";
           color: value === s.id ? "#fff" : "var(--textMid)"
         }}
       >
-        <Icon name={s.icon} size={15} style={{ verticalAlign: "middle", flexShrink: 0 }} />
+        <Icon name={s.icon} size={15} className="va-middle shrink-0" />
         <span className="bp-label">{" "}{s.label}</span>
       </button>)}
     </div>;

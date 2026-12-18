@@ -625,6 +625,7 @@
         .thead-row{background:var(--navy);}
         .kpi-tile{padding:var(--space-12) var(--space-14);}
         .today-line-strip{flex:1;height:2px;background:var(--amber);border-radius:1px;}
+        .danger-delete-account{margin-top:var(--space-20);padding-top:var(--space-16);border-top:1px solid var(--border);display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-10);}
         .modal-title-lg{font-size:var(--fs-lg);font-weight:700;color:var(--text);margin-bottom:var(--space-18);}
         .hidden{display:none;}
         /* .cf-btn size modifiers beyond --sm/--compact, for the sizes that
@@ -747,9 +748,9 @@
         /* The icons, the extra rows and the ⌘K row belong to the sidebar
            only; the horizontal strip stays words. */
         .tab-bar-icon,.tab-bar-btn--side,.tab-bar-kbd{display:none;}
-        .tab-alert-dot{margin-left:var(--space-6);color:var(--ink-on-accent);border-radius:var(--radius-10);padding:1px var(--space-6);
+        .tab-alert-dot{margin-left:var(--space-6);color:var(--inkOnDanger);background:var(--red);border-radius:var(--radius-10);padding:1px var(--space-6);
           font-size:var(--fs-3xs);font-weight:700;}
-        .tab-search-dot{margin-left:var(--space-6);display:inline-flex;}
+        .tab-search-dot{margin-left:var(--space-6);display:inline-flex;color:var(--amber);}
         /* An inline strip at the top of the view, not a card floating over it.
            As a fixed bottom-right panel this covered the numbers it exists to
            protect — the TOTAL row of Budget vs Actual, three balance figures on
@@ -1309,7 +1310,9 @@
         .ai-numbered-badge{min-width:22px;height:22px;border-radius:var(--radius-circle);background:var(--primary);color:var(--ink-on-accent);font-size:var(--fs-2xs);font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:var(--space-2);}
         .ai-item-text{font-size:var(--fs-sm);color:var(--text);line-height:1.6;}
         .ai-bullet-row{display:flex;gap:var(--space-10);align-items:flex-start;}
-        .ai-bullet-dot{border-radius:var(--radius-circle);flex-shrink:0;}
+        .ai-bullet-dot{width:6px;height:6px;margin-top:7px;border-radius:var(--radius-circle);flex-shrink:0;background:var(--navyLt);}
+        .ai-bullet-dot--warn{background:var(--amberInk);}
+        .ai-bullet-dot--good{background:var(--greenDk);}
         .ai-footer-disclaimer{font-size:var(--fs-2xs);color:var(--textLt);text-align:center;padding:var(--space-12) 0 var(--space-4);line-height:1.5;}
         /* 40px of padding inside a 24px card inside the page gutter put the
            feature labels in a 280px column on a 390px phone. It is an empty
@@ -1597,6 +1600,8 @@
           font-size:var(--fs-sm);font-weight:700;color:var(--bg);letter-spacing:.01em;white-space:nowrap;}
         .ledger-row-action--pay{background:var(--greenDk);}
         .ledger-row-action--skip{background:var(--amberInk);margin-left:auto;}
+        /* A skipped date in the Monthly view's "skipped this month" strip. */
+        .budget-skip-chip{background:var(--bgCard);border:1px solid var(--amber);border-radius:6px;padding:2px var(--space-8);}
         .budget-card-row.is-dragging{transition:none;}
         .budget-card-row.is-settling{transition:transform var(--dur-slow) var(--ease-emphasis);}
         .card-top-row{display:flex;align-items:center;gap:var(--space-8);justify-content:space-between;}
@@ -4056,48 +4061,84 @@
            never once applied. A utility that silently does nothing is worse
            than no utility, because the markup says it is there. */
         @layer utilities {
-        /* Layout helpers */
+        /* Grouped and ordered; one class per value. A component that needs a
+           combination gets a component class in `app` instead (see
+           .budget-skip-chip). Spacing and type go through the tokens, so they
+           scale with the user's font size like everything else. */
+
+        /* Display */
         .cf-hidden{display:none;}
-        
+        .inline-flex{display:inline-flex;}
+
+        /* Flex */
+        .flex-1{flex:1;}
+        .flex-55{flex:1 1 55%;}
+        .flex-45{flex:1 1 45%;}
+        .flex-grow-220{flex:1 1 220px;}
+        .flex-fixed-130{flex:0 1 130px;}
+        .flex-fixed-150{flex:0 1 150px;}
+        .flex-fixed-240{flex:0 1 240px;}
+        .basis-full{flex-basis:100%;}
+        .shrink-0{flex-shrink:0;}
+        .items-center{align-items:center;}
+        .justify-end{justify-content:flex-end;}
         .cf-gap-6{gap:var(--space-6);}
         .cf-gap-8{gap:var(--space-8);}
         .cf-gap-10{gap:var(--space-10);}
         .cf-gap-12{gap:var(--space-12);}
         .cf-gap-14{gap:var(--space-14);}
-        .flex-1{flex:1;}
+        .cf-gap-16{gap:var(--space-16);}
+
+        /* Sizing */
         .min-w-0{min-width:0;}
-        .mb-0{margin-bottom:0;}
-        .mb-5{margin-bottom:var(--space-6);}
-        .mb-6{margin-bottom:var(--space-6);}
-        .mb-8{margin-bottom:var(--space-8);}
-        .mb-12{margin-bottom:var(--space-12);}
-        .danger-delete-account{margin-top:var(--space-20);padding-top:var(--space-16);border-top:1px solid var(--border);display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-10);}
-        .mb-14{margin-bottom:var(--space-14);}
-        .mb-20{margin-bottom:var(--space-20);}
+        .min-w-160{min-width:160px;}
+        .min-w-220{min-width:220px;}
+        .max-w-180{max-width:180px;}
+        .w-120{width:120px;}
+
+        /* Spacing */
         .mt-2{margin-top:var(--space-2);}
         .mt-4{margin-top:var(--space-4);}
-        .pb-28{padding-bottom:var(--space-28);}
-        .text-9{font-size:var(--fs-3xs);}
-        .fw-600{font-weight:600;}
-        .shrink-0{flex-shrink:0;}
-        .fw-700{font-weight:700;}
         .mt-6{margin-top:var(--space-6);}
-        .flex-55{flex:1 1 55%;}
-        .flex-45{flex:1 1 45%;}
-        .text-center{text-align:center;}
-        .min-w-160{min-width:160px;}
-        .mb-10{margin-bottom:var(--space-10);}
         .mt-8{margin-top:var(--space-8);}
         .mt-10{margin-top:var(--space-10);}
         .mt-12{margin-top:var(--space-12);}
-        .cf-gap-16{gap:var(--space-16);}
         .mt-14{margin-top:var(--space-14);}
         .mt-16{margin-top:var(--space-16);}
-        .w-120{width:120px;}
         .mt-20{margin-top:var(--space-20);}
-        .btn-pad-24{padding:var(--space-10) var(--space-24);}
-        .text-10{font-size:var(--fs-3xs);}
+        .mb-0{margin-bottom:0;}
+        .mb-6{margin-bottom:var(--space-6);}
+        .mb-8{margin-bottom:var(--space-8);}
+        .mb-10{margin-bottom:var(--space-10);}
+        .mb-12{margin-bottom:var(--space-12);}
+        .mb-14{margin-bottom:var(--space-14);}
         .mb-16{margin-bottom:var(--space-16);}
+        .mb-20{margin-bottom:var(--space-20);}
+        .mr-2{margin-right:var(--space-2);}
+        .mr-auto{margin-right:auto;}
+        .pb-28{padding-bottom:var(--space-28);}
+        .btn-pad-24{padding:var(--space-10) var(--space-24);}
+
+        /* Type */
+        .fs-3xs{font-size:var(--fs-3xs);}
+        .fw-600{font-weight:600;}
+        .fw-700{font-weight:700;}
+        .text-center{text-align:center;}
+        .va-middle{vertical-align:middle;}
+        /* An icon leading a line of text: a hair of space and sat on the
+           baseline rather than above it. */
+        .icon-lead{margin-right:var(--space-4);vertical-align:-2px;}
+
+        /* Colour — the theme tokens, by meaning */
+        .text-default{color:var(--text);}
+        .text-muted{color:var(--textLt);}
+        .text-mint{color:var(--mint);}
+        .text-coral{color:var(--coral);}
+        .text-green{color:var(--greenDk);}
+        .text-red{color:var(--red);}
+        .text-amber-ink{color:var(--amberInk);}
+        .bg-navy{background:var(--navy);}
+        .bg-navy-mid{background:var(--navyMid);}
         }
 
         /* Structural invariants that no utility may break.

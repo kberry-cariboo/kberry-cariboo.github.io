@@ -51,15 +51,25 @@ type Sub = {
 
 type Item = { id: string; desc: string; cents: number };
 
+type ItemRow = { seq: number; entry_id: string | null; description: string; cents: number | string };
 type Row = {
   for_date: string;
   kind: string;
   occurrence_id: string;
   title: string;
   body: string;
-  items: Item[];
   url: string;
+  // The bills inside a digest live in their own table now (they used to be a
+  // jsonb `items` column); PostgREST embeds them through the foreign key.
+  notification_schedule_items: ItemRow[] | null;
 };
+
+function itemsOf(row: Row): Item[] {
+  return (row.notification_schedule_items ?? [])
+    .slice()
+    .sort((a, b) => a.seq - b.seq)
+    .map((i) => ({ id: i.entry_id ?? "", desc: i.description, cents: Number(i.cents) || 0 }));
+}
 
 // Mirror of `fmt` in src/lib/format.js — amounts are integer cents everywhere.
 // Both sides call the same ICU implementation of toLocaleString, so the output
@@ -145,7 +155,7 @@ async function run(): Promise<Record<string, number>> {
     const dates = [...new Set(devices.map((d) => d.localDate))];
     const { data: rows, error: rowErr } = await db
       .from("notification_schedule")
-      .select("for_date, kind, occurrence_id, title, body, items, url")
+      .select("for_date, kind, occurrence_id, title, body, url, notification_schedule_items(seq, entry_id, description, cents)")
       .eq("household_id", householdId)
       .in("for_date", dates);
     if (rowErr) throw rowErr;
@@ -171,7 +181,7 @@ async function run(): Promise<Record<string, number>> {
         // still outstanding.
         let title = row.title;
         let body = row.body;
-        const items = Array.isArray(row.items) ? row.items : [];
+        const items = itemsOf(row as Row);
         if (items.length) {
           const outstanding = items.filter((i) => !completed.has(i.id));
           if (!outstanding.length) {
@@ -264,6 +274,16 @@ async function run(): Promise<Record<string, number>> {
   return stats;
 }
 
+// Constant-time string comparison, so response timing says nothing about how
+// much of a guessed secret was right.
+function sameSecret(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
 Deno.serve(async (req) => {
   // Deployed with --no-verify-jwt so pg_cron can call it without a user
   // session; this shared secret is what actually keeps it private. pg_net
@@ -278,7 +298,7 @@ Deno.serve(async (req) => {
     console.error("CRON_SECRET is not set — refusing all requests.");
     return new Response("forbidden: CRON_SECRET not configured", { status: 403 });
   }
-  if (req.headers.get("x-cron-secret") !== expected) {
+  if (!sameSecret(req.headers.get("x-cron-secret") ?? "", expected)) {
     return new Response("forbidden", { status: 403 });
   }
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
