@@ -1217,13 +1217,13 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         />;
         if (col === "income") return <td
           key={col}
-          className="budget-col-income cf-text-mono-13 budget-totals-amt text-mint"
+          className="budget-col-income cf-text-mono-13 budget-totals-amt c-mint"
         >
           {fmt(s.income + s.transfersIn)}
         </td>;
         if (col === "expense") return <td
           key={col}
-          className="budget-col-expense cf-text-mono-13 budget-totals-amt text-coral"
+          className="budget-col-expense cf-text-mono-13 budget-totals-amt c-coral"
         >
           {fmt(s.expense + s.transfersOut)}
         </td>;
@@ -1231,8 +1231,8 @@ import type { Cents, Entry, FlowRow } from "../types.js";
           key={col}
           className="budget-col-amount cf-text-mono-13 budget-totals-amt budget-totals-split"
         >
-          <span className="text-mint">{fmt(s.income + s.transfersIn, true)}</span>
-          <span className="text-coral">{fmt(-(s.expense + s.transfersOut), true)}</span>
+          <span className="c-mint">{fmt(s.income + s.transfersIn, true)}</span>
+          <span className="c-coral">{fmt(-(s.expense + s.transfersOut), true)}</span>
         </td>;
         if (col === "balance") return <td
           key={col}

@@ -133,6 +133,10 @@ jobs:
       - name: Dependency direction
         run: node tests/layering.mjs
 
+      # Literal-only style props belong in src/styles.css.
+      - name: No static inline styles
+        run: node tests/inline-styles.mjs
+
       # Global install (not a package.json dependency) matches how the rest of
       # this repo has no node_modules — tests/regression.mjs resolves it via
       # `npm root -g` when no local install is present.
@@ -249,6 +253,15 @@ jobs:
       # Browser-free: the curve's compare summary and the signed Amount column.
       - name: Check the curve compare and the Amount column
         run: node tests/flow-helpers.mjs
+
+      # Browser-free: which bills and low-balance warnings are pushed, their
+      # wording, and click targets the server will keep.
+      - name: Check the push notification schedule
+        run: node tests/push.mjs
+
+      # Browser-free: server-backup helpers and the device-local quarantine.
+      - name: Check the backup and quarantine stores
+        run: node tests/backups-quarantine.mjs
 
       # Property-based (fast-check): expansion, editing from this month on,
       # ending a repeating entry, copying a year forward and the sync merge,

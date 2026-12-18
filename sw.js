@@ -1,5 +1,5 @@
 // CashFlow service worker. Built to sw.js at the repo root by build.js, which
-// substitutes v208-4ce29dc0e1d9 with the CF_VERSION constant in bootstrap-head.js
+// substitutes v208-ea3178879906 with the CF_VERSION constant in bootstrap-head.js
 // so the cache name and the app bundle always bump together.
 //
 // This has to be a real same-origin file: it used to be registered from a
@@ -9,7 +9,7 @@
 // way to receive Web Push — push events are delivered to the worker, not to a
 // page — and on Android it's the only way to show a notification at all
 // (Chrome for Android does not implement the `new Notification()` constructor).
-const CACHE = 'cf-v208-4ce29dc0e1d9';
+const CACHE = 'cf-v208-ea3178879906';
 const SHARE_CACHE = 'cf-share-inbox';
 
 self.addEventListener('install', (e) => {

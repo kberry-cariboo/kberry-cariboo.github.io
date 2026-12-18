@@ -1203,14 +1203,14 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
           <Card className="kpi-tile">
             <div className="lbl mb-6">Annual Income</div>
             <div className="kpi-spark-row">
-              <div className="kpi-spark-value text-green">{fmt(totalIncome)}</div>
+              <div className="kpi-spark-value c-greenDk">{fmt(totalIncome)}</div>
               <Sparkline data={summaries.map((m) => m.income)} height={28} width={64} />
             </div>
           </Card>
           <Card className="kpi-tile">
             <div className="lbl mb-6">Annual Expenses</div>
             <div className="kpi-spark-row">
-              <div className="kpi-spark-value text-default">{fmt(totalExpense)}</div>
+              <div className="kpi-spark-value c-text">{fmt(totalExpense)}</div>
               <Sparkline data={summaries.map((m) => m.expense)} height={28} width={64} />
             </div>
           </Card>
@@ -2150,7 +2150,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         </Card> : <div
         className="yoy-empty-wrap"
       >
-        <Icon name="calendar" size={14} className="text-muted shrink-0" />
+        <Icon name="calendar" size={14} className="c-textLt shrink-0" />
         <span className="txl">Add a second year to unlock the Year-over-Year comparison.</span>
       </div>}
       </>

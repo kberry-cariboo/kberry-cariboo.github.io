@@ -597,26 +597,6 @@
         .cf-col{display:flex;flex-direction:column;}
         .cf-wrap{flex-wrap:wrap;}
         .cf-page{max-width:var(--container-w);width:100%;margin:0 auto;}
-        /* One vertical rhythm for the panel stack.
-           Measured across ten views, the gap between one panel and the next
-           was 0, 4, 8, 10, 12, 14, 16 or 20px depending on which margin class
-           the widget happened to carry — .mb-16 on some, a bespoke
-           margin-bottom on .glance-grid (14), .ending-soon-row (20) and
-           .dash-toolbar (10), and nothing at all on the runway card, which
-           left it touching the panel below it. None of that was a decision;
-           it is what accumulated.
-           The stack sets the spacing now and the panels stop carrying it, so
-           adding one cannot introduce a ninth value. Type and class selectors
-           only, so it beats .mb-16 and its bespoke siblings on specificity
-           without !important — a panel that genuinely needs different spacing
-           can still say so with a more specific rule. */
-        .lh-15{line-height:1.5;}
-        /* Bare text-color utilities — no font-size, so they compose safely
-           with whatever type context they're used in */
-        .c-text{color:var(--text);}
-        .c-textMid{color:var(--textMid);}
-        .c-textLt{color:var(--textLt);}
-        .c-greenDk{color:var(--greenDk);}
         .table-collapse{width:100%;border-collapse:collapse;}
         /* Compound type styles that recur as a unit (extends the existing
            .tx/.txm/.txl/.lbl/.hint scale from round 3) */
@@ -1737,7 +1717,7 @@
         .budget-col-cat{padding:var(--space-8) var(--space-14);}
         /* Review §2.3: the category reads at the description's size, in a
            quieter colour, with its dot — not as a 9px caption. */
-        .budget-cat-chip{font-size:inherit;color:var(--textMid);}
+        .budget-cat-chip{font-size:var(--fs-sm);color:var(--textMid);}
         .ai-setup-options{margin:var(--space-6) 0 0;padding-left:1.1em;display:flex;flex-direction:column;gap:var(--space-4);}
         .ef-amount-calc{margin-top:var(--space-4);font-size:var(--fs-sm);font-weight:600;color:var(--textMid);}
         .rdel-opts{display:flex;flex-direction:column;gap:var(--space-8);margin:var(--space-12) 0 0;}
@@ -4124,19 +4104,22 @@
         .fw-600{font-weight:600;}
         .fw-700{font-weight:700;}
         .text-center{text-align:center;}
+        .lh-15{line-height:1.5;}
         .va-middle{vertical-align:middle;}
         /* An icon leading a line of text: a hair of space and sat on the
            baseline rather than above it. */
         .icon-lead{margin-right:var(--space-4);vertical-align:-2px;}
 
-        /* Colour — the theme tokens, by meaning */
-        .text-default{color:var(--text);}
-        .text-muted{color:var(--textLt);}
-        .text-mint{color:var(--mint);}
-        .text-coral{color:var(--coral);}
-        .text-green{color:var(--greenDk);}
-        .text-red{color:var(--red);}
-        .text-amber-ink{color:var(--amberInk);}
+        /* Colour — bare text-colour utilities named after their token. No
+           font-size, so they compose safely with any type context. */
+        .c-text{color:var(--text);}
+        .c-textMid{color:var(--textMid);}
+        .c-textLt{color:var(--textLt);}
+        .c-greenDk{color:var(--greenDk);}
+        .c-mint{color:var(--mint);}
+        .c-coral{color:var(--coral);}
+        .c-red{color:var(--red);}
+        .c-amberInk{color:var(--amberInk);}
         .bg-navy{background:var(--navy);}
         .bg-navy-mid{background:var(--navyMid);}
         }
@@ -4155,6 +4138,17 @@
            matches a direct child of a view's page element, so .mb-20 on
            anything that is not a top-level panel still does what it says. */
         @layer layout {
+        /* One vertical rhythm for the panel stack.
+           Measured across ten views, the gap between one panel and the next
+           was 0, 4, 8, 10, 12, 14, 16 or 20px depending on which margin class
+           the widget happened to carry — .mb-16 on some, a bespoke
+           margin-bottom on .glance-grid (14), .ending-soon-row (20) and
+           .dash-toolbar (10), and nothing at all on the runway card, which
+           left it touching the panel below it. None of that was a decision;
+           it is what accumulated.
+           The stack sets the spacing now and the panels stop carrying it, so
+           adding one cannot introduce a ninth value. A panel that genuinely needs different
+           spacing still can, from a layer after this one. */
         main>.cf-page>*{margin-top:0;margin-bottom:var(--space-16);}
         main>.cf-page>*:last-child{margin-bottom:0;}
 

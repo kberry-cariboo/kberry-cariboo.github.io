@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-2AiF2TDcMHH/oXCUXpHAvJUX6yi0YxY3r7BKpvRItvI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-Ieo0t0oTezpLQZI53dUGP0kBaQc0N5YN1OdiTNxYOZw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -639,26 +639,6 @@
         .cf-col{display:flex;flex-direction:column;}
         .cf-wrap{flex-wrap:wrap;}
         .cf-page{max-width:var(--container-w);width:100%;margin:0 auto;}
-        /* One vertical rhythm for the panel stack.
-           Measured across ten views, the gap between one panel and the next
-           was 0, 4, 8, 10, 12, 14, 16 or 20px depending on which margin class
-           the widget happened to carry — .mb-16 on some, a bespoke
-           margin-bottom on .glance-grid (14), .ending-soon-row (20) and
-           .dash-toolbar (10), and nothing at all on the runway card, which
-           left it touching the panel below it. None of that was a decision;
-           it is what accumulated.
-           The stack sets the spacing now and the panels stop carrying it, so
-           adding one cannot introduce a ninth value. Type and class selectors
-           only, so it beats .mb-16 and its bespoke siblings on specificity
-           without !important — a panel that genuinely needs different spacing
-           can still say so with a more specific rule. */
-        .lh-15{line-height:1.5;}
-        /* Bare text-color utilities — no font-size, so they compose safely
-           with whatever type context they're used in */
-        .c-text{color:var(--text);}
-        .c-textMid{color:var(--textMid);}
-        .c-textLt{color:var(--textLt);}
-        .c-greenDk{color:var(--greenDk);}
         .table-collapse{width:100%;border-collapse:collapse;}
         /* Compound type styles that recur as a unit (extends the existing
            .tx/.txm/.txl/.lbl/.hint scale from round 3) */
@@ -1779,7 +1759,7 @@
         .budget-col-cat{padding:var(--space-8) var(--space-14);}
         /* Review §2.3: the category reads at the description's size, in a
            quieter colour, with its dot — not as a 9px caption. */
-        .budget-cat-chip{font-size:inherit;color:var(--textMid);}
+        .budget-cat-chip{font-size:var(--fs-sm);color:var(--textMid);}
         .ai-setup-options{margin:var(--space-6) 0 0;padding-left:1.1em;display:flex;flex-direction:column;gap:var(--space-4);}
         .ef-amount-calc{margin-top:var(--space-4);font-size:var(--fs-sm);font-weight:600;color:var(--textMid);}
         .rdel-opts{display:flex;flex-direction:column;gap:var(--space-8);margin:var(--space-12) 0 0;}
@@ -4166,19 +4146,22 @@
         .fw-600{font-weight:600;}
         .fw-700{font-weight:700;}
         .text-center{text-align:center;}
+        .lh-15{line-height:1.5;}
         .va-middle{vertical-align:middle;}
         /* An icon leading a line of text: a hair of space and sat on the
            baseline rather than above it. */
         .icon-lead{margin-right:var(--space-4);vertical-align:-2px;}
 
-        /* Colour — the theme tokens, by meaning */
-        .text-default{color:var(--text);}
-        .text-muted{color:var(--textLt);}
-        .text-mint{color:var(--mint);}
-        .text-coral{color:var(--coral);}
-        .text-green{color:var(--greenDk);}
-        .text-red{color:var(--red);}
-        .text-amber-ink{color:var(--amberInk);}
+        /* Colour — bare text-colour utilities named after their token. No
+           font-size, so they compose safely with any type context. */
+        .c-text{color:var(--text);}
+        .c-textMid{color:var(--textMid);}
+        .c-textLt{color:var(--textLt);}
+        .c-greenDk{color:var(--greenDk);}
+        .c-mint{color:var(--mint);}
+        .c-coral{color:var(--coral);}
+        .c-red{color:var(--red);}
+        .c-amberInk{color:var(--amberInk);}
         .bg-navy{background:var(--navy);}
         .bg-navy-mid{background:var(--navyMid);}
         }
@@ -4197,6 +4180,17 @@
            matches a direct child of a view's page element, so .mb-20 on
            anything that is not a top-level panel still does what it says. */
         @layer layout {
+        /* One vertical rhythm for the panel stack.
+           Measured across ten views, the gap between one panel and the next
+           was 0, 4, 8, 10, 12, 14, 16 or 20px depending on which margin class
+           the widget happened to carry — .mb-16 on some, a bespoke
+           margin-bottom on .glance-grid (14), .ending-soon-row (20) and
+           .dash-toolbar (10), and nothing at all on the runway card, which
+           left it touching the panel below it. None of that was a decision;
+           it is what accumulated.
+           The stack sets the spacing now and the panels stop carrying it, so
+           adding one cannot introduce a ninth value. A panel that genuinely needs different
+           spacing still can, from a layer after this one. */
         main>.cf-page>*{margin-top:0;margin-bottom:var(--space-16);}
         main>.cf-page>*:last-child{margin-bottom:0;}
 
@@ -14931,7 +14925,7 @@ ${list}` }],
             "td",
             {
               key: col,
-              className: "budget-col-income cf-text-mono-13 budget-totals-amt text-mint"
+              className: "budget-col-income cf-text-mono-13 budget-totals-amt c-mint"
             },
             fmt(s.income + s.transfersIn)
           );
@@ -14939,7 +14933,7 @@ ${list}` }],
             "td",
             {
               key: col,
-              className: "budget-col-expense cf-text-mono-13 budget-totals-amt text-coral"
+              className: "budget-col-expense cf-text-mono-13 budget-totals-amt c-coral"
             },
             fmt(s.expense + s.transfersOut)
           );
@@ -14949,8 +14943,8 @@ ${list}` }],
               key: col,
               className: "budget-col-amount cf-text-mono-13 budget-totals-amt budget-totals-split"
             },
-            /* @__PURE__ */ React.createElement("span", { className: "text-mint" }, fmt(s.income + s.transfersIn, true)),
-            /* @__PURE__ */ React.createElement("span", { className: "text-coral" }, fmt(-(s.expense + s.transfersOut), true))
+            /* @__PURE__ */ React.createElement("span", { className: "c-mint" }, fmt(s.income + s.transfersIn, true)),
+            /* @__PURE__ */ React.createElement("span", { className: "c-coral" }, fmt(-(s.expense + s.transfersOut), true))
           );
           if (col === "balance") return /* @__PURE__ */ React.createElement(
             "td",
@@ -15972,7 +15966,7 @@ ${list}` }],
     ), range && /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--secondary cf-btn--tiny", onClick: () => {
       setRange(null);
       setComparePick(false);
-    } }, "Clear")), rangeSum && /* @__PURE__ */ React.createElement("div", { className: "curve-compare-sum", "data-testid": "curve-compare" }, /* @__PURE__ */ React.createElement("div", { className: "curve-compare-head" }, /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13" }, fmt(rangeSum.start)), " → ", /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13" }, fmt(rangeSum.end)), " ", /* @__PURE__ */ React.createElement("strong", { style: { color: rangeSum.change >= 0 ? "var(--greenDk)" : "var(--red)" } }, fmt(rangeSum.change, true)), /* @__PURE__ */ React.createElement("span", { className: "txl" }, ` over ${rangeSum.days} ${rangeSum.days === 1 ? "day" : "days"}`)), /* @__PURE__ */ React.createElement("div", { className: "curve-compare-lines" }, /* @__PURE__ */ React.createElement("span", null, "In ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13 text-green" }, fmt(rangeSum.moneyIn))), /* @__PURE__ */ React.createElement("span", null, "Out ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13" }, fmt(rangeSum.moneyOut))), /* @__PURE__ */ React.createElement("span", null, `${rangeSum.count} ${rangeSum.count === 1 ? "payment" : "payments"}`), /* @__PURE__ */ React.createElement("span", null, "Lowest ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13", style: { color: rangeSum.low < 0 ? "var(--red)" : rangeSum.low < alertThreshold ? "var(--amberInk)" : "var(--text)" } }, fmt(rangeSum.low)), ` on ${fmtDate(rangeSum.lowDate, null)}`), rangeSum.biggest && /* @__PURE__ */ React.createElement("span", null, "Biggest: ", /* @__PURE__ */ React.createElement("b", null, rangeSum.biggest.desc), ` ${fmt(rangeSum.biggest.amount)}`))))), /* @__PURE__ */ React.createElement("div", { className: "forecast-exportbar-row" }, /* @__PURE__ */ React.createElement(
+    } }, "Clear")), rangeSum && /* @__PURE__ */ React.createElement("div", { className: "curve-compare-sum", "data-testid": "curve-compare" }, /* @__PURE__ */ React.createElement("div", { className: "curve-compare-head" }, /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13" }, fmt(rangeSum.start)), " → ", /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13" }, fmt(rangeSum.end)), " ", /* @__PURE__ */ React.createElement("strong", { style: { color: rangeSum.change >= 0 ? "var(--greenDk)" : "var(--red)" } }, fmt(rangeSum.change, true)), /* @__PURE__ */ React.createElement("span", { className: "txl" }, ` over ${rangeSum.days} ${rangeSum.days === 1 ? "day" : "days"}`)), /* @__PURE__ */ React.createElement("div", { className: "curve-compare-lines" }, /* @__PURE__ */ React.createElement("span", null, "In ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13 c-greenDk" }, fmt(rangeSum.moneyIn))), /* @__PURE__ */ React.createElement("span", null, "Out ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13" }, fmt(rangeSum.moneyOut))), /* @__PURE__ */ React.createElement("span", null, `${rangeSum.count} ${rangeSum.count === 1 ? "payment" : "payments"}`), /* @__PURE__ */ React.createElement("span", null, "Lowest ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13", style: { color: rangeSum.low < 0 ? "var(--red)" : rangeSum.low < alertThreshold ? "var(--amberInk)" : "var(--text)" } }, fmt(rangeSum.low)), ` on ${fmtDate(rangeSum.lowDate, null)}`), rangeSum.biggest && /* @__PURE__ */ React.createElement("span", null, "Biggest: ", /* @__PURE__ */ React.createElement("b", null, rangeSum.biggest.desc), ` ${fmt(rangeSum.biggest.amount)}`))))), /* @__PURE__ */ React.createElement("div", { className: "forecast-exportbar-row" }, /* @__PURE__ */ React.createElement(
       ExportBar,
       {
         onAdd: addEntry ? () => setShowAddEntry(true) : null,
@@ -16080,7 +16074,7 @@ ${list}` }],
           ));
         })()
       );
-    })))), /* @__PURE__ */ React.createElement("div", { className: "forecast-legend" }, "vs Target — how far past its month’s budget target this occurrence leaves its category. ", /* @__PURE__ */ React.createElement("span", { className: "c-textLt" }, "✓"), " within target · ", /* @__PURE__ */ React.createElement("span", { className: "text-amber-ink fw-600" }, "+1–20%"), " slightly over · ", /* @__PURE__ */ React.createElement("span", { className: "text-red fw-600" }, "more than +20%"), " well over · ", /* @__PURE__ */ React.createElement("span", { className: "c-textLt" }, "—"), " money in, or no target set"), /* @__PURE__ */ React.createElement(
+    })))), /* @__PURE__ */ React.createElement("div", { className: "forecast-legend" }, "vs Target — how far past its month’s budget target this occurrence leaves its category. ", /* @__PURE__ */ React.createElement("span", { className: "c-textLt" }, "✓"), " within target · ", /* @__PURE__ */ React.createElement("span", { className: "c-amberInk fw-600" }, "+1–20%"), " slightly over · ", /* @__PURE__ */ React.createElement("span", { className: "c-red fw-600" }, "more than +20%"), " well over · ", /* @__PURE__ */ React.createElement("span", { className: "c-textLt" }, "—"), " money in, or no target set"), /* @__PURE__ */ React.createElement(
       GridPagination,
       {
         pageInfo: pgInfo,
@@ -17684,7 +17678,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           isOffline
         }
       ),
-      kpis: () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "kpi-grid-4" }, /* @__PURE__ */ React.createElement(Card, { className: "kpi-tile" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-6" }, "Annual Income"), /* @__PURE__ */ React.createElement("div", { className: "kpi-spark-row" }, /* @__PURE__ */ React.createElement("div", { className: "kpi-spark-value text-green" }, fmt(totalIncome)), /* @__PURE__ */ React.createElement(Sparkline, { data: summaries.map((m) => m.income), height: 28, width: 64 }))), /* @__PURE__ */ React.createElement(Card, { className: "kpi-tile" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-6" }, "Annual Expenses"), /* @__PURE__ */ React.createElement("div", { className: "kpi-spark-row" }, /* @__PURE__ */ React.createElement("div", { className: "kpi-spark-value text-default" }, fmt(totalExpense)), /* @__PURE__ */ React.createElement(Sparkline, { data: summaries.map((m) => m.expense), height: 28, width: 64 }))), /* @__PURE__ */ React.createElement(Card, { className: "kpi-tile" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-6" }, "Net Surplus/Deficit"), /* @__PURE__ */ React.createElement("div", { className: "kpi-spark-row" }, /* @__PURE__ */ React.createElement(
+      kpis: () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "kpi-grid-4" }, /* @__PURE__ */ React.createElement(Card, { className: "kpi-tile" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-6" }, "Annual Income"), /* @__PURE__ */ React.createElement("div", { className: "kpi-spark-row" }, /* @__PURE__ */ React.createElement("div", { className: "kpi-spark-value c-greenDk" }, fmt(totalIncome)), /* @__PURE__ */ React.createElement(Sparkline, { data: summaries.map((m) => m.income), height: 28, width: 64 }))), /* @__PURE__ */ React.createElement(Card, { className: "kpi-tile" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-6" }, "Annual Expenses"), /* @__PURE__ */ React.createElement("div", { className: "kpi-spark-row" }, /* @__PURE__ */ React.createElement("div", { className: "kpi-spark-value c-text" }, fmt(totalExpense)), /* @__PURE__ */ React.createElement(Sparkline, { data: summaries.map((m) => m.expense), height: 28, width: 64 }))), /* @__PURE__ */ React.createElement(Card, { className: "kpi-tile" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-6" }, "Net Surplus/Deficit"), /* @__PURE__ */ React.createElement("div", { className: "kpi-spark-row" }, /* @__PURE__ */ React.createElement(
         "div",
         {
           className: "kpi-spark-value",
@@ -18526,7 +18520,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         {
           className: "yoy-empty-wrap"
         },
-        /* @__PURE__ */ React.createElement(Icon, { name: "calendar", size: 14, className: "text-muted shrink-0" }),
+        /* @__PURE__ */ React.createElement(Icon, { name: "calendar", size: 14, className: "c-textLt shrink-0" }),
         /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Add a second year to unlock the Year-over-Year comparison.")
       ))
     };

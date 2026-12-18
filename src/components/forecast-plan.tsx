@@ -488,7 +488,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
               <span className="txl">{` over ${rangeSum.days} ${rangeSum.days === 1 ? "day" : "days"}`}</span>
             </div>
             <div className="curve-compare-lines">
-              <span>{"In "}<b className="cf-text-mono-13 text-green">{fmt(rangeSum.moneyIn)}</b></span>
+              <span>{"In "}<b className="cf-text-mono-13 c-greenDk">{fmt(rangeSum.moneyIn)}</b></span>
               <span>{"Out "}<b className="cf-text-mono-13">{fmt(rangeSum.moneyOut)}</b></span>
               <span>{`${rangeSum.count} ${rangeSum.count === 1 ? "payment" : "payments"}`}</span>
               <span>{"Lowest "}<b className="cf-text-mono-13" style={{ color: rangeSum.low < 0 ? "var(--red)" : rangeSum.low < alertThreshold ? "var(--amberInk)" : "var(--text)" }}>{fmt(rangeSum.low)}</b>{` on ${fmtDate(rangeSum.lowDate, null)}`}</span>
@@ -632,9 +632,9 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
           {"vs Target \u2014 how far past its month\u2019s budget target this occurrence leaves its category. "}
           <span className="c-textLt">✓</span>
           {" within target \u00b7 "}
-          <span className="text-amber-ink fw-600">+1–20%</span>
+          <span className="c-amberInk fw-600">+1–20%</span>
           {" slightly over \u00b7 "}
-          <span className="text-red fw-600">more than +20%</span>
+          <span className="c-red fw-600">more than +20%</span>
           {" well over \u00b7 "}
           <span className="c-textLt">—</span>
           {" money in, or no target set"}
