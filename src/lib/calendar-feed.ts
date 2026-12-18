@@ -14,7 +14,7 @@
 
   // The calendar text for the feed. A subscribed calendar is read for months
   // after it was last published, so it covers twelve months from today.
-  export function feedIcs(flows, { completed = {}, includeIncome = false, format, now = new Date() }) {
+  export function feedIcs(flows: Record<string, any[]>, { completed = {}, includeIncome = false, format, now = new Date() }: { completed?: Record<string, boolean>; includeIncome?: boolean; format?: (cents: number) => string; now?: Date }) {
     const events = billEventsFromFlows(flows, { from: now, completed, includeIncome, format });
     return buildIcs(events, { calName: "CashFlow bills", now });
   }

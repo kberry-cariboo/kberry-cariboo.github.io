@@ -120,6 +120,11 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Strict null checks and no implicit any, held file by file: no file may
+      # gain errors, and a new file must have none (tests/strict-baseline.json).
+      - name: Strict-mode ratchet
+        run: node tests/strict-ratchet.mjs
+
       # Correctness-only lint, plus unused names, on every module.
       - name: Lint source
         run: npm run lint
@@ -240,6 +245,20 @@ jobs:
       # Browser-free: the curve's compare summary and the signed Amount column.
       - name: Check the curve compare and the Amount column
         run: node tests/flow-helpers.mjs
+
+      # Property-based (fast-check): expansion, editing from this month on,
+      # ending a repeating entry, copying a year forward and the sync merge,
+      # checked against generated entries rather than a few hand-picked ones.
+      # CI runs ten times the local case count.
+      - name: Check the scheduling and merge rules hold for any entry
+        run: node tests/properties.mjs
+        env:
+          CF_PROP_RUNS: "2000"
+
+      # Browser-free: the backup file, sync's payload helpers, the receipt and
+      # sync-base stores on an in-memory IndexedDB, and reading Claude's replies.
+      - name: Check backups, sync helpers, local stores and AI replies
+        run: node tests/sync-backup-ai.mjs
 
       # Browser-free: the ⌘K palette's matching and ranking.
       - name: Check the command palette finds what is typed
@@ -423,6 +442,15 @@ jobs:
       # nothing.
       - name: Check per-field save versions
         run: psql -v ON_ERROR_STOP=1 -f tests/field-versions.sql
+
+      # A live save the app would never send (an impossible date, an end
+      # before the start, a weekday of 9) is refused whole, with the reasons.
+      - name: Check the server refuses a malformed save
+        run: psql -v ON_ERROR_STOP=1 -f tests/payload-validation.sql
+
+      # Nightly server backups: taken when changed, thirty kept, members only.
+      - name: Check the server's nightly backups
+        run: psql -v ON_ERROR_STOP=1 -f tests/server-backups.sql
 
       - name: Check every payload field survives a save and a load
         run: CF_TEST_PG=1 node tests/payload-roundtrip.mjs

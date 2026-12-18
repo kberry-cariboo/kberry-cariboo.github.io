@@ -228,7 +228,16 @@ import { daysInMonth, expandEntries } from "./dates.js";
       const srcAmt = srcAmountFor(byMonth, ev.month, i - 1);
       if (srcAmt === void 0) return;
       if (plannedAdds[ev.id]) return;
+      // The same date edited in the source year is copied across date for
+      // date (copyOccurrenceOverridesToYear), and that copy wins. plannedAdds
+      // only holds what the copy changes this time, so on a second run, with
+      // the copy already in place, this used to overwrite it with the month's
+      // profile amount, and the run after that copied it back: the year never
+      // settled. When the target already holds the copy, leave it be.
       const existing = existingToOvs[ev.id];
+      const srcKey = ev.id.slice(0, -(`-${toYear}-${ev.date.getMonth()}-${ev.date.getDate()}`).length) + `-${fromYear}-${ev.date.getMonth()}-${ev.date.getDate()}`;
+      const dated = fromOvs && fromOvs[srcKey];
+      if (existing && dated && dated.amount !== void 0 && existing.amount === dated.amount) return;
       if (existing) {
         // _savedAt marks a user-made override — protected. Sync-written ones
         // may be refreshed so later source-year edits still mirror forward.

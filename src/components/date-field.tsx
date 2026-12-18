@@ -39,7 +39,7 @@ export function DateField({ value, onChange, id, className = "field-input", min,
     if (!editing) { setText(formatDateField(value, locale)); setBad(false); }
   }, [value, locale, editing]);
   const emit = (iso: string) => { if (onChange && iso !== value) onChange({ target: { value: iso } }); };
-  const onText = (e) => {
+  const onText = (e: React.ChangeEvent<HTMLInputElement>) => {
     const t = e.target.value;
     setText(t);
     setBad(false);

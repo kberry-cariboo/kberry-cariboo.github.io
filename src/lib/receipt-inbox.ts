@@ -32,7 +32,7 @@ export interface InboxItem {
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const pad = (n) => String(n).padStart(2, "0");
+const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const dayMs = 864e5;
 const dayDiff = (a: Date, b: Date) =>

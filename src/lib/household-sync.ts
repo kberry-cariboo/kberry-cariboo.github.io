@@ -1041,7 +1041,7 @@ import type { DebtFigures, HouseholdData, HouseholdPayload, MemberPrefs, Overrid
         setStatus("ok");
         setMsg("Synced " + (new Date()).toLocaleTimeString());
         return true;
-      } catch (e) {
+      } catch (e: any) {
         loadAttempted.current = true;
         failedLoadSig.current = sigOf(normaliseFields(valuesRef.current));
         setStatus("error");
@@ -1151,7 +1151,7 @@ import type { DebtFigures, HouseholdData, HouseholdPayload, MemberPrefs, Overrid
         setStatus("ok");
         setMsg("Saved " + (new Date()).toLocaleTimeString());
         return true;
-      } catch (e) {
+      } catch (e: any) {
         // Another member's save landed since this device last loaded —
         // pull their version instead of silently clobbering it, and say so.
         if (/^CONFLICT:/.test(e.message || "")) {

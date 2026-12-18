@@ -24,8 +24,8 @@ export interface SharedItem {
   note?: string;
 }
 
-const norm = (s) => String(s || "").trim();
-const key = (s) => norm(s).toLowerCase();
+const norm = (s: unknown) => String(s || "").trim();
+const key = (s: unknown) => norm(s).toLowerCase();
 
 // `amount` split as evenly as cents allow. The odd cents go to the first
 // people listed, so the parts always add back up to the whole.
@@ -75,10 +75,11 @@ export function validateItem(item: Partial<SharedItem>) {
 // written.
 export function balances(items: SharedItem[]) {
   const map = new Map<string, { person: string; net: number; paid: number; share: number }>();
-  const at = (p) => {
+  const at = (p: string) => {
     const k = key(p);
-    if (!map.has(k)) map.set(k, { person: norm(p), net: 0, paid: 0, share: 0 });
-    return map.get(k);
+    let row = map.get(k);
+    if (!row) { row = { person: norm(p), net: 0, paid: 0, share: 0 }; map.set(k, row); }
+    return row;
   };
   (Array.isArray(items) ? items : []).forEach((it) => {
     if (!it || validateItem(it.kind === "settle" ? { ...it } : it)) return;
@@ -125,7 +126,7 @@ export function simplifyDebts(bal: { person: string; net: number }[]) {
 // Everyone who appears anywhere, in first-seen order, after the names given.
 export function peopleOf(items: SharedItem[], seed: string[] = []) {
   const seen = new Map<string, string>();
-  const add = (p) => { const n = norm(p); if (n && !seen.has(key(n))) seen.set(key(n), n); };
+  const add = (p: string) => { const n = norm(p); if (n && !seen.has(key(n))) seen.set(key(n), n); };
   (seed || []).forEach(add);
   (Array.isArray(items) ? items : []).forEach((it) => {
     if (!it) return;

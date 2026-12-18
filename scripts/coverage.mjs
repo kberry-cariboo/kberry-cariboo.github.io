@@ -33,7 +33,7 @@ rmSync(OUT, { recursive: true, force: true });
 const c8 = join(ROOT, 'node_modules', 'c8', 'bin', 'c8.js');
 const r = spawnSync(process.execPath, [c8,
   '--temp-directory', join(OUT, 'v8'), '--report-dir', join(OUT, 'report'),
-  '--reporter=json-summary', '--reporter=html',
+  '--reporter=json-summary', '--reporter=json', '--reporter=html',
   process.execPath, join(ROOT, 'scripts', 'test.mjs'), 'fast',
 ], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, CF_COVERAGE: '1' } });
 if (r.status !== 0) {

@@ -3,6 +3,11 @@
 // about, not a commit title. Add the new version's entry when CF_VERSION in
 // src/bootstrap-head.js moves; tests/help-ia.mjs checks the two agree.
 export const WHATS_NEW: { version: string; items: string[] }[] = [
+  { version: "v207", items: [
+    "The server now keeps its own backup of your household every night it changes \u2014 the last 30, under Settings \u2192 Backup, each with a Restore. Back up now takes one before anything risky.",
+    "A save the app would never make \u2014 an impossible date, an end before the start \u2014 is refused by the server with the reason, instead of being written in a guessed form.",
+    "Copying a year forward no longer changes an edited date's amount back and forth each time it runs.",
+  ] },
   { version: "v206", items: [
     "Drag across the Curve to compare two dates: what came in, what went out, and the lowest point between them.",
     "On a phone, the amount field has a keypad with + \u2212 \u00d7 \u00f7 for splitting a bill.",

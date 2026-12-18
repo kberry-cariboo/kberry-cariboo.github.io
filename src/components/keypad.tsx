@@ -14,7 +14,7 @@ const ROWS = [
   ["1", "2", "3", "\u2212"],
   [".", "0", "back", "+"],
 ];
-const NAMES = { "\u00f7": "Divide", "\u00d7": "Times", "\u2212": "Minus", "+": "Plus", ".": "Point", back: "Delete" };
+const NAMES: Record<string, string> = { "\u00f7": "Divide", "\u00d7": "Times", "\u2212": "Minus", "+": "Plus", ".": "Point", back: "Delete" };
 
 export interface AmountKeypadProps {
   inputRef: { current: HTMLInputElement | null };
@@ -34,7 +34,7 @@ export function AmountKeypad({ inputRef, value, onChange, onDone, onKeyboard }: 
     onChange(r.value);
     requestAnimationFrame(() => { try { el && el.setSelectionRange(r.caret, r.caret); } catch (e) { /* not a text input */ } });
   };
-  const keep = (e) => e.preventDefault();
+  const keep = (e: React.SyntheticEvent) => e.preventDefault();
   return <div className="keypad" role="group" aria-label="Amount keypad" onPointerDown={keep} onMouseDown={keep}>
     {ROWS.map((row, i) => <div className="keypad-row" key={i}>
       {row.map((k) => <button key={k} type="button" tabIndex={-1}

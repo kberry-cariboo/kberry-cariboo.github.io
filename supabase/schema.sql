@@ -1209,6 +1209,153 @@ returns text[] language sql immutable as $$
   ]::text[];
 $$;
 
+-- Server-side validation of a live save (review §5: "the server trusts the
+-- client"). The save below coerces as it goes — an unreadable start date
+-- became today, an unknown schedule unit became monthly, a weekday of 9 became
+-- 9 — and coercing was right for decoding a years-old blob, but on a live save
+-- it meant a client bug was written over the household without a word. These
+-- are the rules the app already holds its own data to (src/lib/invariants.ts
+-- sets a breaking entry aside rather than saving it), so a current client
+-- never trips them; what does is a broken or hand-made request, and that is
+-- refused whole with the reasons, before anything is written.
+--
+-- Returns the problems, at most `lim` of them; empty when the payload is fine.
+create or replace function cf_payload_problems(d jsonb, lim int default 10)
+returns text[]
+language plpgsql
+immutable
+set search_path = public
+as $$
+declare
+  out text[] := '{}';
+  e jsonb;
+  y record;
+  o record;
+  label text;
+  cents boolean := coalesce(cf_int(d->>'schemaVersion'), 0) >= 8;
+  start_d date;
+  end_d date;
+  ids text[] := '{}';
+  v jsonb;
+  real_date constant text := '^\d{4}-\d{2}-\d{2}$';
+begin
+  if d is null or jsonb_typeof(d) <> 'object' then
+    return array['the payload is not a JSON object'];
+  end if;
+
+  if d ? 'entries' and jsonb_typeof(d->'entries') <> 'array' then
+    out := out || 'entries is not a list'::text;
+  elsif jsonb_typeof(d->'entries') = 'array' then
+    for e in select value from jsonb_array_elements(d->'entries') loop
+      exit when cardinality(out) >= lim;
+      if jsonb_typeof(e) <> 'object' then
+        out := out || 'an entry is not a record'::text;
+        continue;
+      end if;
+      label := 'entry ' || coalesce(quote_literal(nullif(e->>'desc', '')), coalesce(e->>'id', '(no id)'));
+      if cf_id(e->>'id') is null then
+        out := out || (label || ' has no id');
+      elsif cf_id(e->>'id') = any (ids) then
+        out := out || (label || ' has the same id as another entry');
+      else
+        ids := ids || cf_id(e->>'id');
+      end if;
+      start_d := case when coalesce(e->>'startDate', '') ~ real_date then cf_date(e->>'startDate') end;
+      if start_d is null or extract(year from start_d) not between 1900 and 2200 then
+        out := out || (label || ': its date ' || coalesce(quote_literal(e->>'startDate'), 'is missing') || ' is not a real date');
+        start_d := null;
+      end if;
+      if jsonb_typeof(e->'amount') is distinct from 'number' then
+        out := out || (label || ': its amount is not a number');
+      elsif cents and (e->>'amount')::numeric <> round((e->>'amount')::numeric) then
+        out := out || (label || ': its amount is not a whole number of cents');
+      elsif abs((e->>'amount')::numeric) >= 1e12 then
+        out := out || (label || ': its amount is out of range');
+      end if;
+      if coalesce(e->>'recurEnd', '') <> '' then
+        end_d := case when e->>'recurEnd' ~ real_date then cf_date(e->>'recurEnd') end;
+        if end_d is null then
+          out := out || (label || ': its end date ' || quote_literal(e->>'recurEnd') || ' is not a real date');
+        elsif start_d is not null and end_d < start_d then
+          out := out || (label || ': it ends (' || end_d || ') before it starts (' || start_d || ')');
+        end if;
+      end if;
+      if cf_bool(e->>'repeats') and e ? 'recurEvery' and jsonb_typeof(e->'recurEvery') <> 'null'
+         and not (jsonb_typeof(e->'recurEvery') = 'number' and (e->>'recurEvery')::numeric >= 1
+                  and (e->>'recurEvery')::numeric = round((e->>'recurEvery')::numeric)) then
+        out := out || (label || ': it repeats every ' || (e->>'recurEvery'));
+      end if;
+      if coalesce(e->>'recurUnit', '') <> ''
+         and not (e->>'recurUnit' in ('day','week','month','year','semimonth','monthend','monthweekday')) then
+        out := out || (label || ': its schedule ' || quote_literal(e->>'recurUnit') || ' is not one the app has');
+      end if;
+      if jsonb_typeof(e->'recurDays') = 'array' and exists (
+           select 1 from jsonb_array_elements(e->'recurDays') x
+           where jsonb_typeof(x) <> 'number' or (x#>>'{}')::numeric not in (0, 1, 2, 3, 4, 5, 6)) then
+        out := out || (label || ': its weekdays are not all 0 to 6');
+      end if;
+      if jsonb_typeof(e->'monthlyAmounts') in ('array', 'object') then
+        for v in select value from jsonb_array_elements(case when jsonb_typeof(e->'monthlyAmounts') = 'array' then e->'monthlyAmounts' else '[]'::jsonb end)
+                 union all select value from jsonb_each(case when jsonb_typeof(e->'monthlyAmounts') = 'object' then e->'monthlyAmounts' else '{}'::jsonb end) loop
+          if jsonb_typeof(v) not in ('number', 'null') then
+            out := out || (label || ': its month-by-month amounts are not all numbers');
+            exit;
+          end if;
+        end loop;
+      end if;
+    end loop;
+  end if;
+
+  if d ? 'overridesByYr' and jsonb_typeof(d->'overridesByYr') <> 'object' then
+    out := out || 'overridesByYr is not a record'::text;
+  elsif jsonb_typeof(d->'overridesByYr') = 'object' then
+    for y in select key, value from jsonb_each(d->'overridesByYr') loop
+      exit when cardinality(out) >= lim;
+      if y.key !~ '^\d{4}$' then
+        out := out || ('occurrence edits filed under ' || quote_literal(y.key) || ', which is not a year');
+        continue;
+      end if;
+      continue when jsonb_typeof(y.value) <> 'object';
+      for o in select key, value from jsonb_each(y.value) loop
+        exit when cardinality(out) >= lim;
+        label := 'the edit to ' || o.key;
+        continue when jsonb_typeof(o.value) <> 'object';
+        if o.value ? 'month' and jsonb_typeof(o.value->'month') <> 'null'
+           and not (jsonb_typeof(o.value->'month') = 'number' and (o.value->>'month')::numeric in (0,1,2,3,4,5,6,7,8,9,10,11)) then
+          out := out || (label || ': month ' || (o.value->>'month') || ' is not 0 to 11');
+        end if;
+        if o.value ? 'day' and jsonb_typeof(o.value->'day') <> 'null'
+           and not (jsonb_typeof(o.value->'day') = 'number' and (o.value->>'day')::numeric between 1 and 31
+                    and (o.value->>'day')::numeric = round((o.value->>'day')::numeric)) then
+          out := out || (label || ': day ' || (o.value->>'day') || ' is not 1 to 31');
+        end if;
+        if o.value ? 'amount' and jsonb_typeof(o.value->'amount') not in ('number', 'null') then
+          out := out || (label || ': its amount is not a number');
+        end if;
+        if o.value ? 'actualAmount' and jsonb_typeof(o.value->'actualAmount') not in ('number', 'null') then
+          out := out || (label || ': the amount paid is not a number');
+        end if;
+      end loop;
+    end loop;
+  end if;
+  return out[1:lim];
+end $$;
+
+-- The live saves call this before writing anything.
+create or replace function cf_assert_payload_valid(d jsonb)
+returns void
+language plpgsql
+immutable
+set search_path = public
+as $$
+declare problems text[] := cf_payload_problems(d, 5);
+begin
+  if cardinality(problems) > 0 then
+    raise exception 'This save was refused, and nothing was written: %.', array_to_string(problems, '; ')
+      using errcode = '22023', hint = 'The app checks its own data before saving, so this means the request did not come from a current copy of the app, or the app has a bug. Reload, and if it happens again, download a backup from Settings.';
+  end if;
+end $$;
+
 -- Decompose a full payload (the app's in-memory shape, or the legacy blob) into
 -- the normalized tables. Each section only runs when its key is present, so a
 -- legacy blob missing newer keys never wipes anything it doesn't know about.
@@ -2027,6 +2174,8 @@ end $$;
 -- Internal helpers are not part of the client API surface.
 revoke execute on function cf_apply_household_payload(uuid, jsonb) from public, anon, authenticated;
 revoke execute on function cf_payload_keys() from public, anon, authenticated;
+revoke execute on function cf_payload_problems(jsonb, int) from public, anon, authenticated;
+revoke execute on function cf_assert_payload_valid(jsonb) from public, anon, authenticated;
 revoke execute on function cf_payload_meta_keys() from public, anon, authenticated;
 revoke execute on function cf_payload_retired_keys() from public, anon, authenticated;
 revoke execute on function cf_num(text, numeric) from public, anon, authenticated;
@@ -2152,6 +2301,7 @@ begin
     raise exception 'This account has view-only access to the household.'
       using errcode = '42501';
   end if;
+  perform cf_assert_payload_valid(p_data);
   perform cf_apply_household_payload(hid, p_data);
   perform cf_bump_field_versions(hid, p_data);
 end $$;
@@ -2192,6 +2342,7 @@ begin
     raise exception 'CONFLICT: household data changed since you last loaded it.';
   end if;
 
+  perform cf_assert_payload_valid(p_data);
   perform cf_apply_household_payload(hid, p_data);
   perform cf_bump_field_versions(hid, p_data);
 
@@ -2245,6 +2396,7 @@ begin
     return jsonb_build_object('conflict', to_jsonb(clashes), 'versions', cf_field_versions(hid));
   end if;
 
+  perform cf_assert_payload_valid(p_data);
   perform cf_apply_household_payload(hid, p_data);
   perform cf_bump_field_versions(hid, p_data);
   select updated_at into saved_at from household_settings where household_id = hid;
@@ -2259,7 +2411,10 @@ end $$;
 -- without its image; the client fetches the images it lacks with
 -- get_receipt(). The zero-argument load_household() below is the old
 -- behaviour (every image, inline) and stays for tabs opened before this.
-create or replace function load_household(p_receipt_bodies boolean)
+-- The household as the app loads it, for any household: load_household() for
+-- the caller's own, and the nightly backup (cf_snapshot_households, below) for
+-- each in turn. Internal: execute is revoked from every client role.
+create or replace function cf_household_payload(hid uuid, p_receipt_bodies boolean)
 returns jsonb
 language plpgsql
 security definer
@@ -2267,7 +2422,6 @@ set search_path = public
 stable
 as $$
 declare
-  hid uuid := cf_my_household();
   payload jsonb;
   rcpts jsonb;
 begin
@@ -2555,6 +2709,14 @@ begin
 
   return jsonb_build_object('data', payload, 'receipts', rcpts, 'versions', cf_field_versions(hid));
 end $$;
+
+create or replace function load_household(p_receipt_bodies boolean)
+returns jsonb
+language sql
+security definer
+set search_path = public
+stable
+as $$ select cf_household_payload(cf_my_household(), p_receipt_bodies); $$;
 
 create or replace function load_household()
 returns jsonb
@@ -3449,4 +3611,171 @@ begin
   update household_data set updated_by = null where updated_by = uid;
   -- household_field_versions.updated_by is on delete set null.
   delete from auth.users where id = uid;
+end $$;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Nightly server backups (review §5: "no server-side backup of its own").
+--
+-- A backup file only exists if someone remembers to download one, and a bad
+-- save (a buggy client, a restore of the wrong file, a member deleting a year)
+-- is synced to every device within seconds. So the server keeps its own: a
+-- copy of each household as the app loads it, taken nightly by pg_cron when
+-- the household has changed since the last one, thirty kept per household.
+-- Receipt images are not copied (the manifest is): they live in `receipts`,
+-- unchanged by a bad save, and copying them nightly would multiply storage.
+--
+-- Any member can list and download them, a view-only member included —
+-- reading is all it is; restoring goes through the app's ordinary restore,
+-- which only a member who can edit can save.
+-- ═══════════════════════════════════════════════════════════════════════════
+create table if not exists household_backups (
+  id bigint generated always as identity primary key,
+  household_id uuid not null references households(id) on delete cascade,
+  taken_at timestamptz not null default now(),
+  -- household_settings.updated_at when it was taken: what "changed since the
+  -- last one" compares, and what the list shows as the household's state.
+  saved_at timestamptz,
+  kind text not null default 'nightly' check (kind in ('nightly', 'manual')),
+  payload jsonb not null,
+  bytes int not null,
+  entry_count int not null default 0
+);
+create index if not exists household_backups_by_household on household_backups (household_id, taken_at desc);
+-- Read through the functions below only; no client role touches the table.
+alter table household_backups enable row level security;
+
+create or replace function cf_backup_keep() returns int language sql immutable as $$ select 30 $$;
+
+-- Takes one household's backup and trims it to the newest cf_backup_keep().
+create or replace function cf_snapshot_household(hid uuid, p_kind text default 'nightly')
+returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  data jsonb := cf_household_payload(hid, false)->'data';
+  new_id bigint;
+begin
+  if data is null or data = '{}'::jsonb then
+    return null;
+  end if;
+  insert into household_backups (household_id, saved_at, kind, payload, bytes, entry_count)
+  values (hid, cf_ts(data->>'savedAt'), p_kind, data, octet_length(data::text),
+          coalesce(jsonb_array_length(case when jsonb_typeof(data->'entries') = 'array' then data->'entries' end), 0))
+  returning id into new_id;
+  delete from household_backups b
+  where b.household_id = hid
+    and b.id not in (select id from household_backups where household_id = hid order by taken_at desc, id desc limit cf_backup_keep());
+  return new_id;
+end $$;
+
+-- The nightly job: every household saved since its newest backup. Returns how
+-- many it took. One household failing does not stop the rest.
+create or replace function cf_snapshot_households()
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  h record;
+  taken int := 0;
+begin
+  for h in
+    select s.household_id, s.updated_at
+    from household_settings s
+    where (select b.saved_at from household_backups b
+           where b.household_id = s.household_id
+           order by b.taken_at desc, b.id desc limit 1) is distinct from s.updated_at
+       or not exists (select 1 from household_backups b where b.household_id = s.household_id)
+  loop
+    begin
+      if cf_snapshot_household(h.household_id, 'nightly') is not null then
+        taken := taken + 1;
+      end if;
+    exception when others then
+      raise warning 'Nightly backup of household % failed: %', h.household_id, sqlerrm;
+    end;
+  end loop;
+  return taken;
+end $$;
+
+-- The caller's household's backups, newest first, without their contents.
+create or replace function list_server_backups()
+returns table (id bigint, taken_at timestamptz, saved_at timestamptz, kind text, bytes int, entry_count int)
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select b.id, b.taken_at, b.saved_at, b.kind, b.bytes, b.entry_count
+  from household_backups b
+  where b.household_id = cf_my_household()
+  order by b.taken_at desc, b.id desc;
+$$;
+
+-- One backup's contents: the household as the app loads it, ready for the
+-- app's restore. Null for a backup that is not the caller's household's.
+create or replace function get_server_backup(p_id bigint)
+returns jsonb
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select b.payload || jsonb_build_object('exportedAt', b.taken_at, 'serverBackupId', b.id)
+  from household_backups b
+  where b.id = p_id and b.household_id = cf_my_household();
+$$;
+
+-- "Back up now", before something risky. A member who can edit only, and not
+-- more than once a minute, so a stuck button cannot push the nightly copies
+-- out of the thirty kept.
+create or replace function take_server_backup()
+returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare hid uuid := cf_my_household();
+begin
+  if hid is null or not is_household_writer(hid) then
+    raise exception 'Only a member who can edit can take a backup.' using errcode = '42501';
+  end if;
+  if exists (select 1 from household_backups where household_id = hid and kind = 'manual' and taken_at > now() - interval '1 minute') then
+    raise exception 'A backup was taken less than a minute ago.' using errcode = '55P03';
+  end if;
+  return cf_snapshot_household(hid, 'manual');
+end $$;
+
+revoke execute on function cf_household_payload(uuid, boolean) from public, anon, authenticated;
+revoke execute on function cf_snapshot_household(uuid, text) from public, anon, authenticated;
+revoke execute on function cf_snapshot_households() from public, anon, authenticated;
+revoke execute on function list_server_backups() from public, anon;
+revoke execute on function get_server_backup(bigint) from public, anon;
+revoke execute on function take_server_backup() from public, anon;
+grant execute on function list_server_backups() to authenticated;
+grant execute on function get_server_backup(bigint) to authenticated;
+grant execute on function take_server_backup() to authenticated;
+
+-- The schedule: 09:17 UTC, the small hours across North America. pg_cron is
+-- an extension Supabase offers but does not switch on; where it cannot be
+-- created (a plain Postgres, as in CI) this says so and carries on — the
+-- backups are then taken only by "Back up now", until it is. Safe to re-run:
+-- the job is replaced, not duplicated.
+do $$
+begin
+  begin
+    create extension if not exists pg_cron;
+  exception when others then
+    raise notice 'Nightly backups: pg_cron is not available here (%). Enable it under Database → Extensions, then run this file again.', sqlerrm;
+    return;
+  end;
+  begin
+    perform cron.unschedule('cashflow-nightly-backup');
+  exception when others then
+    null; -- not scheduled yet
+  end;
+  perform cron.schedule('cashflow-nightly-backup', '17 9 * * *', 'select public.cf_snapshot_households()');
 end $$;

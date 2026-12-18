@@ -110,6 +110,7 @@ npm run test:changed   # build, fast suites, then only the browser tests for wha
 npm run test:sql       # the SQL suites — CF_TEST_PG=1 and a scratch Postgres, below
 npm run check          # build + typecheck + lint + fast tests: the minimum before a push
 npm run coverage       # coverage of src/ by the fast tests, against tests/coverage-floor.json
+npm run coverage:browser # coverage by the browser regression suite, and by both kinds together (slow)
 ```
 
 `scripts/test.mjs` runs each group suite by suite, prints the output of anything
@@ -144,6 +145,9 @@ node tests/split.mjs          # Shared costs: splits, balances, fewest payments 
 node tests/receipt-inbox.mjs  # Receipt inbox: reading, matching to a bill, share-target wiring, browser-free
 node tests/date-field.mjs     # dates in the household's format, the amount keypad, browser-free
 node tests/flow-helpers.mjs   # the curve's compare summary, the signed Amount column, browser-free
+node tests/properties.mjs     # property-based: expansion, edits, deletes, year copy, sync merge hold for any entry
+node tests/sync-backup-ai.mjs # backup file, sync helpers, IndexedDB stores, Claude replies and "Describe it", browser-free
+node tests/strict-ratchet.mjs # strict null checks + no implicit any: no file may get worse (--update to lock in fixes)
 node tests/command-palette.mjs # the ⌘K palette's matching and ranking, browser-free
 node tests/entry-form.mjs     # entry form category picker, schedule chips, next date, browser-free
 node tests/anomaly.mjs        # category anomaly detection, browser-free
@@ -172,6 +176,28 @@ moves only when someone runs `node scripts/coverage.mjs --update` and commits
 it — after adding tests, or when a suite starts loading a new file and brings
 that file's untaken branches into the total. Lines are reported but not gated: bundled code counts a
 small function that was never called as run, so line figures read high.
+
+`npm run coverage:browser` (scripts/browser-coverage.mjs) measures the other
+half: it runs the regression suite with Chromium's V8 coverage on
+(`CF_BROWSER_COVERAGE`, collected by `tests/browser-coverage.mjs`), re-bundles
+the app with a sourcemap using build.js's own esbuild options, and maps the
+counts back to `src/`. Its report is `.coverage/browser/report/index.html`; run
+`npm run coverage` first and it also writes `.coverage/combined/report`, one
+figure per file across both kinds of suite. It needs a current `node build.js`
+and Chromium, takes about twice as long as the plain browser run, and is a
+report rather than a gate: `.github/workflows/coverage.yml` runs it weekly and
+keeps the HTML as a build artifact.
+
+### TypeScript strict mode, a file at a time
+
+`tsconfig.json` has `strict` on, except `strictNullChecks` and `noImplicitAny`:
+those two report a couple of thousand errors in code written before them.
+`tests/strict-ratchet.mjs` type-checks with both on and holds each file to its
+count in `tests/strict-baseline.json`, so no file gets worse and every new file
+is strict from its first line (it is not in the baseline, so it is allowed
+none). After making a file better, `node tests/strict-ratchet.mjs --update`
+lowers its count; the baseline never goes up. When it is empty, turn the two
+flags on in tsconfig.json and delete the ratchet.
 
 ### Tests that quietly depend on what day it is
 
@@ -360,6 +386,8 @@ psql -v ON_ERROR_STOP=1 -f supabase/schema-test.sql
 CF_TEST_PG=1 node tests/payload-roundtrip.mjs
 psql -v ON_ERROR_STOP=1 -f tests/viewer-role.sql   # view-only members
 psql -v ON_ERROR_STOP=1 -f tests/invite-flow.sql  # inviting someone in
+psql -v ON_ERROR_STOP=1 -f tests/payload-validation.sql  # a malformed save is refused whole, with reasons
+psql -v ON_ERROR_STOP=1 -f tests/server-backups.sql  # nightly server backups: kept, listed, members only
 
 # Where an extension lives is part of the test. The invite code used to come
 # from pgcrypto's gen_random_bytes() under `set search_path = public`: fine on a

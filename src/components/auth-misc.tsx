@@ -195,7 +195,7 @@ import type { Entry } from "../types.js";
           // Supabase itself doesn't reveal that either, so echoing it back
           // here would just be an account-enumeration leak with extra steps.
           setInfo("If an account exists for that email, a password reset link has been sent.");
-        } catch (err) {
+        } catch (err: any) {
           setError(err.message || "Something went wrong. Please try again.");
         } finally {
           setLoading(false);
@@ -224,7 +224,7 @@ import type { Entry } from "../types.js";
           setMode("signin");
           setPassword("");
         }
-      } catch (err) {
+      } catch (err: any) {
         setError(err.message || "Something went wrong. Please try again.");
       } finally {
         setLoading(false);
@@ -425,7 +425,7 @@ import type { Entry } from "../types.js";
       try {
         await sbSignIn(sessionUser.email, password);
         onUnlock();
-      } catch (e) {
+      } catch (e: any) {
         setPwError(e.message || "That password didn't work.");
       } finally {
         setLoading(false);
@@ -559,7 +559,7 @@ import type { Entry } from "../types.js";
         try {
           const v = fn();
           out.push({ name, ok: v === true, detail: v === true || v === false ? "" : "check returned " + String(v) + ", not a boolean" });
-        } catch (e) {
+        } catch (e: any) {
           out.push({ name, ok: false, detail: e.message });
         }
       };
@@ -1151,7 +1151,7 @@ import type { Entry } from "../types.js";
           live = false;
         };
       }
-      Promise.race([
+      Promise.race<ServiceWorkerRegistration>([
         navigator.serviceWorker.ready,
         new Promise((_, rej) => setTimeout(() => rej(new Error("timed out after 10s")), 1e4))
       ]).then((reg: ServiceWorkerRegistration) => {

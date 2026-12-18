@@ -570,8 +570,21 @@ without tests of their own.
 > **Done (v197).** `npm run coverage` runs the fast suites under `c8` and
 > reports per file. CI fails if function or branch coverage for `src/lib` or
 > `src` drops below `tests/coverage-floor.json` (1-point tolerance;
-> `--update` raises the floor). **Not done:** browser V8 coverage merged
-> into the report.
+> `--update` raises the floor).
+>
+> **Done (v207): browser coverage.** `npm run coverage:browser` runs the
+> regression suite with Chromium's V8 coverage on (`CF_BROWSER_COVERAGE`,
+> `tests/browser-coverage.mjs` folds each page into one running total per
+> shard), re-bundles the app with a sourcemap using `build.js`'s own esbuild
+> options, maps the counts back to `src/`, and merges them with the unit
+> report into `.coverage/combined/report`. It is a weekly report
+> (`.github/workflows/coverage.yml`, HTML kept as an artifact), not a gate:
+> under coverage the browser run is the slowest thing CI would do.
+> First full run (v207), functions / branches / lines: browser suite alone
+> `src/components` 53.9% / 76% / 85.4%; both kinds together `src/lib`
+> 90.4% / 83.8% / 95.1% and `src` 64.6% / 79.8% / 91.8%. Least reached by
+> the browser suite: the quarantine panel, Plan, the Curve page, Tax and
+> Shared.
 
 Nothing reports coverage today, so "full coverage" can't be checked.
 
@@ -586,12 +599,21 @@ Nothing reports coverage today, so "full coverage" can't be checked.
   overall. Chasing 100% on UI components isn't worth it; covering every
   data-writing path is.
 
-### 5.2 Add unit tests where data is written (first three done)
+### 5.2 ~~Add unit tests where data is written~~ ✅
 
 > **Done (v197):** `tests/budget-actions.mjs` (47 checks; it found a bug in
 > override log names for ids with dashes), `tests/csv-import.mjs` (33), and
 > `tests/format.mjs` (44; it found an unknown locale losing its currency
-> symbol). Sync, AI parsing and receipts are still open.
+> symbol).
+>
+> **Done (v207):** `tests/sync-backup-ai.mjs` (49 checks): the backup file
+> (every backed-up field, reading back unchanged, an old dollars file read as
+> cents once), what restore and sync accept per field, the receipt-image
+> strip / collect / re-attach round trip, debt figures, the receipt store and
+> the sync base on `fake-indexeddb` (and with IndexedDB refused), and Claude's
+> replies: refusals, cut-off and non-JSON replies, API and proxy errors (a
+> proxy error is never quietly retried on the person's own key), and
+> "Describe it", now `src/lib/ai-entry.ts`, turning a reply into form fields.
 
 | Module | What it does | Tested today | Add |
 |---|---|---|---|
@@ -602,7 +624,7 @@ Nothing reports coverage today, so "full coverage" can't be checked.
 | `lib/ai.ts` | Parses model replies into entries | None | Malformed JSON, missing fields, out-of-range values, the §1.5 weekday case |
 | `lib/receipt-store.ts` | IndexedDB receipts | None | `fake-indexeddb`: put/get/delete, quota errors |
 
-### 5.3 Defend the data itself (invariant check done)
+### 5.3 ~~Defend the data itself~~ ✅
 
 > **Done (v197):** `src/lib/invariants.ts` runs on every change to the
 > entries list. Small slips (fractional cents) are repaired in place.
@@ -611,8 +633,37 @@ Nothing reports coverage today, so "full coverage" can't be checked.
 > feed and kept under Settings → Backup to download or discard; they are
 > never saved back. Override keys that name a missing entry are reported
 > but not removed. Tests: `tests/invariants.mjs`, plus a cloud-sync case.
-> **Still open:** property-based tests, server-side validation and nightly
-> backups.
+>
+> **Done (v207):**
+> - **Property-based tests** (`tests/properties.mjs`, fast-check, 200 cases a
+>   property locally and 2,000 in CI): expansion stays inside each entry's
+>   dates and year, with unique ids, and a list expands to the union of its
+>   entries; an edit "from this month" never changes a date before the split,
+>   and every date after it is the edited one; ending a repeating entry keeps
+>   every day before today and nothing after; copying a year forward twice
+>   does nothing the second time and never touches the source year or an
+>   envelope already set; the sync merge keeps the same rows whichever device
+>   merges first, and keeps every change when nothing clashed. Each property
+>   was checked by breaking the code it guards. **It found a bug:** copying a
+>   year forward for an entry that repeats more than monthly, with a date
+>   edited in the source year, flip-flopped that date's amount on every run
+>   (the date-for-date copy and the month-profile mirror disagreed, and only
+>   the first run kept them apart). Fixed in `src/lib/year-copy.ts`, with an
+>   example test in `tests/year-copy.mjs`.
+> - **Server-side validation** (`cf_payload_problems`, `tests/payload-validation.sql`,
+>   30 checks): every live save is checked against the same rules the app
+>   holds its own data to (real ISO dates, whole cents, an end not before the
+>   start, schedules and weekdays that exist, unique ids, override months
+>   and days in range). A failing save is refused whole, with the reasons,
+>   before anything is written. Until now the save coerced: an unreadable
+>   start date silently became today.
+> - **Nightly server backups** (`household_backups`, `tests/server-backups.sql`):
+>   pg_cron copies each household that changed since its last copy at
+>   09:17 UTC, keeping thirty. Settings → Backup lists them, with *Back up
+>   now* and a *Restore* on each that goes through the usual confirm-and-undo.
+>   Receipt photos are not copied (they are not touched by a bad save).
+>   **Run `supabase/schema.sql`, with pg_cron enabled** (Database →
+>   Extensions) for the nightly job; without it, only *Back up now* takes them.
 
 - **An invariant check on load and before every save:**
   - dates are real `YYYY-MM-DD`;
@@ -637,10 +688,19 @@ Nothing reports coverage today, so "full coverage" can't be checked.
 - **Automatic versioned backups:** a nightly server-side snapshot per
   household, keeping 30, with "Restore from 3 days ago" in Settings → Backup.
   Today the only backup is a manual export.
-- **Still open from the full audit:**
-  - TypeScript `strict` mode (§2.1);
-  - receipts in Supabase Storage rather than `bytea` (§1.7);
-  - IndexedDB as the working copy (§2.3).
+- **From the full audit:**
+  - ~~TypeScript `strict` mode (§2.1)~~ ✅ (v207) — `strict` is on except
+    `strictNullChecks` and `noImplicitAny`, which report about 2,350 errors in
+    older code. `tests/strict-ratchet.mjs` holds each file to its count in
+    `tests/strict-baseline.json` in CI: no file may get worse, a new file must
+    be clean, and eight small files were brought to zero to start.
+  - receipts in Supabase Storage rather than `bytea` (§1.7) — **not done,
+    deliberately.** It needs a Storage bucket and its policies set up on the
+    project, which no test here can stand in for, and the reason to move —
+    re-downloading images — is already answered by the SHA-256 manifest
+    (`load_household` sends fingerprints, devices fetch only what they lack).
+    Worth doing with email-in receipts (§4.11), which need it anyway.
+  - IndexedDB as the working copy (§2.3) — not started.
 
 ---
 

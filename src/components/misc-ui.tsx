@@ -1191,7 +1191,7 @@ import type { Account } from "../types.js";
       try {
         if (mode === "create") await createHousehold(fullName.trim());
         else await joinHousehold(code.trim(), fullName.trim());
-      } catch (err) {
+      } catch (err: any) {
         setError(err.message || "Something went wrong. Please try again.");
       } finally {
         setLoading(false);

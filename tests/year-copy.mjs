@@ -289,6 +289,23 @@ function roll(state, fromYear, toYear) {
   check('roll: an empty year rolls forward to nothing, without throwing', empty.plan.changed === false && empty.next.entries.length === 0, J(empty.plan.counts));
 }
 
+{
+  // Found by tests/properties.mjs. A weekly-or-faster entry starting mid-month
+  // gives the date-for-date copy and the month-profile mirror different
+  // answers for one day: the July 9 edit is copied to July 9, while the
+  // mirror maps July 9, 2027 (the ninth of July's dailies) to July 17, 2026.
+  // The copy wins on the first run; the second run used to let the mirror
+  // overwrite it, and the third copied it back, so the year never settled.
+  let state = { entries: [rec('d', 'Coffee', '2026-07-09', 100, { recurUnit: 'day' })],
+    overridesByYr: { 2026: { 'd-2026-6-9': { amount: 200 } } }, budgetTargets: {} };
+  const first = roll(state, 2026, 2027); state = first.next;
+  const second = roll(state, 2026, 2027); state = second.next;
+  const third = roll(state, 2026, 2027);
+  check('roll-forward: a copied occurrence edit keeps its amount on every later run',
+    state.overridesByYr[2027]['d-2027-6-9'].amount === 200 && !second.plan.changed && !third.plan.changed,
+    J({ amount: state.overridesByYr[2027]['d-2027-6-9'], second: second.plan.counts, third: third.plan.counts }));
+}
+
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

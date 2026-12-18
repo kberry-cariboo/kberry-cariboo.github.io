@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-hJsCARucsanEKk2+8HlRUI6eNAUwggXotMmgKakquMw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-cF1kGKRHHT4zZLaOaeOcuxUpBoej3D+YFF4ns3JK0fM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-hJsCARucsanEKk2+8HlRUI6eNAUwggXotMmgKakquMw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-rOe5oXqg2oJO2Tdau3XsuYPE+rBeyTaJ8uYLzl0AA2M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -2299,6 +2299,14 @@
         .tax-help-input{max-width:10rem;}
         .tax-helper{padding:var(--space-10) var(--space-12);border-radius:var(--radius-8);background:var(--inputBg);}
         .tax-helper .hint{margin-top:var(--space-6);}
+        /* Settings → Backup: the server's nightly copies. */
+        .server-backups{border-top:1px solid var(--border);padding-top:var(--space-16);}
+        .server-backups-title{font-family:var(--font-ui);font-size:var(--fs-sm);font-weight:600;color:var(--text);margin:0 0 var(--space-4);}
+        .server-backup-list{list-style:none;margin-left:0;padding:0;display:flex;flex-direction:column;gap:var(--space-6);}
+        .server-backup-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12);flex-wrap:wrap;
+          padding:var(--space-8) var(--space-10);border:1px solid var(--border);border-radius:var(--radius-8);}
+        .server-backup-what{font-family:var(--font-ui);font-size:var(--fs-xs);color:var(--text);font-variant-numeric:tabular-nums;}
+        .server-backup-kind{color:var(--textMid);}
         .tax-sum-row{padding:var(--space-12) 0;border-bottom:1px solid var(--border);}
         .tax-sum-amt{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-md);}
         .tax-sum-cats{margin-top:var(--space-6);display:flex;flex-direction:column;gap:var(--space-2);}
@@ -4958,7 +4966,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v206';
+const CF_VERSION='v207';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -5040,6 +5048,7 @@ document.addEventListener('DOMContentLoaded',function(){
   if(typeof React==='undefined'||typeof ReactDOM==='undefined'){showError('React failed to initialize','Inline React bundle did not load.');return;}
   if(typeof window.Recharts==='undefined'){showError('Chart library failed','Inline Recharts failed to init.');return;}
   try{ (() => {
+"use strict";
 (() => {
   // src/lib/runtime.ts
   var { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef, useContext, createContext } = React;
@@ -6962,9 +6971,9 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 
   // src/lib/amount-expr.ts
-  function evalAmount(text) {
-    if (text == null) return null;
-    const src = String(text).replace(/[\s,$€£¥]/g, "").replace(/[\u2212\u2013]/g, "-").replace(/[×x]/g, "*").replace(/÷/g, "/");
+  function evalAmount(text2) {
+    if (text2 == null) return null;
+    const src = String(text2).replace(/[\s,$€£¥]/g, "").replace(/[\u2212\u2013]/g, "-").replace(/[×x]/g, "*").replace(/÷/g, "/");
     if (!src) return null;
     let i = 0;
     const peek = () => src[i];
@@ -7018,7 +7027,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if (v == null || i !== src.length || !Number.isFinite(v)) return null;
     return Math.round(v * 100);
   }
-  var isExpression = (text) => /\d\s*[-+*/×÷\u2212]\s*[\d(]/.test(String(text || ""));
+  var isExpression = (text2) => /\d\s*[-+*/×÷\u2212]\s*[\d(]/.test(String(text2 || ""));
   function keypadInsert(value, start, end, key2) {
     const v = String(value || "");
     let s = Math.max(0, Math.min(start ?? v.length, v.length));
@@ -7047,6 +7056,43 @@ document.addEventListener('DOMContentLoaded',function(){
       if (!num) ins = "0.";
     }
     return { value: before + ins + after, caret: before.length + ins.length };
+  }
+
+  // src/lib/ai-entry.ts
+  var AI_RECUR_UNITS = ["day", "week", "month", "year", "semimonth", "monthend", "monthweekday"];
+  var DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var FILLED = "Filled the form in from your description — check it over before saving.";
+  function isRealIsoDate(v) {
+    if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    const d = parseDate(v);
+    return !!d && localDateStr(d) === v;
+  }
+  var text = (v) => typeof v === "string" ? v.trim() : "";
+  function entryPatchFromAi(data, { categories = [], formStart = "" } = {}) {
+    const d = data && typeof data === "object" ? data : {};
+    const patch = { repeats: d.repeats === true };
+    let note = FILLED;
+    if (text(d.desc)) patch.desc = text(d.desc);
+    if (d.type === "income" || d.type === "expense") patch.type = d.type;
+    if (typeof d.amount === "number" && Number.isFinite(d.amount) && d.amount > 0) patch.amount = String(d.amount);
+    if (typeof d.category === "string" && categories.includes(d.category)) patch.category = d.category;
+    if (isRealIsoDate(d.start_date)) patch.startDate = d.start_date;
+    if (patch.repeats) {
+      const unit = AI_RECUR_UNITS.includes(d.recur_unit) ? d.recur_unit : "month";
+      patch.recurUnit = unit;
+      patch.recurEvery = Number.isInteger(d.recur_every) && d.recur_every > 0 ? d.recur_every : 1;
+      const days = unit === "week" && Array.isArray(d.recur_days) ? [...new Set(d.recur_days.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))] : [];
+      patch.recurDays = days;
+      if (unit === "week" && patch.recurEvery > 1 && days.length > 1) {
+        const start = parseDate(patch.startDate || formStart);
+        const wd = start ? start.getDay() : days[0];
+        note = `Filled the form in from your description. A schedule every ${patch.recurEvery} weeks can only fall on one weekday, so it's set to ${DAY_NAMES[wd]} — add a second entry for the other day.`;
+        patch.recurDays = [wd];
+      }
+      if (isRealIsoDate(d.recur_end) && (!patch.startDate || d.recur_end >= patch.startDate)) patch.recurEnd = d.recur_end;
+    }
+    if (text(d.notes)) patch.notes = text(d.notes);
+    return { patch, note };
   }
 
   // src/lib/ai.ts
@@ -7114,12 +7160,12 @@ document.addEventListener('DOMContentLoaded',function(){
       const cat = body.stop_details && body.stop_details.category;
       throw aiFail("refusal", cat ? `Claude declined this request (${cat}).` : "Claude declined this request.");
     }
-    const text = body.content.filter((b) => b.type === "text").map((b) => b.text || "").join("");
+    const text2 = body.content.filter((b) => b.type === "text").map((b) => b.text || "").join("");
     const truncated = body.stop_reason === "max_tokens";
     let data = null;
     if (schema) {
       try {
-        data = JSON.parse(text);
+        data = JSON.parse(text2);
       } catch (e) {
         throw aiFail(
           "bad_json",
@@ -7127,7 +7173,7 @@ document.addEventListener('DOMContentLoaded',function(){
         );
       }
     }
-    return { data, text, truncated, usage: body.usage || null };
+    return { data, text: text2, truncated, usage: body.usage || null };
   }
   function aiBuildRequest({ system, messages, schema, maxTokens = 2048, effort = "high" }) {
     const outputConfig = { effort };
@@ -7505,8 +7551,8 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     const v = { y: m[1], m: m[2], d: m[3] };
     return p.order.map((k) => v[k]).join(p.sep);
   }
-  function parseDateField(text, locale = "en-CA") {
-    const s = String(text || "").trim();
+  function parseDateField(text2, locale = "en-CA") {
+    const s = String(text2 || "").trim();
     if (!s) return null;
     const p = datePattern(locale);
     let parts = null;
@@ -7543,7 +7589,7 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     const locale = _money.locale;
     const pat = datePattern(locale);
     const pickerName = aria["aria-label"] ? `Open calendar for ${aria["aria-label"]}` : "Open calendar";
-    const [text, setText] = useState(() => formatDateField(value, locale));
+    const [text2, setText] = useState(() => formatDateField(value, locale));
     const [editing, setEditing] = useState(false);
     const [bad, setBad] = useState(false);
     const nativeRef = useRef(null);
@@ -7569,8 +7615,8 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     };
     const onBlur = () => {
       setEditing(false);
-      if (!text.trim()) return;
-      const iso4 = parseDateField(text, locale);
+      if (!text2.trim()) return;
+      const iso4 = parseDateField(text2, locale);
       if (iso4) {
         setText(formatDateField(iso4, locale));
         setBad(false);
@@ -7601,7 +7647,7 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
         autoFocus,
         className: className + " date-field-input",
         placeholder: pat.placeholder,
-        value: text,
+        value: text2,
         disabled,
         "aria-invalid": bad || void 0,
         title: bad ? `Type a date as ${pat.placeholder}` : void 0,
@@ -7742,8 +7788,8 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     const [nlErr, setNlErr] = useState("");
     const [nlNote, setNlNote] = useState("");
     const fillFromText = async () => {
-      const text = nlText.trim();
-      if (!text) return;
+      const text2 = nlText.trim();
+      if (!text2) return;
       setNlBusy(true);
       setNlErr("");
       setNlNote("");
@@ -7770,38 +7816,13 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
           system: "You convert short notes about money into structured budget entries. Use only what the text states — never invent an amount, a date or a schedule that isn't there.",
           messages: [{ role: "user", content: `Today is ${today}. Turn this into a single budget entry:
 
-${text}` }],
+${text2}` }],
           schema: { type: "object", properties, required, additionalProperties: false },
           maxTokens: 2e3,
           effort: "low",
           apiKey
         });
-        const patch = {};
-        const realDate = (v) => {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return false;
-          const d = parseDate(v);
-          return !!d && localDateStr(d) === v;
-        };
-        let note = "Filled the form in from your description — check it over before saving.";
-        if (data.desc && data.desc.trim()) patch.desc = data.desc.trim();
-        if (data.type === "income" || data.type === "expense") patch.type = data.type;
-        if (Number.isFinite(data.amount) && data.amount > 0) patch.amount = String(data.amount);
-        if (data.category && sortedCats.includes(data.category)) patch.category = data.category;
-        if (realDate(data.start_date)) patch.startDate = data.start_date;
-        patch.repeats = !!data.repeats;
-        if (patch.repeats) {
-          patch.recurUnit = ["day", "week", "month", "year", "semimonth", "monthend", "monthweekday"].includes(data.recur_unit) ? data.recur_unit : "month";
-          patch.recurEvery = Number.isInteger(data.recur_every) && data.recur_every > 0 ? data.recur_every : 1;
-          patch.recurDays = patch.recurUnit === "week" && Array.isArray(data.recur_days) ? data.recur_days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [];
-          if (patch.recurUnit === "week" && patch.recurEvery > 1 && patch.recurDays.length > 1) {
-            const start = parseDate(patch.startDate || f.startDate);
-            const wd = start ? start.getDay() : patch.recurDays[0];
-            note = `Filled the form in from your description. A schedule every ${patch.recurEvery} weeks can only fall on one weekday, so it's set to ${WEEKDAYS[wd]} — add a second entry for the other day.`;
-            patch.recurDays = [wd];
-          }
-          if (realDate(data.recur_end)) patch.recurEnd = data.recur_end;
-        }
-        if (data.notes && data.notes.trim()) patch.notes = data.notes.trim();
+        const { patch, note } = entryPatchFromAi(data, { categories: sortedCats, formStart: f.startDate });
         set(patch);
         setNlNote(note);
       } catch (e) {
@@ -9248,7 +9269,7 @@ ${text}` }],
     return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "alertdialog", "aria-modal": "true", "aria-label": "End or delete a repeating entry" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card confirm-dialog-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: onCancel }), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-title" }, `“${desc}” repeats`), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-message" }, "It has already been used, so choose what should happen to it."), /* @__PURE__ */ React.createElement("div", { className: "rdel-opts", role: "radiogroup", "aria-label": "What to do" }, opt("today", "End it today", `The last date is ${fmtDate(defaultEnd, null)}. Every earlier date, past years included, is kept.`), opt("on", "End it on…", "Keep it until a date you choose."), choice === "on" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Last date"), /* @__PURE__ */ React.createElement(DateField, { className: "field-input", value: onDate, min: startDate || void 0, onChange: (e) => setOnDate(e.target.value) }), !dateOk && /* @__PURE__ */ React.createElement("span", { className: "error-text-mt6" }, "Pick a date on or after it starts (", fmtDate(startDate, null), ").")), opt("all", "Delete everywhere, including past years", "Removes it from every budget year. Past months will change."), choice === "all" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Type ", /* @__PURE__ */ React.createElement("strong", null, "delete"), " to confirm"), /* @__PURE__ */ React.createElement("input", { className: "field-input", value: typed, onChange: (e) => setTyped(e.target.value), autoComplete: "off" }))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 justify-end mt-16" }, /* @__PURE__ */ React.createElement("button", { onClick: onCancel, className: "cf-btn cf-btn--secondary", autoFocus: true }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: go, disabled: !ready, className: "cf-btn " + (choice === "all" ? "cf-btn--danger-solid" : "cf-btn--primary") }, choice === "all" ? "Delete everywhere" : "End entry"))));
   }
   var HELPTIP_SEQ = 0;
-  function HelpTip({ text, label = "", align = "start", icon = "?", variant = "" }) {
+  function HelpTip({ text: text2, label = "", align = "start", icon = "?", variant = "" }) {
     const [open2, setOpen] = useState(false);
     const [tipId] = useState(() => `helptip-${++HELPTIP_SEQ}`);
     const wrapRef = useRef(null);
@@ -9292,7 +9313,7 @@ ${text}` }],
         document.removeEventListener("keydown", esc, true);
       };
     }, [open2]);
-    if (!text) return null;
+    if (!text2) return null;
     return /* @__PURE__ */ React.createElement("span", { className: "helptip-wrap", ref: wrapRef }, /* @__PURE__ */ React.createElement(
       "button",
       {
@@ -9325,7 +9346,7 @@ ${text}` }],
         className: "helptip-bubble" + (align === "end" ? " helptip-bubble--end" : "") + (open2 ? " is-open" : ""),
         style: offset === null ? void 0 : { left: offset + "px", right: "auto" }
       },
-      text
+      text2
     ));
   }
   var FieldLabel = ({ htmlFor, children, help, helpLabel = "", helpAlign, className = "field-label" }) => /* @__PURE__ */ React.createElement(
@@ -9446,8 +9467,8 @@ ${text}` }],
   }
 
   // src/lib/ofx.ts
-  function looksLikeOfx(text) {
-    const head = String(text || "").slice(0, 2e3);
+  function looksLikeOfx(text2) {
+    const head = String(text2 || "").slice(0, 2e3);
     return /OFXHEADER\s*:/i.test(head) || /<\?OFX\b/i.test(head) || /<OFX>/i.test(head);
   }
   function leaf(block, tag) {
@@ -9475,8 +9496,8 @@ ${text}` }],
     if (!Number.isFinite(n)) return null;
     return Math.round(n * 100);
   }
-  function parseOfx(text) {
-    const src = String(text || "");
+  function parseOfx(text2) {
+    const src = String(text2 || "");
     const transactions = [];
     let skipped = 0;
     const seen = /* @__PURE__ */ new Set();
@@ -9518,14 +9539,14 @@ ${text}` }],
   }
 
   // src/components/csv-import.tsx
-  function parseCSV(text) {
+  function parseCSV(text2) {
     const rows = [];
     let row = [], field = "", inQuotes = false;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
+    for (let i = 0; i < text2.length; i++) {
+      const c = text2[i];
       if (inQuotes) {
         if (c === '"') {
-          if (text[i + 1] === '"') {
+          if (text2[i + 1] === '"') {
             field += '"';
             i++;
           } else inQuotes = false;
@@ -9537,7 +9558,7 @@ ${text}` }],
         row.push(field);
         field = "";
       } else if (c === "\n" || c === "\r") {
-        if (c === "\r" && text[i + 1] === "\n") i++;
+        if (c === "\r" && text2[i + 1] === "\n") i++;
         row.push(field);
         if (row.length > 1 || row[0] !== "") rows.push(row);
         row = [];
@@ -9712,9 +9733,9 @@ ${text}` }],
       const reader = new FileReader();
       reader.onload = (ev) => {
         try {
-          const text = String(ev.target.result || "");
-          if (looksLikeOfx(text) || /\.(ofx|qfx)$/i.test(file.name || "")) {
-            const stmt = parseOfx(text);
+          const text2 = String(ev.target.result || "");
+          if (looksLikeOfx(text2) || /\.(ofx|qfx)$/i.test(file.name || "")) {
+            const stmt = parseOfx(text2);
             if (!stmt.transactions.length) {
               setParseErr(stmt.skipped ? "That OFX file has transactions, but none could be read (missing date or amount)." : "That OFX file has no transactions in it.");
               return;
@@ -9737,7 +9758,7 @@ ${text}` }],
             return;
           }
           setOfxInfo(null);
-          const rows = parseCSV(text);
+          const rows = parseCSV(text2);
           if (rows.length < 2) {
             setParseErr("That file doesn't look like a CSV with a header row and at least one data row.");
             return;
@@ -13096,8 +13117,8 @@ ${list}` }],
       }
     ))), steps[step]);
   }
-  function BoldText({ text = "" }) {
-    const parts = text.split(/\*\*([^*]+)\*\*/g);
+  function BoldText({ text: text2 = "" }) {
+    const parts = text2.split(/\*\*([^*]+)\*\*/g);
     return React.createElement(React.Fragment, null, ...parts.map(
       (p, i) => i % 2 === 1 ? /* @__PURE__ */ React.createElement("strong", { key: i }, p) : p
     ));
@@ -13614,16 +13635,16 @@ Fill every field of the response schema. Rules:
         // "1." and "- " prefixes, detecting indentation — has nothing left to
         // parse. Numbering comes from the section definition instead of from
         // characters the model happened to emit.
-        section.items.map((text, li) => section.numbered ? /* @__PURE__ */ React.createElement("div", { key: li, className: "ai-numbered-row" }, /* @__PURE__ */ React.createElement("div", { className: "ai-numbered-badge" }, li + 1), /* @__PURE__ */ React.createElement("div", { className: "ai-item-text" }, /* @__PURE__ */ React.createElement(BoldText, { text }))) : (() => {
-          const isWarning = /(over budget|exceeded|shortfall|risk|concern|warning|negative|debt|danger|critical|problem|unsustainable)/i.test(text);
-          const isPositive = /(well|strong|excellent|good|under budget|saving|positive|recommendation)/i.test(text);
+        section.items.map((text2, li) => section.numbered ? /* @__PURE__ */ React.createElement("div", { key: li, className: "ai-numbered-row" }, /* @__PURE__ */ React.createElement("div", { className: "ai-numbered-badge" }, li + 1), /* @__PURE__ */ React.createElement("div", { className: "ai-item-text" }, /* @__PURE__ */ React.createElement(BoldText, { text: text2 }))) : (() => {
+          const isWarning = /(over budget|exceeded|shortfall|risk|concern|warning|negative|debt|danger|critical|problem|unsustainable)/i.test(text2);
+          const isPositive = /(well|strong|excellent|good|under budget|saving|positive|recommendation)/i.test(text2);
           return /* @__PURE__ */ React.createElement("div", { key: li, className: "ai-bullet-row", style: { marginBottom: 8 } }, /* @__PURE__ */ React.createElement(
             "div",
             {
               className: "ai-bullet-dot",
               style: { width: 6, height: 6, background: isWarning ? "var(--amberInk)" : isPositive ? "var(--greenDk)" : "var(--navyLt)", marginTop: 7 }
             }
-          ), /* @__PURE__ */ React.createElement("div", { className: "ai-item-text" }, /* @__PURE__ */ React.createElement(BoldText, { text })));
+          ), /* @__PURE__ */ React.createElement("div", { className: "ai-item-text" }, /* @__PURE__ */ React.createElement(BoldText, { text: text2 })));
         })())
       ))),
       /* @__PURE__ */ React.createElement("div", { className: "ai-footer-disclaimer" }, "AI assessment generated by Claude. This is not professional financial advice. Always consult a certified financial planner for major decisions.")
@@ -15048,9 +15069,9 @@ Fill every field of the response schema. Rules:
     if (!entry || !entry.repeats || entry.type !== "expense") return false;
     if (!Number.isFinite(entry.amount) || entry.amount <= 0) return false;
     if (entry.goalId) return false;
-    const text = `${entry.desc || ""} ${entry.category || ""}`;
-    if (SUB_WORDS.test(text)) return monthlyOrSlower(entry) || /subscri/i.test(text);
-    if (NOT_SUB_WORDS.test(text)) return false;
+    const text2 = `${entry.desc || ""} ${entry.category || ""}`;
+    if (SUB_WORDS.test(text2)) return monthlyOrSlower(entry) || /subscri/i.test(text2);
+    if (NOT_SUB_WORDS.test(text2)) return false;
     return monthlyOrSlower(entry) && entry.amount <= o.maxCents;
   }
   function riseFor(entry, entries, overridesByYr, asOf, o) {
@@ -17262,6 +17283,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       if (srcAmt === void 0) return;
       if (plannedAdds[ev.id]) return;
       const existing = existingToOvs[ev.id];
+      const srcKey = ev.id.slice(0, -`-${toYear}-${ev.date.getMonth()}-${ev.date.getDate()}`.length) + `-${fromYear}-${ev.date.getMonth()}-${ev.date.getDate()}`;
+      const dated = fromOvs && fromOvs[srcKey];
+      if (existing && dated && dated.amount !== void 0 && existing.amount === dated.amount) return;
       if (existing) {
         if (existing._savedAt !== void 0 || existing.amount === srcAmt) return;
         added[ev.id] = { ...existing, amount: srcAmt };
@@ -17573,6 +17597,99 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       return { action: "edit", targetId: cur.id, data };
     }
     return { action: "none", reason: "Nothing to restore for this change." };
+  }
+
+  // src/lib/server-backups.ts
+  var isMissingBackups = (e) => !!e && (e.code === "PGRST202" || /list_server_backups|get_server_backup|take_server_backup|Could not find the function/i.test(e.message || ""));
+  var toBackup = (r) => ({
+    id: Number(r.id),
+    takenAt: String(r.taken_at),
+    savedAt: r.saved_at == null ? null : String(r.saved_at),
+    kind: r.kind === "manual" ? "manual" : "nightly",
+    bytes: Number(r.bytes) || 0,
+    entryCount: Number(r.entry_count) || 0
+  });
+  async function listServerBackups() {
+    if (!supabaseClient) return { backups: [], missing: true };
+    const { data, error } = await supabaseClient.rpc("list_server_backups");
+    if (error) {
+      if (isMissingBackups(error)) return { backups: [], missing: true };
+      throw new Error(error.message || "Couldn't list the server's backups.");
+    }
+    return { backups: (Array.isArray(data) ? data : []).map(toBackup), missing: false };
+  }
+  async function fetchServerBackup(id) {
+    if (!supabaseClient) throw new Error("Cloud sync isn't set up.");
+    const { data, error } = await supabaseClient.rpc("get_server_backup", { p_id: id });
+    if (error) throw new Error(error.message || "Couldn't fetch that backup.");
+    if (!data || typeof data !== "object") throw new Error("That backup is no longer on the server.");
+    return data;
+  }
+  async function takeServerBackup() {
+    if (!supabaseClient) throw new Error("Cloud sync isn't set up.");
+    const { error } = await supabaseClient.rpc("take_server_backup");
+    if (error) throw new Error(error.message || "Couldn't take a backup.");
+  }
+  function describeBackup(b, locale) {
+    const when = new Date(b.takenAt);
+    const date = Number.isNaN(when.getTime()) ? b.takenAt : when.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+    const size = b.bytes >= 1048576 ? `${(b.bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b.bytes / 1024))} KB`;
+    return `${date} · ${size} · ${b.entryCount} ${b.entryCount === 1 ? "entry" : "entries"}`;
+  }
+
+  // src/components/server-backups.tsx
+  function ServerBackups({ onRestore, locale }) {
+    const { canWrite } = useContext(HouseholdContext);
+    const [backups, setBackups] = useState(null);
+    const [missing, setMissing] = useState(false);
+    const [busy, setBusy] = useState(null);
+    const [msg, setMsg] = useState("");
+    const load = () => listServerBackups().then((r) => {
+      setBackups(r.backups);
+      setMissing(r.missing);
+    }).catch((e) => {
+      setBackups([]);
+      setMsg(e.message);
+    });
+    useEffect(() => {
+      load();
+    }, []);
+    const restore = async (b) => {
+      setBusy(b.id);
+      setMsg("");
+      try {
+        const data = await fetchServerBackup(b.id);
+        onRestore(data, `the server backup from ${describeBackup(b, locale).split(" · ")[0]}`);
+      } catch (e) {
+        setMsg(e.message);
+      } finally {
+        setBusy(null);
+      }
+    };
+    const now = async () => {
+      setBusy("now");
+      setMsg("");
+      try {
+        await takeServerBackup();
+        await load();
+        setMsg("Backed up.");
+      } catch (e) {
+        setMsg(e.message);
+      } finally {
+        setBusy(null);
+      }
+    };
+    return /* @__PURE__ */ React.createElement("section", { className: "server-backups mt-16", "aria-labelledby": "server-backups-title" }, /* @__PURE__ */ React.createElement("h3", { id: "server-backups-title", className: "server-backups-title" }, "Server backups"), missing ? /* @__PURE__ */ React.createElement("p", { className: "hint" }, "The server keeps a copy of the household every night once supabase/schema.sql has been run again on it.") : /* @__PURE__ */ React.createElement("p", { className: "hint" }, "A copy of the household is kept every night it changes; the last 30 are here. Receipt photos are kept separately and are not affected by a restore."), !missing && canWrite && /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--secondary cf-btn--md mt-8", disabled: busy !== null, onClick: now }, busy === "now" ? "Backing up…" : "Back up now"), !missing && backups === null && /* @__PURE__ */ React.createElement("p", { className: "hint mt-8" }, "Loading\\u2026"), !missing && backups && !backups.length && /* @__PURE__ */ React.createElement("p", { className: "hint mt-8" }, "None yet. The first is taken tonight."), !missing && backups && backups.length > 0 && /* @__PURE__ */ React.createElement("ul", { className: "server-backup-list mt-8" }, backups.map((b) => /* @__PURE__ */ React.createElement("li", { key: b.id, className: "server-backup-row" }, /* @__PURE__ */ React.createElement("span", { className: "server-backup-what" }, describeBackup(b, locale), b.kind === "manual" && /* @__PURE__ */ React.createElement("span", { className: "server-backup-kind" }, " ", "· taken by hand")), canWrite && /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        type: "button",
+        className: "cf-btn cf-btn--secondary cf-btn--sm",
+        disabled: busy !== null,
+        "aria-label": `Restore the backup from ${describeBackup(b, locale).split(" · ")[0]}`,
+        onClick: () => restore(b)
+      },
+      busy === b.id ? "Fetching…" : "Restore"
+    )))), /* @__PURE__ */ React.createElement("div", { role: "status", "aria-live": "polite" }, msg && /* @__PURE__ */ React.createElement("p", { className: "hint mt-8" }, msg)));
   }
 
   // src/lib/invariants.ts
@@ -19187,11 +19304,14 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           }
         },
         yearMsg
-      ))), /* @__PURE__ */ React.createElement(QuarantinePanel, null), pendingRestore && /* @__PURE__ */ React.createElement(
+      )), household && /* @__PURE__ */ React.createElement(ServerBackups, { locale, onRestore: (parsed, label) => {
+        setYearMsg("");
+        setPendingRestore({ parsed, fileName: label, fromServer: true });
+      } })), /* @__PURE__ */ React.createElement(QuarantinePanel, null), pendingRestore && /* @__PURE__ */ React.createElement(
         ConfirmDialog,
         {
           title: "Restore backup?",
-          message: `Restoring "${pendingRestore.fileName}" replaces everything this app stores for your household — entries, overrides, budget targets, goals, categories, debts and the rest — with what's in this file. Anything the file doesn't carry goes back to its default. You can undo it from the notice that appears straight afterwards; after that, it's permanent.`,
+          message: `Restoring ${pendingRestore.fromServer ? pendingRestore.fileName : `"${pendingRestore.fileName}"`} replaces everything this app stores for your household — entries, overrides, budget targets, goals, categories, debts and the rest — with what's in ${pendingRestore.fromServer ? "it" : "this file"}. Anything the file doesn't carry goes back to its default. You can undo it from the notice that appears straight afterwards; after that, it's permanent.`,
           confirmLabel: "Restore",
           confirmVariant: "danger",
           onCancel: () => setPendingRestore(null),
@@ -23431,7 +23551,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["To restore, choose Import Backup", "Pick the file, read what the confirmation says, and confirm."]
         ] },
         { shot: ["settings-backup", "You → Data Backup & Restore."] },
-        { p: "Restoring replaces everything with what is in the file, and anything the file doesn't carry goes back to its default — which is why it asks first. The toast that follows offers one undo, for the few seconds it is up; after that the only way back is another backup." }
+        { p: "Restoring replaces everything with what is in the file, and anything the file doesn't carry goes back to its default — which is why it asks first. The toast that follows offers one undo, for the few seconds it is up; after that the only way back is another backup." },
+        { p: "Signed in, the server keeps backups of its own as well: a copy of the household every night it has changed, the last 30 of them, under Server backups on the same page. Restore on any of them works the same way as a file — it asks first, and offers the one undo. Back up now takes a copy straight away, before something you are unsure about. Receipt photos are kept separately and are not part of these copies." }
       ]
     },
     {
@@ -23668,7 +23789,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["Offline", "Everything except cloud sync and the AI features works with no connection. Changes made offline are kept on the device and sync when the connection is back."],
           ["Installing", "Install App in the account menu adds it to your home screen or desktop, where it runs in its own window."],
           ["Two devices at once", "If a device has unsynced changes and the cloud copy changed as well, the app stops and asks which to keep rather than guessing."],
-          ["Backups", "Cloud sync is not a backup — it copies deletions too. Export a JSON backup from Settings periodically; the app reminds you when it has been more than a month."]
+          ["Backups", "Cloud sync is not a backup — it copies deletions too. The server keeps a nightly copy of the last 30 days that changed (Settings → Backup → Server backups), and a JSON file you export is one that lives off the server altogether; the app reminds you when it has been more than a month."]
         ] }
       ]
     }
@@ -25360,8 +25481,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     }, []);
     const canRun = proxyReady || aiCanRun(apiKey);
     const ask = async (question) => {
-      const text = String(question || "").trim();
-      if (!text || busy) return;
+      const text2 = String(question || "").trim();
+      if (!text2 || busy) return;
       setErr("");
       setBusy(true);
       setQ("");
@@ -25375,7 +25496,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         ]);
         const { data } = await callClaude({
           system: ASK_SYSTEM + "\n\nThe household's budget:\n" + context,
-          messages: [...history2, { role: "user", content: text }],
+          messages: [...history2, { role: "user", content: text2 }],
           schema: ASK_SCHEMA,
           maxTokens: 3e3,
           effort: "low",
@@ -25383,10 +25504,10 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         });
         const changes = data && data.whatIf && data.whatIf.changes || [];
         const result = changes.length ? evaluateWhatIf({ entries, yearConfigs, overridesByYr, changes, threshold, today }) : null;
-        setTurns((p) => [...p, { q: text, answer: String(data && data.answer || ""), result, followUps: (data && data.followUps || []).slice(0, 3) }]);
+        setTurns((p) => [...p, { q: text2, answer: String(data && data.answer || ""), result, followUps: (data && data.followUps || []).slice(0, 3) }]);
       } catch (e) {
         setErr(aiErrorMessage(e));
-        setQ(text);
+        setQ(text2);
       } finally {
         setBusy(false);
       }
@@ -25772,8 +25893,12 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const map = /* @__PURE__ */ new Map();
     const at = (p) => {
       const k = key(p);
-      if (!map.has(k)) map.set(k, { person: norm2(p), net: 0, paid: 0, share: 0 });
-      return map.get(k);
+      let row = map.get(k);
+      if (!row) {
+        row = { person: norm2(p), net: 0, paid: 0, share: 0 };
+        map.set(k, row);
+      }
+      return row;
     };
     (Array.isArray(items) ? items : []).forEach((it) => {
       if (!it || validateItem(it.kind === "settle" ? { ...it } : it)) return;
@@ -26325,6 +26450,11 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
 
   // src/lib/whats-new.ts
   var WHATS_NEW = [
+    { version: "v207", items: [
+      "The server now keeps its own backup of your household every night it changes — the last 30, under Settings → Backup, each with a Restore. Back up now takes one before anything risky.",
+      "A save the app would never make — an impossible date, an end before the start — is refused by the server with the reason, instead of being written in a guessed form.",
+      "Copying a year forward no longer changes an edited date's amount back and forth each time it runs."
+    ] },
     { version: "v206", items: [
       "Drag across the Curve to compare two dates: what came in, what went out, and the lowest point between them.",
       "On a phone, the amount field has a keypad with + − × ÷ for splitting a bill.",

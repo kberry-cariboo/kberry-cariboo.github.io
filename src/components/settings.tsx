@@ -9,6 +9,7 @@ import { feedUrl, webcalUrl } from "../lib/calendar-feed.js";
 import { planEntryRestore } from "../lib/entry-history.js";
 import { clearBiometric, getBiometricCredId, isBiometricAvailable, registerBiometric } from "../lib/biometric.js";
 import { HOUSEHOLD_BACKUP_FIELDS, exportHouseholdBackup, houseApply } from "../lib/household-sync.js";
+import { ServerBackups } from "./server-backups.js";
 import { ACCOUNT_KINDS, ACTIVITY_LABELS, HouseholdContext, MONTHS, WEEKDAYS, accountName, accountOpenings, haptic, useLS, lowBalanceEpisodes, moveEntryAttachmentsToOverrides, useIsCoarsePointer } from "../lib/app-data.js";
 import { Card, ConfirmDialog, FieldLabel, HelpTip, SectionTitle, Sparkline, Toggle, getCatColor } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
@@ -241,7 +242,7 @@ import { DateField } from "./date-field.js";
         if (res.removed) bits.push(`${res.removed} no longer listed`);
         if (res.kept) bits.push(`${res.kept} of your own kept`);
         setFetchMsg("\u2705 " + bits.join(" \u00b7 "));
-      } catch (e) {
+      } catch (e: any) {
         setFetchMsg("\u274c " + (e.message || "Couldn't fetch the holiday list."));
       }
       setBusy(false);
@@ -590,7 +591,7 @@ import { DateField } from "./date-field.js";
       try {
         await fn();
         if (done) toast(done, "success");
-      } catch (e) {
+      } catch (e: any) {
         setFeedErr((e && e.message) || "That didn't work. Try again.");
       } finally {
         setFeedBusy(false);
@@ -606,7 +607,7 @@ import { DateField } from "./date-field.js";
     const [dragIdx, setDragIdx] = useState(null);
     const [dragOverIdx, setDragOverIdx] = useState(null);
     const [yearMsg, setYearMsg] = useState("");
-    const [pendingRestore, setPendingRestore] = useState(null);
+    const [pendingRestore, setPendingRestore] = useState<{ parsed: any; fileName: string; fromServer?: boolean } | null>(null);
     const [confirmWipe, setConfirmWipe] = useState(false);
     const [removingAccount, setRemovingAccount] = useState(null);
     // What each account's name was when its field took focus, so a rename is
@@ -635,7 +636,7 @@ import { DateField } from "./date-field.js";
         else if (kind === "remove") await removeMember(member.user_id);
         else if (kind === "leave") await leaveHousehold();
         else if (kind === "delete") await deleteMyAccount();
-      } catch (e) {
+      } catch (e: any) {
         setLifecycleMsg(e.message || "That didn't work.");
       }
     };
@@ -678,7 +679,7 @@ import { DateField } from "./date-field.js";
       try {
         await updateMemberName(userId, name);
         setEditMemberId(null);
-      } catch (e) {
+      } catch (e: any) {
         setMemberMsg(e.message || "Couldn't rename this member.");
       }
       setMemberBusy(false);
@@ -737,7 +738,7 @@ import { DateField } from "./date-field.js";
       try {
         await registerBiometric(sessionUser.id, sessionUser.email, sessionUser.fullName);
         setBioEnabled(true);
-      } catch (e) {
+      } catch (e: any) {
         setBioMsg(e.name === "NotAllowedError" ? "Cancelled — nothing was changed." : e.message || "Couldn't set up fingerprint / face unlock on this device.");
       } finally {
         setBioBusy(false);
@@ -1658,7 +1659,7 @@ import { DateField } from "./date-field.js";
             setMemberMsg("");
             try {
               await setMemberDisabled(m.user_id, !m.disabled);
-            } catch (e) {
+            } catch (e: any) {
               setMemberMsg(e.message || "Only the household owner can do this.");
             }
           }}
@@ -1671,7 +1672,7 @@ import { DateField } from "./date-field.js";
             setMemberMsg("");
             try {
               await setMemberRole(m.user_id, m.role === "viewer" ? "member" : "viewer");
-            } catch (e) {
+            } catch (e: any) {
               setMemberMsg(e.message || "Only the household owner can do this.");
             }
           }}
@@ -1713,7 +1714,7 @@ import { DateField } from "./date-field.js";
           try {
             const code = await createInvite();
             setInviteCode(code);
-          } catch (e) {
+          } catch (e: any) {
             setMemberMsg(e.message || "Couldn't create an invite code.");
           }
           setInviteBusy(false);
@@ -1811,11 +1812,15 @@ import { DateField } from "./date-field.js";
               {yearMsg}
             </div>}
           </div>
+          {household && <ServerBackups locale={locale} onRestore={(parsed, label) => {
+            setYearMsg("");
+            setPendingRestore({ parsed, fileName: label, fromServer: true });
+          }} />}
         </Card>
         <QuarantinePanel />
         {pendingRestore && <ConfirmDialog
           title="Restore backup?"
-          message={`Restoring "${pendingRestore.fileName}" replaces everything this app stores for your household \u2014 entries, overrides, budget targets, goals, categories, debts and the rest \u2014 with what's in this file. Anything the file doesn't carry goes back to its default. You can undo it from the notice that appears straight afterwards; after that, it's permanent.`}
+          message={`Restoring ${pendingRestore.fromServer ? pendingRestore.fileName : `"${pendingRestore.fileName}"`} replaces everything this app stores for your household \u2014 entries, overrides, budget targets, goals, categories, debts and the rest \u2014 with what's in ${pendingRestore.fromServer ? "it" : "this file"}. Anything the file doesn't carry goes back to its default. You can undo it from the notice that appears straight afterwards; after that, it's permanent.`}
           confirmLabel="Restore"
           confirmVariant="danger"
           onCancel={() => setPendingRestore(null)}

@@ -1,8 +1,9 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "../lib/runtime.js";
 import { evalAmount, isExpression } from "../lib/amount-expr.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
-import { localDateStr, parseDate, todayStr } from "../lib/dates.js";
+import { parseDate, todayStr } from "../lib/dates.js";
 import { fmt, memberName, moneySymbol } from "../lib/format.js";
+import { entryPatchFromAi } from "../lib/ai-entry.js";
 import { HouseholdContext, MONTHS, WEEKDAYS, autoFocusOnDesktop, scheduleSentence, useIsCoarsePointer, useLS } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { FieldError, FieldLabel, SheetHandle, TemplatePicker, Toggle } from "./primitives.js";
@@ -130,40 +131,7 @@ import { AmountKeypad } from "./keypad.js";
           effort: "low",
           apiKey
         });
-        const patch: Record<string, any> = {};
-        // A date the model wrote has to exist: "2026-02-30" matches the
-        // pattern and would roll over into March.
-        const realDate = (v) => {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return false;
-          const d = parseDate(v);
-          return !!d && localDateStr(d) === v;
-        };
-        let note = "Filled the form in from your description \u2014 check it over before saving.";
-        if (data.desc && data.desc.trim()) patch.desc = data.desc.trim();
-        if (data.type === "income" || data.type === "expense") patch.type = data.type;
-        if (Number.isFinite(data.amount) && data.amount > 0) patch.amount = String(data.amount);
-        if (data.category && sortedCats.includes(data.category)) patch.category = data.category;
-        if (realDate(data.start_date)) patch.startDate = data.start_date;
-        patch.repeats = !!data.repeats;
-        if (patch.repeats) {
-          patch.recurUnit = ["day", "week", "month", "year", "semimonth", "monthend", "monthweekday"].includes(data.recur_unit) ? data.recur_unit : "month";
-          patch.recurEvery = Number.isInteger(data.recur_every) && data.recur_every > 0 ? data.recur_every : 1;
-          // recurDays is only meaningful for weekly repeats, and the form's
-          // own weekday toggles assume clean 0-6 values.
-          patch.recurDays = patch.recurUnit === "week" && Array.isArray(data.recur_days) ? data.recur_days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [];
-          // The same rule the weekday picker enforces: a schedule every two or
-          // more weeks falls on its start date's weekday only, because the
-          // schedule engine only honours several weekdays on a weekly repeat.
-          // Saving the extra days would quietly drop them.
-          if (patch.recurUnit === "week" && patch.recurEvery > 1 && patch.recurDays.length > 1) {
-            const start = parseDate(patch.startDate || f.startDate);
-            const wd = start ? start.getDay() : patch.recurDays[0];
-            note = `Filled the form in from your description. A schedule every ${patch.recurEvery} weeks can only fall on one weekday, so it's set to ${WEEKDAYS[wd]} \u2014 add a second entry for the other day.`;
-            patch.recurDays = [wd];
-          }
-          if (realDate(data.recur_end)) patch.recurEnd = data.recur_end;
-        }
-        if (data.notes && data.notes.trim()) patch.notes = data.notes.trim();
+        const { patch, note } = entryPatchFromAi(data, { categories: sortedCats, formStart: f.startDate });
         set(patch);
         setNlNote(note);
       } catch (e) {

@@ -2257,6 +2257,14 @@
         .tax-help-input{max-width:10rem;}
         .tax-helper{padding:var(--space-10) var(--space-12);border-radius:var(--radius-8);background:var(--inputBg);}
         .tax-helper .hint{margin-top:var(--space-6);}
+        /* Settings → Backup: the server's nightly copies. */
+        .server-backups{border-top:1px solid var(--border);padding-top:var(--space-16);}
+        .server-backups-title{font-family:var(--font-ui);font-size:var(--fs-sm);font-weight:600;color:var(--text);margin:0 0 var(--space-4);}
+        .server-backup-list{list-style:none;margin-left:0;padding:0;display:flex;flex-direction:column;gap:var(--space-6);}
+        .server-backup-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12);flex-wrap:wrap;
+          padding:var(--space-8) var(--space-10);border:1px solid var(--border);border-radius:var(--radius-8);}
+        .server-backup-what{font-family:var(--font-ui);font-size:var(--fs-xs);color:var(--text);font-variant-numeric:tabular-nums;}
+        .server-backup-kind{color:var(--textMid);}
         .tax-sum-row{padding:var(--space-12) 0;border-bottom:1px solid var(--border);}
         .tax-sum-amt{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-md);}
         .tax-sum-cats{margin-top:var(--space-6);display:flex;flex-direction:column;gap:var(--space-2);}

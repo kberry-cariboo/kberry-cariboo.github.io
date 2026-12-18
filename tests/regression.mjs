@@ -59,6 +59,7 @@ const BASE = 'http://127.0.0.1:' + PORT + '/index.html';
 // an episode names the entries that take the balance under rather than all of
 // the ones that fall inside the dip.
 import { FIXTURE_YEAR, entries, mkStub, spansYearEnd } from './household-fixture.mjs';
+import { COVERAGE_DIR, startPageCoverage, stopPageCoverage, writeCoverage } from './browser-coverage.mjs';
 
 const exe = process.env.CHROMIUM_PATH || (readFileSync ? '/opt/pw-browsers/chromium' : null);
 let browser;
@@ -147,6 +148,11 @@ async function ctxPage({ touch = false, dark = false, loggedIn = true, stub = (x
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
   lastPage = page;
+  if (COVERAGE_DIR) {
+    await startPageCoverage(page);
+    const close = ctx.close.bind(ctx);
+    ctx.close = async (...a) => { await stopPageCoverage(page); return close(...a); };
+  }
   // setFixedTime rather than install(): it pins Date and leaves the page's own
   // timers running, so nothing that waits on a debounce or a transition hangs.
   await page.clock.setFixedTime(FAKE_TODAY);
@@ -7783,6 +7789,47 @@ await test('calendar: the live link turns on, publishes the bills, and turns off
   await ctx.close();
 });
 
+await test('backups: a server backup is listed, taken by hand, and restored through the usual confirm', async () => {
+  const backupData = { schemaVersion: 10, savedAt: '2026-09-02T09:17:00Z',
+    entries: [{ id: 'srv1', desc: 'Rent from the server copy', type: 'expense', amount: 160000, category: 'Housing', startDate: '2026-01-01', repeats: true, recurEvery: 1, recurUnit: 'month', recurDays: [], recurEnd: '', notes: '' }],
+    categories: ['Housing', 'Income'], currency: 'CAD' };
+  const list = [
+    { id: 42, taken_at: '2026-09-02T09:17:00Z', saved_at: '2026-09-01T20:00:00Z', kind: 'nightly', bytes: 18432, entry_count: 1 },
+    { id: 41, taken_at: '2026-09-01T09:17:00Z', saved_at: '2026-08-31T20:00:00Z', kind: 'manual', bytes: 512, entry_count: 12 },
+  ];
+  const withRpc = (x) => x.replace("rpc: (name) => name === 'load_household' ? resolved({ data: payload, receipts: [] }) : resolved(null),",
+    `rpc: (name, args) => { (window.__rpcs = window.__rpcs || []).push({ name, args });
+      if (name === 'load_household') return resolved({ data: payload, receipts: [] });
+      if (name === 'list_server_backups') return resolved(${JSON.stringify(list)});
+      if (name === 'get_server_backup') return resolved(args.p_id === 42 ? ${JSON.stringify(backupData)} : null);
+      if (name === 'take_server_backup') return resolved(43);
+      return resolved(null); },`);
+  const { ctx, page } = await ctxPage({ stub: withRpc });
+  await page.goto(BASE + '#/you/backup', { waitUntil: 'load' });
+  await settled(page);
+  const nudge = page.getByRole('button', { name: 'Remind me later' });
+  if (await nudge.count() > 0) await nudge.click().catch(() => {});
+  const panel = page.getByRole('region', { name: 'Server backups' });
+  await panel.getByText(/18 KB · 1 entry$/).waitFor();
+  if (!(await panel.getByText(/taken by hand/).count())) throw new Error('a manual backup is not marked as one');
+  await panel.getByRole('button', { name: 'Back up now' }).click();
+  await panel.getByText('Backed up.').waitFor();
+  const restore = panel.getByRole('button', { name: /^Restore the backup from / });
+  if ((await restore.count()) !== 2) throw new Error('expected a Restore on each backup');
+  await restore.first().click();
+  const dlg = page.getByRole('alertdialog', { name: 'Restore backup?' });
+  await dlg.waitFor();
+  const words = await dlg.textContent();
+  if (!/Restoring the server backup from Sep 2, 2026/.test(words) || /this file/.test(words)) throw new Error('the confirm reads: ' + words);
+  await dlg.getByRole('button', { name: 'Restore', exact: true }).click();
+  await page.waitForTimeout(1200);
+  const entries = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]'));
+  if (entries.length !== 1 || entries[0].desc !== 'Rent from the server copy') throw new Error('restored: ' + JSON.stringify(entries.map((e) => e.desc)));
+  const asked = await page.evaluate(() => window.__rpcs.filter((r) => r.name !== 'load_household').map((r) => r.name + (r.args && r.args.p_id ? ':' + r.args.p_id : '')));
+  if (!asked.includes('take_server_backup') || !asked.includes('get_server_backup:42')) throw new Error('rpcs: ' + asked.join());
+  await ctx.close();
+});
+
 await test('receipts: a shared photo lands in the inbox, is read, and is filed on the bill it pays', async () => {
   const { ctx, page } = await ctxPage();
   await page.addInitScript(`try{localStorage.setItem('cf_ai_key', JSON.stringify('sk-test'))}catch(e){}`);
@@ -8856,4 +8903,5 @@ if (fail) {
   for (const r of results.filter((x) => !x.ok)) console.log('  • ' + r.name + (r.detail ? '\n      ' + r.detail : ''));
 }
 if (pageErrors.length) console.log('total page errors seen: ' + pageErrors.length);
+writeCoverage(SHARD ? `${SHARD.k}of${SHARD.n}` : 'all');
 process.exit(fail ? 1 : 0);

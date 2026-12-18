@@ -289,7 +289,9 @@ for (const k of PREF_KEYS) {
     if (histBlob !== '[]') issues.push({ label: 'the legacy history blob is no longer written', sent: '[]', got: histBlob });
   }
   // Whatever the legacy columns are doing, there must be no jsonb column
-  // anywhere that the app actually writes.
+  // anywhere that the app actually writes. household_backups.payload is the
+  // one by design: a frozen copy of the whole household as the app loads it,
+  // never read back into the tables and never edited.
   const liveJson = psql(`select coalesce(string_agg(table_name || '.' || column_name, ', ' order by table_name), '(none)')
                          from information_schema.columns
                          where table_schema = 'public' and data_type = 'jsonb'
@@ -297,7 +299,7 @@ for (const k of PREF_KEYS) {
                              ('household_data','data'), ('household_settings','activity'),
                              ('household_settings','debt_data'), ('household_settings','dash_hidden'),
                              ('household_settings','deleted_copy_ids'), ('household_settings','rollover'),
-                             ('entry_overrides','history'));`);
+                             ('entry_overrides','history'), ('household_backups','payload'));`);
   if (liveJson !== '(none)') {
     issues.push({ label: 'a live column stores JSON', sent: '(none)', got: liveJson });
   }

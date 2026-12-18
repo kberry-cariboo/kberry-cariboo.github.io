@@ -20,12 +20,12 @@
     description?: string;
   }
 
-  const pad = (n) => String(n).padStart(2, "0");
-  const icsDate = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
-  const icsStamp = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const icsDate = (d: Date) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const icsStamp = (d: Date) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
 
   // TEXT values escape backslash, semicolon, comma and newlines (§3.3.11).
-  export function icsEscape(s) {
+  export function icsEscape(s: unknown) {
     return String(s == null ? "" : s)
       .replace(/\\/g, "\\\\")
       .replace(/;/g, "\\;")
@@ -34,7 +34,7 @@
   }
   // Lines longer than 75 octets fold onto continuation lines that start with a
   // space (§3.1). Count UTF-8 bytes, and never split a character.
-  export function icsFold(line) {
+  export function icsFold(line: string) {
     const enc = new TextEncoder();
     if (enc.encode(line).length <= 75) return line;
     const out = [];
@@ -86,7 +86,7 @@
   // from `from` for `days` days, across every year in `yearFlows` (projected
   // years included, when the caller passes the forecast). Paid and skipped
   // occurrences are left out: they need no reminder.
-  export function billEventsFromFlows(yearFlows, {
+  export function billEventsFromFlows(yearFlows: Record<string, any[]>, {
     from, days = 365, completed = {}, includeIncome = false, format = (c) => (c / 100).toFixed(2), uidDomain = "cashflow.app",
   }: { from: Date; days?: number; completed?: Record<string, boolean>; includeIncome?: boolean; format?: (cents: number) => string; uidDomain?: string }) {
     const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());

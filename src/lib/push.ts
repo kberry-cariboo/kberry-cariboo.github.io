@@ -125,7 +125,7 @@ import { fmt } from "./format.js";
           applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
         });
       }
-    } catch (e) {
+    } catch (e: any) {
       return { ok: false, reason: e.message || "subscribe-failed" };
     }
     const json = sub.toJSON();

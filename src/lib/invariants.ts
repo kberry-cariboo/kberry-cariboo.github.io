@@ -66,10 +66,10 @@ export function auditEntry(e: Entry): EntryAudit {
     // and a missing month falls back to the entry's amount. Only a value that
     // is not money at all is a problem.
     const isObj = typeof m === "object" && !Array.isArray(m);
-    const vals: any[] = Array.isArray(m) ? m : isObj ? Object.values(m) : null;
+    const vals: any[] | null = Array.isArray(m) ? m : isObj ? Object.values(m) : null;
     if (!vals || !vals.every((v) => v == null || isCents(v))) problems.push("its month-by-month amounts are not all numbers");
     else if (!vals.every((v) => v == null || Number.isInteger(v))) {
-      const round = (v) => v == null ? v : Math.round(v);
+      const round = (v: any) => v == null ? v : Math.round(v);
       patch("monthlyAmounts", Array.isArray(m) ? m.map(round) : Object.fromEntries(Object.entries(m).map(([k, v]) => [k, round(v)])), "month-by-month amounts rounded to the cent");
     }
   }

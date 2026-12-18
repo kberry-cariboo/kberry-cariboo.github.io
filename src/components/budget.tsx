@@ -349,7 +349,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         haptic();
         toast(`Marked ${ids.length} item${ids.length !== 1 ? "s" : ""} paid for ${MONTHS[monthIdx]}`);
         clearSel();
-      } catch (err) {
+      } catch (err: any) {
         toast("Bulk update failed: " + err.message, "error");
       }
     };

@@ -10,7 +10,11 @@
     "allowUmdGlobalAccess": true,
     "skipLibCheck": true,
     "types": ["react"],
-    "strict": false
+    // strict, except the two flags with ~2,350 errors in older code, which
+    // tests/strict-ratchet.mjs holds file by file until they can be turned on.
+    "strict": true,
+    "strictNullChecks": false,
+    "noImplicitAny": false
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"]
 }

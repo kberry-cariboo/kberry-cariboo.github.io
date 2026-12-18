@@ -1,0 +1,56 @@
+name: Coverage report
+
+# How much of src/ the tests reach, browser suites included. A report, not a
+# gate: the browser run under coverage is the slow one, so it runs weekly and
+# on demand, not on every push. The browser-free figures are gated on every
+# push in build.yml (scripts/coverage.mjs, tests/coverage-floor.json).
+on:
+  schedule:
+    - cron: "41 10 * * 1"   # Mondays, early morning in North America
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install the locked dev dependencies
+        run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Build index.html and sw.js
+        run: node build.js
+
+      - name: Install Playwright
+        run: |
+          npm install -g playwright@1.66.0
+          npx playwright@1.66.0 install --with-deps chromium
+
+      - name: Browser-free suites under coverage
+        run: node scripts/coverage.mjs
+
+      - name: Browser regression suite under coverage, and both together
+        run: node scripts/browser-coverage.mjs --jobs=4
+
+      - name: Keep the HTML reports
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: coverage-report
+          path: |
+            .coverage/report
+            .coverage/browser/report
+            .coverage/combined/report
+          retention-days: 30

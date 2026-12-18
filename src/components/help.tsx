@@ -100,7 +100,8 @@ import { SectionNav } from "./misc-ui.js";
           ["To restore, choose Import Backup", "Pick the file, read what the confirmation says, and confirm."]
         ] },
         { shot: ["settings-backup", "You \u2192 Data Backup & Restore."] },
-        { p: "Restoring replaces everything with what is in the file, and anything the file doesn't carry goes back to its default \u2014 which is why it asks first. The toast that follows offers one undo, for the few seconds it is up; after that the only way back is another backup." }
+        { p: "Restoring replaces everything with what is in the file, and anything the file doesn't carry goes back to its default \u2014 which is why it asks first. The toast that follows offers one undo, for the few seconds it is up; after that the only way back is another backup." },
+        { p: "Signed in, the server keeps backups of its own as well: a copy of the household every night it has changed, the last 30 of them, under Server backups on the same page. Restore on any of them works the same way as a file \u2014 it asks first, and offers the one undo. Back up now takes a copy straight away, before something you are unsure about. Receipt photos are kept separately and are not part of these copies." }
       ]
     },
     {
@@ -337,7 +338,7 @@ import { SectionNav } from "./misc-ui.js";
           ["Offline", "Everything except cloud sync and the AI features works with no connection. Changes made offline are kept on the device and sync when the connection is back."],
           ["Installing", "Install App in the account menu adds it to your home screen or desktop, where it runs in its own window."],
           ["Two devices at once", "If a device has unsynced changes and the cloud copy changed as well, the app stops and asks which to keep rather than guessing."],
-          ["Backups", "Cloud sync is not a backup — it copies deletions too. Export a JSON backup from Settings periodically; the app reminds you when it has been more than a month."]
+          ["Backups", "Cloud sync is not a backup — it copies deletions too. The server keeps a nightly copy of the last 30 days that changed (Settings → Backup → Server backups), and a JSON file you export is one that lives off the server altogether; the app reminds you when it has been more than a month."]
         ] }
       ]
     }

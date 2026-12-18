@@ -706,7 +706,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
           await updateMyName(nm);
           setPfOk("Profile updated.");
           setTimeout(() => setProfileForm(null), 900);
-        } catch (err) {
+        } catch (err: any) {
           setPfErr(err.message || "Couldn't update your profile.");
         }
       }}
@@ -765,7 +765,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
           await sbChangePassword(sessionUser.email, pwf.current, pwf.next);
           setPfOk("Password changed successfully.");
           setTimeout(() => setProfileForm(null), 900);
-        } catch (err) {
+        } catch (err: any) {
           setPfErr(err.message || "Couldn't change your password.");
         }
       }}
