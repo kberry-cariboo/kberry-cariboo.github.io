@@ -273,6 +273,11 @@ jobs:
       - name: Check the notification buttons
         run: node tests/sw-push.mjs
 
+      # supabase/deploy/ holds each Edge Function as one file for the
+      # dashboard's editor; it must match what the sources build to.
+      - name: Check the one-file function bundles are current
+        run: node tests/functions-bundle.mjs
+
       # Browser-free: every chart is given a written summary (the chart rule).
       - name: Check every chart has a text summary
         run: node tests/chart-a11y.mjs
@@ -410,6 +415,11 @@ jobs:
           deno-version: v2.x
       - name: Type-check the Edge Functions with Deno
         run: deno check --node-modules-dir=none supabase/functions/*/index.ts
+      # The one-file bundles must still load: every import resolves, no
+      # relative path is left over. (They carry @ts-nocheck; the types were
+      # checked on the sources just above.)
+      - name: Check the one-file function bundles load in Deno
+        run: deno check --node-modules-dir=none supabase/deploy/*.ts
 
       # The two third-party bundles are pinned by SHA-256 in
       # src/vendor/SHA256SUMS, so replacing one is a deliberate, reviewable
