@@ -1,0 +1,246 @@
+# UX, Design and Engineering Review — December 2026 (second pass)
+
+Against build `v208`, on 18 December 2026. This follows `APP-REVIEW-DEC-2026.md`
+and doesn't repeat what it fixed.
+
+**How it was done.**
+- Drove the built app in Chromium at 1440 px, 820 px and 393 px, in light and
+  dark mode, over 30 routes plus the add-entry, edit-occurrence, command
+  palette, alerts and sign-in flows, against the regression fixture household.
+- Read the source for structure, layering, inline styles and CSS.
+- Audited the Supabase schema (RLS, `SECURITY DEFINER` functions), the three
+  Edge Functions, the service worker and the CSP.
+- Ran every suite: build, typecheck, lint, 44 browser-free suites, 16 SQL suites
+  on Postgres 16, and the browser suites (regression, cloud sync, layout sweep,
+  focus ring, settings sweep), plus a computed-style diff of all screens.
+
+Severity: **S1** broken or data loss · **S2** wrong or misleading · **S3**
+papercut. Size: **S** under an hour · **M** a day · **L** several days.
+
+---
+
+## Part A — What this pass fixed
+
+### A.1 Security
+
+| What | Severity |
+|---|---|
+| `notification_schedule_items` and `cf_migrations` had no row level security. With Supabase's default grants, any signed-in user could read every household's upcoming bill names and amounts through the REST API | S1 |
+| `send-notifications` asked for an `items` column that doesn't exist, so every digest push failed | S1 |
+| Notification URLs from the client went into the push payload unchecked. They are now limited to same-site `./…` paths in SQL, and the service worker only opens URLs inside its own scope | S2 |
+| CSV export didn't neutralise formula cells (`=`, `+`, `-`, `@`). A description like `=HYPERLINK(…)` ran when the file was opened in Excel | S2 |
+| CSV import kept the byte-order mark, so the first header of an Excel export didn't match | S3 |
+| The cron secret was compared with `!==`, which leaks timing. It now uses a constant-time compare | S3 |
+| The AI proxy turned an upstream 401/403 into a 401/403 for the user, which looked like a sign-in problem. It is now a 502 | S3 |
+
+New guards: `tests/rls-coverage.sql` fails if any public table lacks RLS.
+`tests/notification-schedule.sql` checks the schedule save and URL filter.
+
+**Checked and fine:** all 44 `SECURITY DEFINER` functions set `search_path`. Every
+function that acts on a household checks membership, except `load_household`
+and `enforce_member_self_update`, which are safe as written. The CSP pins
+every inline script by hash. `npm audit` reports no vulnerabilities.
+
+**Known limits, not changed:**
+- **The browser-held Anthropic key.** When the AI proxy isn't deployed, the key
+  sits in `localStorage`. The CSP limits where it can be sent, but the
+  proxy is the right default. Consider hiding the direct-key option behind
+  "Advanced".
+- **No clickjacking header.** GitHub Pages can't send `frame-ancestors`, and a
+  meta tag can't set it. Moving hosting to Cloudflare Pages or Netlify would
+  allow real headers (`frame-ancestors`, HSTS, `Permissions-Policy`).
+- **Unvalidated AI objects.** The AI proxy passes the `thinking` and
+  `output_config` objects through as sent. Allow-list their keys.
+- **Untested Deno code.** `send-notifications` has no unit test of its own. Its
+  item mapping is covered only through the SQL test.
+
+### A.2 Dependencies and models
+
+- Playwright is now 1.66.1, TypeScript 7 is 7.1.2, and `upload-artifact` is v7.
+  TypeScript 6 stays at 6.0.3 because `typescript-eslint` requires < 6.1.
+- AI calls now use `claude-opus-5-5`, with adaptive thinking and an explicit
+  effort level. Refusals fall back on the server (`fallbacks: "default"`).
+  The proxy still accepts `claude-opus-5` for installed older clients.
+
+### A.3 Structure and CSS
+
+- **Static inline styles.** All 53 are now classes, and
+  `tests/inline-styles.mjs` stops new ones. Inline styles that remain are
+  computed values only.
+- **One utility layer.** It is grouped by Display, Flex, Sizing, Spacing, Type
+  and Colour, under one naming scheme (`c-<token>`, `fs-<step>`, `mb-<step>`).
+- **Layering is enforced.** `tests/layering.mjs` keeps `lib/` from importing
+  components or the app shell.
+- **Modules moved to match the layering:**
+  - `toast` → `lib/toast.ts`
+  - `ExportBar` → `components/export-bar.tsx`
+  - quarantine storage → `lib/quarantine.ts`
+- **Contrast.** The red alert dot in dark mode was white on red at 3.0:1. It now
+  uses `--inkOnDanger`.
+- **Strict typing.** Errors are down from 2348 to 2320, and `format.ts` is now
+  fully strict.
+
+### A.4 Tests
+
+- **New suites:** push schedule (19 checks), backups and quarantine (11),
+  layering, inline styles, RLS coverage, notification schedule. Each runs as
+  its own CI step.
+- **Coverage floor.** It was re-based now that `push.ts` is measured: lib
+  functions 66.3 %, branches 85.9 %.
+
+---
+
+## Part B — UX and design opportunities
+
+### B.0 The ten to do first
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 1 | Show money dates the way people read them (§B.1.1) | `2026-09-22` and `yyyy-mm-dd` placeholders are the least friendly thing in the app | S |
+| 2 | One description field in Add Entry (§B.2.1) | "Describe it" and "Description" sit three rows apart and read as the same thing | S |
+| 3 | Rebuild the occurrence editor footer and date (§B.2.2) | Four buttons wrap, Save lands alone on a second row, and the date is split into Month + Day | S–M |
+| 4 | Make the 90-day chart readable (§B.3.1) | A flat grey band with no threshold, low point or today marker answers nothing | M |
+| 5 | Replace developer language in user-facing copy (§B.4.1) | "Deploy the ai-proxy Edge Function", "your own Supabase project" | S |
+| 6 | Label the mark-paid control and make it the same on every screen (§B.2.3) | Circles on desktop, squares on phone, no label | S |
+| 7 | Give Envelopes and Reports different icons (§B.5.1) | They share one bar-chart glyph in the sidebar | S |
+| 8 | Fix envelope colour meaning (§B.3.3) | Green currently means "fully spent", the opposite of what green says in finance | S |
+| 9 | Calendar: drop the per-item amount when a day has one item (§B.3.4) | It duplicates the day total and truncates the name | S |
+| 10 | Scroll affordance on phone sub-tabs (§B.5.2) | The Insights strip cuts "Snapshots" to "ots" with no hint it scrolls | S |
+
+### B.1 Words and numbers
+
+1. **Dates (S2, S).**
+   - **The problem.** Forms, filters and tables show ISO dates (`2026-09-22`),
+     and the empty date filters show `yyyy-mm-dd`. Elsewhere the app already
+     says "Thu Sep 24".
+   - **The fix.** Show a short local date everywhere a person reads one
+     ("Tue, Sep 22, 2026"), and keep ISO only on the wire. For the filters,
+     replace From/To with a range chip ("Any date ▾") that opens presets:
+     This month, Last 30 days, This year, Custom.
+2. **"ongoing" looks like a link (S3, S).** In the Entries table the Until
+   column shows "ongoing" in green. Show "—" or "No end" in the muted text
+   colour, and keep colour for an end date that is near.
+3. **Eyebrow labels (S3, S).** Letter-spaced uppercase labels (EMAIL ADDRESS,
+   WORTH KNOWING, NEXT 7 DAYS) are everywhere, so none stands out. Keep them
+   for section headings and use sentence-case field labels in forms.
+4. **"Target budget reset" (S3, S).** It isn't clear what this resets or when.
+   Rename it to "Start each budget month on" and add a one-line example.
+5. **"1–40 of 59 events" beside "Show 20" (S3, S).** On the Curve table the
+   batch size and the range disagree. Say "Showing 40 of 59 · Load 20 more".
+
+### B.2 Forms and editing
+
+1. **Add Entry: two description fields (S2, S).**
+   - **The problem.** "Describe it (optional)" with "Fill in" is a
+     natural-language parser. "Description *" is the entry name. People type
+     the name into the first field and then can't save.
+   - **The fix.** Make the first field a single "Quick add" line with a sparkle
+     icon, collapsed into a chip ("✦ Type it instead") once the user starts on
+     the structured fields. Rename "Description" to "Name" with the
+     placeholder "e.g. Rent".
+2. **Occurrence editor (S2, S–M).**
+   - **The footer.** Delete…, Skip this date, Cancel and Save wrap onto two
+     rows on a phone, so Save stands alone. Put Save and Cancel on the bottom
+     row, and move Delete and Skip into a "More" menu or a row above.
+   - **The date.** Month is a select and Day is a number box. Use the same
+     date picker as Add Entry, limited to the entry's year.
+   - **The amounts.** "Amount $" sits next to "Actual Amount Paid". Name them
+     "Scheduled" and "Paid". Collapse Paid behind a "Paid a different amount?"
+     link unless it has a value.
+3. **Mark-paid control (S3, S).** The Today list uses circles on desktop and
+   squares on phone, with no label. Use one control everywhere and give it the
+   accessible name "Mark Rent paid". On hover or focus, show a "Paid" tooltip.
+   After it is ticked, strike through the row and show an undo toast. The toast
+   system exists already.
+4. **Unlabelled "…" in the Add Entry footer (S3, S).** Give it a visible label
+   ("More options") or an icon with a tooltip.
+5. **Drag handles in the Flow list day column (S3, S).** The grip dots beside
+   the day number look like part of the date. Show them only on row hover or
+   focus, or move them to the row's left edge.
+
+### B.3 Charts and money views
+
+1. **Today's 90-day chart (S2, M).**
+   - **What's missing.** It is a sparkline with no reference points.
+   - **What to add.**
+     - A dashed line at the user's buffer threshold, labelled with its amount.
+     - A dot and label at the lowest point ("Low $2,140 · Oct 3").
+     - A "Today" tick, and an end-of-range value.
+     - A red fill below the threshold, so a dip is visible at a glance.
+   - **On the Curve tab.** Add the same threshold line and today marker to the
+     full chart.
+2. **Reports and Customize look unfinished (S3, S).** The "Reports — charts
+   and tables at a glance" bar at the foot of Today reads as a placeholder.
+   Either show two small live tiles (this month vs last, top category), or
+   remove it and rely on the sidebar.
+3. **Envelope colour semantics (S2, S).** A fully spent envelope turns green.
+   Use neutral for on track, amber near the limit and red over it. Save green
+   for money left over at month end. On desktop, close the large gap between
+   the name and the amounts by right-aligning amounts in a fixed column next
+   to the bar.
+4. **Calendar cells (S3, S).** When a day has one item, its amount repeats the
+   day total and squeezes the name ("Gym memb…", "Salary …"). Show the name
+   alone, and keep per-item amounts for days with two or more items.
+5. **Vs-target legend (S3, S).** The Curve legend is dense. Move it under the
+   chart as toggle chips that hide and show each series.
+
+### B.4 Copy and first run
+
+1. **Developer language (S2, S).**
+   - **The AI setup notice.** It tells the user to "deploy the ai-proxy Edge
+     Function". Say: "AI insights are off. Ask whoever set up CashFlow to turn
+     them on, or add your own Anthropic key." Put the deploy steps in Help.
+     Style "Add an API key" as a button.
+   - **The sign-in footer.** It says "Your data is stored in your own
+     Supabase project". Say: "Your data is private to your household."
+2. **Sign-in (S3, S).** The sign-in and create-account tabs are small and look
+   like plain text. Use a full-width segmented control. "Remember my email"
+   can default to on for an installed PWA.
+3. **First run after sign-in.** A household with no entries should land on a
+   three-step checklist: starting balance, first paycheque, first three bills.
+   The current empty states are good, but they are scattered across tabs.
+
+### B.5 Navigation
+
+1. **Sidebar icons (S3, S).** Envelopes and Reports share an icon. Use a
+   stacked-envelope or wallet glyph for Envelopes.
+2. **Scrollable sub-tab strips on phone (S3, S).** Add an edge fade and scroll
+   the active tab into view. The Insights strip cuts "Snapshots" to "ots".
+3. **Command palette (good).** ⌘K finds entries quickly. Next steps:
+   - Add actions ("Add expense", "Go to Settings › Notifications", "Export
+     CSV").
+   - Add a Recent section when the query is empty.
+4. **Header search placeholder (S3, S).** On the dark header it is below
+   4.5:1 contrast. Raise it to `--textOnDarkMuted`, or show the search as a
+   button labelled "Search".
+5. **Scrollbar gutter (S3, S).** On desktop a pale strip shows at the right
+   edge of the header and footer. Give the gutter the header colour, or set
+   `scrollbar-gutter: stable` on the scroll container only.
+
+### B.6 Bigger opportunities (worth doing, larger)
+
+- **"Can I afford it?"** Add one input on Today, an amount and a date, that
+  shows the effect on the lowest balance in the next 90 days. Every piece of
+  the math exists already.
+- **Bank-feed-style reconciliation.** After a CSV import, show a matching
+  screen: "These 12 look like your scheduled bills — mark them paid?"
+- **Bill reminders with actions.** Push notifications could carry
+  "Mark paid" and "Snooze" actions. The service worker supports
+  `notificationclick` actions.
+- **Accessibility pass on charts.** Every chart should have a table alternative
+  and a text summary ("Lowest point $2,140 on Oct 3"). Several do today. Make
+  it a rule and check it in tests.
+
+---
+
+## Part C — Engineering follow-ups
+
+| What | Why | Size |
+|---|---|---|
+| Split the four very large views (Dashboard ~2,475 lines, Settings ~1,770, Budget ~1,750, Plan ~1,500) into sections with their own files | Review, testing and render cost all scale with file size | L |
+| Break up `auth-misc.tsx` (MoneyInput, LoginView, LockScreen, SelfTestView, sub-tabs) and `misc-ui.tsx` (Icon, modals, nav) | Grab-bag files hide ownership and resist the layering test | M |
+| Split `tests/regression.mjs` (8,900 lines) by feature, with shared fixtures | Faster failure triage and parallel runs | M |
+| Keep ratcheting strict-mode errors (2,320 left) | The ratchet only stops growth. Pick one file a week | ongoing |
+| Unit-test `send-notifications` with Deno's test runner in CI | The bug fixed in §A.1 would have been caught | S |
+| Move hosting off GitHub Pages | Real security headers (see §A.1) | M |
+| Date formatting in the Edge Function uses a hard-coded `en-CA` locale | Use the household's locale setting | S |
