@@ -8,7 +8,7 @@
 // and ranks a match at the start of the label first. Arrow keys move, Enter
 // runs, Escape closes. It opens from anywhere, a text field included, because
 // ⌘K is never something you meant to type.
-import { useEffect, useMemo, useRef, useState } from "../lib/runtime.js";
+import { safeStorage, useEffect, useMemo, useRef, useState } from "../lib/runtime.js";
 import { VIEW_NAMES } from "../lib/app-data.js";
 import { fmt } from "../lib/format.js";
 import { signedAmount } from "../lib/dates.js";
@@ -18,7 +18,7 @@ import type { Entry } from "../types.js";
 // The Settings pages by route, in the words their headings use.
 export const YOU_TITLES: Record<string, string> = {
   accounts: "Accounts", years: "Budget years", categories: "Categories", money: "Currency & format",
-  holidays: "Statutory holidays", reset: "Target budget reset", appearance: "Appearance",
+  holidays: "Statutory holidays", reset: "Envelope targets from your plan", appearance: "Appearance",
   threshold: "Alert threshold", notifications: "Notifications", household: "Household",
   backup: "Backup & restore", sync: "Cloud sync", templates: "Entry templates", activity: "Activity",
   ai: "AI key", security: "Security", danger: "Danger zone",
@@ -32,10 +32,34 @@ export interface PaletteCommand {
   run: () => void;
 }
 
+// The last few commands run, newest first, so an empty box offers the way
+// back to what you were just doing.
+const RECENT_KEY = "cf_palette_recent";
+const RECENT_MAX = 5;
+export function readRecent(): string[] {
+  try {
+    const v = JSON.parse(safeStorage.get(RECENT_KEY) || "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, RECENT_MAX) : [];
+  } catch (e) {
+    return [];
+  }
+}
+export function rememberRecent(id: string, prev: string[] = readRecent()): string[] {
+  const next = [id, ...prev.filter((x) => x !== id)].slice(0, RECENT_MAX);
+  safeStorage.set(RECENT_KEY, JSON.stringify(next));
+  return next;
+}
+
 // Exported for the unit test: the ranking is the feature.
-export function rankCommands(cmds: PaletteCommand[], query: string): PaletteCommand[] {
+export function rankCommands(cmds: PaletteCommand[], query: string, recent: string[] = []): PaletteCommand[] {
   const q = query.trim().toLowerCase();
-  if (!q) return cmds.filter((c) => c.group !== "Entries");
+  if (!q) {
+    // Recent first, under their own heading; then places and actions. An
+    // entry shows here only if it was opened recently.
+    const recentCmds = recent.map((id) => cmds.find((c) => c.id === id)).filter((c): c is PaletteCommand => !!c).map((c) => ({ ...c, group: "Recent" }));
+    const shown = new Set(recentCmds.map((c) => c.id));
+    return [...recentCmds, ...cmds.filter((c) => c.group !== "Entries" && !shown.has(c.id))];
+  }
   const words = q.split(/\s+/);
   const scored = [];
   for (const c of cmds) {
@@ -129,6 +153,8 @@ export function CommandPalette({ years, activeYear, entries, youTitles, go, setA
     Object.entries(youTitles).forEach(([s, t]) => place("you/" + s, "Settings \u00b7 " + t, "you", s));
     place("help", "Help", "help");
     out.push({ id: "do:add", label: "Add an entry\u2026", group: "Do", hint: "N", run: () => window.dispatchEvent(new CustomEvent("cf:quickadd")) });
+    out.push({ id: "do:add-income", label: "Add income\u2026", group: "Do", run: () => window.dispatchEvent(new CustomEvent("cf:quickadd", { detail: { type: "income" } })) });
+    out.push({ id: "do:add-transfer", label: "Add a transfer\u2026", group: "Do", run: () => window.dispatchEvent(new CustomEvent("cf:quickadd", { detail: { type: "transfer" } })) });
     out.push({ id: "do:ask", label: "Ask your budget\u2026", group: "Do", run: () => {
       // The panel may not be mounted yet: it reads this on mount, or hears the
       // event if it already is.
@@ -151,7 +177,8 @@ export function CommandPalette({ years, activeYear, entries, youTitles, go, setA
     return out;
   }, [years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, toggleDark, findEntry]);
 
-  const results = useMemo(() => rankCommands(commands, q).slice(0, 12), [commands, q]);
+  const [recent, setRecent] = useState<string[]>(() => readRecent());
+  const results = useMemo(() => rankCommands(commands, q, recent).slice(0, 12), [commands, q, recent]);
   useEffect(() => setSel(0), [q]);
 
   if (!open) return null;
@@ -159,6 +186,7 @@ export function CommandPalette({ years, activeYear, entries, youTitles, go, setA
     if (!c) return;
     setOpen(false);
     returnFocus.current = null;
+    setRecent(rememberRecent(c.id, recent));
     c.run();
   };
   const onKeyDown = (e) => {

@@ -1,5 +1,5 @@
 // CashFlow service worker. Built to sw.js at the repo root by build.js, which
-// substitutes v208-1db106432907 with the CF_VERSION constant in bootstrap-head.js
+// substitutes v208-13a2a6d79e87 with the CF_VERSION constant in bootstrap-head.js
 // so the cache name and the app bundle always bump together.
 //
 // This has to be a real same-origin file: it used to be registered from a
@@ -9,7 +9,7 @@
 // way to receive Web Push — push events are delivered to the worker, not to a
 // page — and on Android it's the only way to show a notification at all
 // (Chrome for Android does not implement the `new Notification()` constructor).
-const CACHE = 'cf-v208-1db106432907';
+const CACHE = 'cf-v208-13a2a6d79e87';
 const SHARE_CACHE = 'cf-share-inbox';
 
 self.addEventListener('install', (e) => {
@@ -208,7 +208,17 @@ self.addEventListener('push', (e) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const target = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  // The URL comes from a row any editor in the household can write, so it is
+  // held to this app's own scope: a notification that looks like the app's
+  // must not open someone else's page (a lookalike sign-in, say).
+  const scope = self.registration.scope;
+  let target = scope;
+  try {
+    const u = new URL((e.notification.data && e.notification.data.url) || './', scope);
+    if (u.href.startsWith(scope)) target = u.href;
+  } catch (err) {
+    // Not a URL at all; the app's home page is the safe answer.
+  }
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
       for (const c of cs) {

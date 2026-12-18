@@ -20,9 +20,25 @@ export interface DateFieldProps {
   "aria-label"?: string;
   "aria-describedby"?: string;
   autoFocus?: boolean;
+  // Shown when the field is empty and not being typed in ("Any date" on a
+  // filter). While typing, the locale's pattern shows instead, as the hint.
+  placeholder?: string;
 }
 
-export function DateField({ value, onChange, id, className = "field-input", min, max, disabled, autoFocus, ...aria }: DateFieldProps) {
+// How a person reads a date: "Tue, Sep 22, 2026". The numeric form is only
+// for typing, so the field swaps to it on focus and back on blur.
+export function friendlyDate(iso: string, locale: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+  if (!m) return "";
+  try {
+    return new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" })
+      .format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  } catch (e) {
+    return iso;
+  }
+}
+
+export function DateField({ value, onChange, id, className = "field-input", min, max, disabled, autoFocus, placeholder, ...aria }: DateFieldProps) {
   const locale = _money.locale;
   const pat = datePattern(locale);
   // Two date fields side by side (a From and a To) must not give their
@@ -65,7 +81,9 @@ export function DateField({ value, onChange, id, className = "field-input", min,
     n.focus();
     n.click();
   };
-  return <span className={"date-field" + (disabled ? " date-field--disabled" : "")}>
+  const friendly = friendlyDate(value, locale);
+  const showFriendly = !editing && !bad && !!friendly && text === formatDateField(value, locale);
+  return <span className={"date-field" + (disabled ? " date-field--disabled" : "") + (showFriendly ? " date-field--friendly" : "")}>
     <input
       {...aria}
       id={id}
@@ -74,7 +92,7 @@ export function DateField({ value, onChange, id, className = "field-input", min,
       autoComplete="off"
       autoFocus={autoFocus}
       className={className + " date-field-input"}
-      placeholder={pat.placeholder}
+      placeholder={editing ? pat.placeholder : (placeholder || pat.placeholder)}
       value={text}
       disabled={disabled}
       aria-invalid={bad || undefined}
@@ -84,6 +102,11 @@ export function DateField({ value, onChange, id, className = "field-input", min,
       onBlur={onBlur}
       onKeyDown={(e) => { if (e.key === "ArrowDown" && e.altKey) { e.preventDefault(); openPicker(); } }}
     />
+    {// The readable form sits over the typed one until the field is
+    // focused. An overlay rather than a swapped value: changing the value on
+    // focus raced with typing that starts at once (a paste, autofill) and
+    // left the new text appended to the old.
+    showFriendly && <span className="date-field-display" aria-hidden="true">{friendly}</span>}
     <button type="button" className="date-field-btn" aria-label={pickerName} title={pickerName} disabled={disabled} onClick={openPicker}>
       <Icon name="calendar" size={16} />
     </button>

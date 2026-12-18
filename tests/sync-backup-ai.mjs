@@ -165,7 +165,7 @@ const sample = {
   check('ai: errors are worded for a person', /API key/.test(words[0]) && /declined/.test(words[1]) && /connection/.test(words[2]) && words[3] === 'Overloaded' && words[4] === 'Unknown error', J(words));
   const req = M.aiBuildRequest({ system: 's', messages: [], schema: { type: 'object' }, effort: 'low' });
   check('ai: the request asks for schema-constrained JSON at the given effort, with adaptive thinking',
-    req.model === M.AI_MODEL && req.output_config.effort === 'low' && req.output_config.format.type === 'json_schema' && req.thinking.type === 'adaptive' && req.system === 's', J(req));
+    req.model === M.AI_MODEL && req.output_config.effort === 'low' && req.output_config.format.type === 'json_schema' && req.thinking.type === 'adaptive' && req.fallbacks === 'default' && req.system === 's', J(req));
   check('ai: a request without a schema or system sends neither', !('format' in M.aiBuildRequest({ messages: [] }).output_config) && !('system' in M.aiBuildRequest({ messages: [] })));
   check('ai: an image data URL becomes an image block; anything else does not',
     J(M.aiImageBlockFromDataUrl('data:image/jpeg;base64,QUJD')) === J({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'QUJD' } })
@@ -177,7 +177,7 @@ const sample = {
   fetchImpl = async (url, init) => { sent.push({ url, init }); return { ok: true, json: async () => ({ content: [{ type: 'text', text: '{"x":2}' }], stop_reason: 'end_turn' }) }; };
   const r = await M.callClaude({ messages: [{ role: 'user', content: 'hi' }], schema: {}, apiKey: '  sk-test  ' });
   const h = sent[0] && sent[0].init.headers;
-  check('ai: signed out with a key, the call goes direct with the trimmed key', r.via === 'direct' && r.data.x === 2 && h['x-api-key'] === 'sk-test' && h['anthropic-version'] === '2023-06-01', J({ r, h }));
+  check('ai: signed out with a key, the call goes direct with the trimmed key', r.via === 'direct' && r.data.x === 2 && h['x-api-key'] === 'sk-test' && h['anthropic-version'] === '2023-06-01' && h['anthropic-beta'] === M.AI_FALLBACK_BETA, J({ r, h }));
   check('ai: …and sends exactly the request aiBuildRequest builds', sent[0].init.body === JSON.stringify(M.aiBuildRequest({ messages: [{ role: 'user', content: 'hi' }], schema: {} })));
   const noKey = await rejects(M.callClaude({ messages: [], apiKey: '   ' }));
   check('ai: no proxy and no key is "no_transport", not a network call', noKey && noKey.code === 'no_transport' && sent.length === 1, J(noKey && noKey.code));

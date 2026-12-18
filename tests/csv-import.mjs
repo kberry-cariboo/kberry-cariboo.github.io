@@ -71,6 +71,8 @@ eq('mapping: a mangled mode is refused', usableCsvMapping({ ...good, amountMode:
 eq('mapping: an unknown date order falls back to detection', usableCsvMapping({ ...good, dateOrder: 'ymd' }, 4).dateOrder, null);
 eq('mapping: nothing saved', usableCsvMapping(undefined, 4), null);
 
+eq('parse: a leading byte-order mark is not part of the first header', parseCsv('\uFEFFDate,Amount\n2026-01-02,5')[0][0], 'Date');
+
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -9,31 +9,9 @@
 // the reasons) and the activity log says so; Settings → Backup offers it as a
 // download. A clean list costs one pass and changes nothing.
 import { useEffect } from "../lib/runtime.js";
-import { auditEntries, describeQuarantine, type Quarantined } from "../lib/invariants.js";
+import { auditEntries, describeQuarantine } from "../lib/invariants.js";
+import { readQuarantine, writeQuarantine } from "../lib/quarantine.js";
 import type { Entry } from "../types.js";
-
-export const QUARANTINE_KEY = "cf_quarantine";
-export interface QuarantineRecord extends Quarantined {
-  at: string;
-}
-export function readQuarantine(): QuarantineRecord[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(QUARANTINE_KEY) || "[]");
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
-}
-export function writeQuarantine(list: QuarantineRecord[]) {
-  try {
-    if (list.length) localStorage.setItem(QUARANTINE_KEY, JSON.stringify(list));
-    else localStorage.removeItem(QUARANTINE_KEY);
-  } catch {
-    // Storage full: the record still leaves the list (it must not be saved
-    // back), and the console line below is the remaining trace.
-  }
-  window.dispatchEvent(new Event("cf-quarantine"));
-}
 
 export function useDataGuard({ entries, setEntries, logActivity }: {
   entries: Entry[];

@@ -18,7 +18,8 @@ import { SharedView } from "./components/shared.js";
 import { DashboardView } from "./components/dashboard.js";
 import { HelpView } from "./components/help.js";
 import { AlertsPanel, ErrorBoundary, SettingsView } from "./components/settings.js";
-import { BudgetSubTabs, FeedbackToast, LockScreen, LoginView, PlanSubTabs, SelfTestView, UndoToast, toast } from "./components/auth-misc.js";
+import { BudgetSubTabs, FeedbackToast, LockScreen, LoginView, PlanSubTabs, SelfTestView, UndoToast } from "./components/auth-misc.js";
+import { toast } from "./lib/toast.js";
 import { LOCK_KEY, useIdleLock } from "./app/use-idle-lock.js";
 import { useRoute } from "./app/use-route.js";
 import { useDialogFocus } from "./app/use-dialog-focus.js";
@@ -176,6 +177,8 @@ import { YearRolloverCard } from "./components/year-rollover.js";
     const [aiApiKey, setAiApiKey] = useLS("cf_ai_key", "");
     const { tab, setTab, flowSub, setFlowSub, planSub, setPlanSub, youSub, setYouSub } = useRoute();
     const [showQuickAdd, setShowQuickAdd] = useState(false);
+    // "+ Add income" and "+ Add bills" open the same form on the right type.
+    const [quickAddType, setQuickAddType] = useState<"expense" | "income" | "transfer">("expense");
     useDialogFocus();
     const isOffline = useOnlineStatus();
     // Probe for the ai-proxy Edge Function once, here rather than in each
@@ -367,7 +370,11 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       // there, so composing from Today or a Plan sheet meant losing the view
       // you were reading and having to navigate back. The form is a modal
       // already — it opens over whatever you are on.
-      const h = () => setShowQuickAdd(true);
+      const h = (e: Event) => {
+        const t = (e as CustomEvent<{ type?: string } | null>).detail?.type;
+        setQuickAddType(t === "income" || t === "transfer" ? t : "expense");
+        setShowQuickAdd(true);
+      };
       window.addEventListener("cf:quickadd", h);
       // The installed app's "Add entry" shortcut (manifest.json) launches
       // with ?add=1; open the form once and take the flag off the URL so a
@@ -400,7 +407,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
     const tabs = [
       { id: "today", label: "Today", icon: "home" },
       { id: "flow", label: "Flow", icon: "trending-up" },
-      { id: "envelopes", label: "Envelopes", icon: "scale" },
+      { id: "envelopes", label: "Envelopes", icon: "envelope" },
       { id: "plan", label: "Plan", icon: "target" },
       { id: "reports", label: "Reports", icon: "chart-grouped" }
     ];
@@ -452,6 +459,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
           />
           <AddEntryModal
             show={showQuickAdd}
+            defaultType={quickAddType}
             onClose={() => setShowQuickAdd(false)}
             onSave={addEntry}
             categories={categories}
@@ -795,11 +803,10 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       const n = new Date(today);
       n.setDate(today.getDate() + 30);
       return ev.date >= today && ev.date <= n && ev.balance < alertThresh;
-    }).length > 0 && <span className="tab-alert-dot" style={{ background: "var(--red)" }}>!</span>}
+    }).length > 0 && <span className="tab-alert-dot">!</span>}
                 {t.id === "flow" && globalSearch && <span
                   aria-label="Search active"
                   className="tab-search-dot"
-                  style={{ color: "var(--amber)" }}
                 >
                   <Icon name="search" size={11} />
                 </span>}

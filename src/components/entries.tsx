@@ -1,13 +1,13 @@
 import { genId, useEffect, useMemo, useRef, useState } from "../lib/runtime.js";
-import { expireDateForDelete, isArchived, signedAmount } from "../lib/dates.js";
-import { MINUS, fmt, fmtDate, fmtVarRange } from "../lib/format.js";
+import { expireDateForDelete, isArchived, localDateStr, signedAmount } from "../lib/dates.js";
+import { MINUS, _money, fmt, fmtDate, fmtVarRange } from "../lib/format.js";
 import { DEFAULT_ENTRIES_COLS, ENTRIES_COL_LABELS, WEEKDAYS, eventMatchesSearch, scheduleSentence, useIsCoarsePointer, useIsMobile, useLS } from "../lib/app-data.js";
 import { Card, CatChip, ConfirmDialog, EmptyState, RepeatingDeleteDialog, GridPagination, PillToggle, SheetHandle, cumulativeRows, paginateRows, useInfiniteScroll } from "./primitives.js";
 import { ContextMenu, EntryForm, FilterPill } from "./forms.js";
 import { CsvImportModal } from "./csv-import.js";
 import { Icon } from "./misc-ui.js";
 import type { Entry } from "../types.js";
-import { DateField } from "./date-field.js";
+import { DateField, friendlyDate } from "./date-field.js";
   export interface EntriesViewProps {
     entries: Entry[];
     setEntries: (...args: any[]) => any;
@@ -92,6 +92,32 @@ import { DateField } from "./date-field.js";
     // filters the same list.
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
+    // The usual ranges as one choice; From and To are there for the rest.
+    const [datePreset, setDatePreset] = useState("any");
+    const DATE_PRESETS = [
+      { value: "any", label: "Any start date" },
+      { value: "month", label: "Starts this month" },
+      { value: "30", label: "Started in the last 30 days" },
+      { value: "year", label: "Starts this year" },
+      { value: "custom", label: "Custom range\u2026" }
+    ];
+    const applyDatePreset = (v: string) => {
+      setDatePreset(v);
+      const now = new Date();
+      if (v === "any") { setDateFrom(""); setDateTo(""); }
+      else if (v === "month") {
+        setDateFrom(localDateStr(new Date(now.getFullYear(), now.getMonth(), 1)));
+        setDateTo(localDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
+      } else if (v === "30") {
+        setDateFrom(localDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)));
+        setDateTo(localDateStr(now));
+      } else if (v === "year") {
+        const y = activeYear || now.getFullYear();
+        setDateFrom(`${y}-01-01`);
+        setDateTo(`${y}-12-31`);
+      }
+    };
+    const presetLabel = (DATE_PRESETS.find((p) => p.value === datePreset) || DATE_PRESETS[0]).label;
     const [dragCol, setDragCol] = useState(null);
     const [dragOver, setDragOver] = useState(null);
     const [showCsvImport, setShowCsvImport] = useState(false);
@@ -331,10 +357,8 @@ import { DateField } from "./date-field.js";
           </td>;
         case "until":
           return <td key={col} className="entries-col-until" style={arcMeta}>
-            {e.repeats ? e.recurEnd ? <span {...arcMeta}>{fmtDate(e.recurEnd, null)}</span> : <span
-              style={{ color: archived ? "var(--textLt)" : "var(--greenDk)", textDecoration: archived ? "line-through" : "none" }}
-            >
-              ongoing
+            {e.repeats ? e.recurEnd ? <span {...arcMeta}>{fmtDate(e.recurEnd, null)}</span> : <span className={"c-textLt" + (archived ? " line-through" : "")}>
+              No end
             </span> : "\u2014"}
           </td>;
         case "category":
@@ -347,7 +371,7 @@ import { DateField } from "./date-field.js";
           return <td key={col} />;
       }
     };
-    const activeFilterCount = filterCats.length + filterScheds.length + filterStatus.length + (dateFrom ? 1 : 0) + (dateTo ? 1 : 0);
+    const activeFilterCount = filterCats.length + filterScheds.length + filterStatus.length + (datePreset === "custom" ? (dateFrom ? 1 : 0) + (dateTo ? 1 : 0) : datePreset !== "any" ? 1 : 0);
     const filterControls = <>
       <FilterPill
         label="Category"
@@ -380,10 +404,22 @@ import { DateField } from "./date-field.js";
     // can't come apart from it, and screen readers stop needing the
     // aria-label crutch.
     <div className="entries-daterange">
+      <label className="entries-daterange-field entries-daterange-preset">
+        <select
+          aria-label="Start date"
+          className="entries-date-input"
+          value={datePreset}
+          onChange={(e) => applyDatePreset(e.target.value)}
+        >
+          {DATE_PRESETS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+        </select>
+      </label>
+      {datePreset === "custom" && <>
       <label className="entries-daterange-field">
         <span className="txl">From</span>
         <DateField
           aria-label="From"
+          placeholder="Earliest"
           value={dateFrom}
           onChange={(e) => setDateFrom(e.target.value)}
           className="entries-date-input"
@@ -393,15 +429,18 @@ import { DateField } from "./date-field.js";
         <span className="txl">To</span>
         <DateField
           aria-label="To"
+          placeholder="Latest"
           value={dateTo}
           onChange={(e) => setDateTo(e.target.value)}
           className="entries-date-input"
         />
       </label>
-      {(dateFrom || dateTo) && <button
+      </>}
+      {datePreset === "custom" && <button
         onClick={() => {
             setDateFrom("");
             setDateTo("");
+            setDatePreset("any");
           }}
         aria-label="Clear date range"
         title="Clear date range"
@@ -471,7 +510,7 @@ import { DateField } from "./date-field.js";
           + Add Entry
         </button>
         {globalSearch && <div className="notice notice--sm" data-tone="warn" role="status">
-          <Icon name="search" size={12} style={{ marginRight: 4, verticalAlign: -2 }} />
+          <Icon name="search" size={12} className="icon-lead" />
           Filtering by "
           {globalSearch}
           {'" \u2014 '}
@@ -488,8 +527,9 @@ import { DateField } from "./date-field.js";
           ...filterCats.map((c) => ({ k: "c:" + c, label: c, off: () => setFilterCats(filterCats.filter((x) => x !== c)) })),
           ...filterScheds.map((c) => ({ k: "s:" + c, label: c === "recurring" ? "Recurring" : "One-time", off: () => setFilterScheds(filterScheds.filter((x) => x !== c)) })),
           ...filterStatus.map((c) => ({ k: "t:" + c, label: c === "active" ? "Active" : "Historical", off: () => setFilterStatus(filterStatus.filter((x) => x !== c)) })),
-          ...dateFrom ? [{ k: "from", label: "From " + dateFrom, off: () => setDateFrom("") }] : [],
-          ...dateTo ? [{ k: "to", label: "To " + dateTo, off: () => setDateTo("") }] : []
+          ...datePreset !== "custom" && datePreset !== "any" ? [{ k: "preset", label: presetLabel, off: () => applyDatePreset("any") }] : [],
+          ...datePreset === "custom" && dateFrom ? [{ k: "from", label: "From " + friendlyDate(dateFrom, _money.locale), off: () => setDateFrom("") }] : [],
+          ...datePreset === "custom" && dateTo ? [{ k: "to", label: "To " + friendlyDate(dateTo, _money.locale), off: () => setDateTo("") }] : []
         ];
         if (!chips.length) return null;
         return <div className="filter-chips" role="group" aria-label="Active filters">
@@ -498,7 +538,7 @@ import { DateField } from "./date-field.js";
             <span aria-hidden="true" className="filter-chip-x">{"\u2715"}</span>
           </button>)}
           {chips.length > 1 && <button type="button" className="link-btn-sm" onClick={() => {
-            setFilter("all"); setFilterCats([]); setFilterScheds([]); setFilterStatus([]); setDateFrom(""); setDateTo("");
+            setFilter("all"); setFilterCats([]); setFilterScheds([]); setFilterStatus([]); setDateFrom(""); setDateTo(""); setDatePreset("any");
           }}>Clear all</button>}
         </div>;
       })()}
@@ -523,6 +563,7 @@ import { DateField } from "./date-field.js";
               setFilterStatus([]);
               setDateFrom("");
               setDateTo("");
+              setDatePreset("any");
             }}
             className="cf-btn cf-btn--secondary cf-btn--sm"
           >
@@ -557,7 +598,7 @@ import { DateField } from "./date-field.js";
         <div className="modal-card entryform-modal-card" onClick={(e) => e.stopPropagation()}>
           <SheetHandle onDismiss={close} />
           <div className="cf-row-between mb-16">
-            <div className="modal-title-lg" style={{ marginBottom: 0 }}>
+            <div className="modal-title-lg mb-0">
               {editing ? "Edit Entry" : "Add Entry"}
             </div>
             <button onClick={close} aria-label="Close" className="cf-close-x">✕</button>
@@ -776,6 +817,7 @@ import { DateField } from "./date-field.js";
           setPageSize={changePageSize}
           label="entries"
           isMobile={isMobile}
+          onLoadMore={isMobile ? () => setMobileLoaded((l) => l + 1) : void 0}
         />
       </Card>
       {confirmDelEntry !== null && delTargetEnd && <RepeatingDeleteDialog

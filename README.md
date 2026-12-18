@@ -23,8 +23,10 @@ src/bootstrap-tail.js      Closes the bootstrap wrapper
 src/sw.js                   Service worker source — caching + Web Push handlers
 src/lib/                    Shared constants, formatting/date helpers, hooks,
                             Supabase config, notification/push helpers, the
-                            household auth/sync hooks, and `ai.ts` — the single
-                            call path every AI feature goes through
+                            household auth/sync hooks, `toast.ts` (the one way
+                            any module raises a toast), and `ai.ts` — the single
+                            call path every AI feature goes through. Nothing in
+                            lib/ imports components/ or app/ (tests/layering.mjs)
 src/components/            UI components, grouped by area (forms, register,
                             budget, plan/dashboard, settings, auth, etc.).
                             `help.tsx` is the user documentation — the app's
@@ -96,6 +98,10 @@ Each file imports what it uses from the others. They used to be fragments of one
 
 `src/types.ts` is the data model: money is `Cents` (integer), an `Entry` is a scheduled item, a `FlowEvent` one occurrence of it and a `FlowRow` that occurrence with its running balance. `HouseholdData` is every synced field. `HOUSEHOLD_FIELDS` is checked against it at compile time, so a field declared in one and not the other fails the typecheck rather than quietly never syncing. Every component has a `Props` interface. The compiler runs with `strict` off for now; full strict mode is the next increment (see `FULL-APP-AUDIT.md` §2.1).
 
+### Styling
+
+All styling is in `src/styles.css`, on the tokens it declares at the top (`--space-*`, `--fs-*`, the colour tokens, mirrored for dark mode in `src/lib/app-data.ts`). It is split into cascade layers — `app`, `overrides`, `responsive`, `late`, `utilities`, `layout`, `print` — so a later layer wins whatever its specificity, and there is no `!important`. Single-value helpers (`.mb-12`, `.shrink-0`, `.c-textLt`, …) live in `@layer utilities`; anything that combines several values gets a component class. A `style` prop is for values that depend on data (a bar's width, a category's colour); `tests/inline-styles.mjs` fails on one made only of literals. `tests/visual-diff.mjs styles` / `compare-styles` proves a CSS refactor changes no computed value on any of 150 screens.
+
 ## Making a change
 
 The short version, from `package.json`:
@@ -145,6 +151,10 @@ node tests/split.mjs          # Shared costs: splits, balances, fewest payments 
 node tests/receipt-inbox.mjs  # Receipt inbox: reading, matching to a bill, share-target wiring, browser-free
 node tests/date-field.mjs     # dates in the household's format, the amount keypad, browser-free
 node tests/flow-helpers.mjs   # the curve's compare summary, the signed Amount column, browser-free
+node tests/push.mjs           # which bills and low-balance warnings get pushed, their wording, click targets, browser-free
+node tests/afford.mjs         # "Can I afford it?" on Today: the low after a purchase, against the threshold
+node tests/backups-quarantine.mjs # server-backup helpers and the device-local quarantine store, browser-free
+node tests/layering.mjs       # dependency direction: lib/ never imports components/ or app/
 node tests/properties.mjs     # property-based: expansion, edits, deletes, year copy, sync merge hold for any entry
 node tests/sync-backup-ai.mjs # backup file, sync helpers, IndexedDB stores, Claude replies and "Describe it", browser-free
 node tests/strict-ratchet.mjs # strict null checks + no implicit any: no file may get worse (--update to lock in fixes)
@@ -383,6 +393,8 @@ createdb cf_scratch
 # .github/workflows/build.yml, above the "Load the schema" step
 psql -v ON_ERROR_STOP=1 -f supabase/schema.sql
 psql -v ON_ERROR_STOP=1 -f supabase/schema-test.sql
+psql -v ON_ERROR_STOP=1 -f tests/rls-coverage.sql   # every public table has row level security
+psql -v ON_ERROR_STOP=1 -f tests/notification-schedule.sql  # push schedule rows, read back as send-notifications reads them
 CF_TEST_PG=1 node tests/payload-roundtrip.mjs
 psql -v ON_ERROR_STOP=1 -f tests/viewer-role.sql   # view-only members
 psql -v ON_ERROR_STOP=1 -f tests/invite-flow.sql  # inviting someone in
@@ -410,7 +422,7 @@ CF_TEST_PG=1 node tests/sync-sql.mjs
 ```
 
 Playwright is resolved from a local install, `PLAYWRIGHT_LIB`, or the global
-npm root. **CI pins the version** (`playwright@1.66.0` in
+npm root. **CI pins the version** (`playwright@1.66.1` in
 `.github/workflows/build.yml`); it used to install whatever npm had published
 that morning, which is how a suite passing locally on 1.56.1 threw on the
 runner when `page.accessibility` was removed upstream. Your global install can
@@ -419,7 +431,7 @@ browser test fails in CI and not here — run the suite against the pinned one:
 
 ```bash
 mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null
-PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright@1.66.0
+PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright@1.66.1
 cd -   # back to the repo
 PLAYWRIGHT_LIB=/tmp/pw/node_modules/playwright/index.mjs \
   CHROMIUM_PATH=/opt/pw-browsers/chromium node tests/regression.mjs

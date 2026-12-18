@@ -1,7 +1,6 @@
 import { centsToDollars } from "./migrate.js";
 import { localDateStr, parseDate } from "./dates.js";
-import { Icon } from "../components/misc-ui.js";
-import { toast } from "../components/auth-misc.js";
+import { toast } from "./toast.js";
   // Extracted from app-data.js (round-9 AR4 remainder) — pure code motion.
   // Money is stored as integer cents everywhere at rest (state, localStorage,
   // the cloud payload) — see migrate.js's schema v8 migration, which also
@@ -11,7 +10,7 @@ import { toast } from "../components/auth-misc.js";
   // two coincide at every existing call site since those are all
   // post-arithmetic "fold" points (proration, splits, percentages) that can
   // land on a fractional cent.
-  export const roundMoney = (n) => Math.round(Number(n) + Number.EPSILON);
+  export const roundMoney = (n: number | string): number => Math.round(Number(n) + Number.EPSILON);
   // One negative-number convention app-wide: a minus sign, never parentheses
   // (parens + red was double-encoding, and mixed with signed amounts elsewhere).
   // `n` is cents.
@@ -57,12 +56,12 @@ import { toast } from "../components/auth-misc.js";
   ];
   export const DEFAULT_CURRENCY = "CAD";
   export const DEFAULT_LOCALE = "en-CA";
-  export let _money = { locale: DEFAULT_LOCALE, currency: DEFAULT_CURRENCY, symbol: "$", nf: null };
+  export let _money: { locale: string; currency: string; symbol: string; nf: Intl.NumberFormat | null } = { locale: DEFAULT_LOCALE, currency: DEFAULT_CURRENCY, symbol: "$", nf: null };
   // The symbol on its own, which is what the app's own sign convention needs:
   // a leading minus, then the symbol, then the grouped number. Intl's
   // style:"currency" puts the sign wherever the locale wants it and would
   // give three different shapes across the app's tiles and tables.
-  export function currencySymbol(locale, currency) {
+  export function currencySymbol(locale: string, currency: string): string {
     // An unknown locale tag used to throw here and leave the currency code as
     // the symbol ("CAD 1,234.56") while the number itself fell back to the
     // default locale. Fall back the same way for both. Past that — an
@@ -95,9 +94,9 @@ import { toast } from "../components/auth-misc.js";
   // list is not a ledger — it lists entry *definitions*, whose start dates can
   // be years old and whose end dates are often in another year — so it passes
   // null and always shows the year.
-  export let _dateFmt = { short: null, withYear: null };
-  export function buildDateFormats(locale) {
-    const mk = (opts) => {
+  export let _dateFmt: { short: Intl.DateTimeFormat | null; withYear: Intl.DateTimeFormat | null } = { short: null, withYear: null };
+  export function buildDateFormats(locale: string) {
+    const mk = (opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat | null => {
       try {
         return new Intl.DateTimeFormat(locale, opts);
       } catch (e) {
@@ -116,20 +115,20 @@ import { toast } from "../components/auth-misc.js";
   // `d` is a Date or a YYYY-MM-DD string. `contextYear` is the year the
   // surrounding view is showing; the year is appended when the date is not in
   // it. Pass null to always append it.
-  export function fmtDate(d, contextYear) {
+  export function fmtDate(d: Date | string | null | undefined, contextYear?: number | string | null): string {
     const date = typeof d === "string" ? parseDate(d) : d;
-    if (!date || isNaN(date)) return typeof d === "string" ? d : "\u2014";
+    if (!date || isNaN(date.getTime())) return typeof d === "string" ? d : "\u2014";
     const showYear = contextYear === null || contextYear === void 0 ? true : date.getFullYear() !== Number(contextYear);
     const f = showYear ? _dateFmt.withYear : _dateFmt.short;
     if (f) return f.format(date);
     // No Intl at all: the ISO date is wrong-looking but never ambiguous.
     return localDateStr(date);
   }
-  export function setMoneyFormat(locale, currency) {
+  export function setMoneyFormat(locale?: string | null, currency?: string | null) {
     const loc = locale || DEFAULT_LOCALE;
     const cur = currency || DEFAULT_CURRENCY;
     if (_money.locale === loc && _money.currency === cur && _money.nf) return;
-    let nf = null;
+    let nf: Intl.NumberFormat | null = null;
     try {
       nf = new Intl.NumberFormat(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     } catch (e) {
@@ -170,7 +169,7 @@ import { toast } from "../components/auth-misc.js";
   // numbers, and a screen reader says "minus". Exports never go through here
   // — CSV columns are raw numbers — so nothing downstream parses it.
   export const MINUS = "\u2212";
-  export const fmt = (n, showSign = false) => {
+  export const fmt = (n: number | null | undefined, showSign = false): string => {
     if (n === void 0 || n === null || isNaN(n)) return "\u2014";
     const d = Math.abs(centsToDollars(n));
     const abs = _money.nf ? _money.nf.format(d) : d.toFixed(2);
@@ -183,7 +182,7 @@ import { toast } from "../components/auth-misc.js";
   // it a $15M axis tick reads "$15000k". (mini-recharts' own defaultFmt
   // already tiers this way; the charts pass this formatter instead, so it
   // needs to agree.)
-  export const fmtAxisK = (v) => {
+  export const fmtAxisK = (v: number): string => {
     const d = Math.abs(centsToDollars(v));
     const sign = (v < 0 ? MINUS : "") + _money.symbol;
     // The zero line read "$0k" before — the suffix was unconditional.
@@ -208,14 +207,14 @@ import { toast } from "../components/auth-misc.js";
   // household of one (where "by Ken" on every row is noise), or an id no
   // longer in the member list. Callers render nothing at all in that case
   // rather than "Unknown".
-  export function memberName(userId, members, opts: { always?: boolean; selfId?: string } = {}) {
+  export function memberName(userId: string | null | undefined, members: Array<{ user_id: string; full_name?: string | null; email?: string | null } | null> | null | undefined, opts: { always?: boolean; selfId?: string } = {}) {
     if (!userId || !Array.isArray(members) || members.length < 2 && !opts.always) return "";
     const m = members.find((x) => x && x.user_id === userId);
     if (!m) return "";
     if (opts.selfId && m.user_id === opts.selfId) return "you";
     return m.full_name || m.email || "";
   }
-  export function downloadBlob(filename, blob) {
+  export function downloadBlob(filename: string, blob: Blob): boolean {
     try {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -240,65 +239,41 @@ import { toast } from "../components/auth-misc.js";
       return false;
     }
   }
-  export function downloadCSV(filename, rows, headers) {
-    const esc = (v) => {
-      const s = v === null || v === void 0 ? "" : String(v);
-      return s.includes(",") || s.includes('"') || s.includes("\n") ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const lines = [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))];
-    return downloadBlob(filename, new Blob([lines.join("\n")], { type: "text/csv" }));
+  // One CSV cell. Quoted when it holds a separator, quote or line break, and
+  // defused when it is text a spreadsheet would run as a formula: a cell that
+  // starts with = + - @ (or a tab / carriage return, which some spreadsheets
+  // skip before looking) is a formula to Excel, Sheets and LibreOffice.
+  // Descriptions reach exports from bank imports, AI replies and other
+  // household members, so "=HYPERLINK(...)" in one would otherwise run on
+  // whoever opens the file. A leading apostrophe is the convention all three
+  // read as "this is text". Numbers are left alone: -12.5 is a value, not a
+  // formula, and must stay a number in the sheet.
+  export function csvCell(v: unknown): string {
+    if (v === null || v === void 0) return "";
+    let s = String(v);
+    if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
-  export function printView(title) {
+  // The leading byte-order mark is what makes Excel open a UTF-8 CSV as UTF-8:
+  // without it, "Café" and "Épicerie" arrive as mojibake on Windows.
+  export function csvText(rows: unknown[][], headers: unknown[]): string {
+    return "\uFEFF" + [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
+  }
+  export function downloadCSV(filename: string, rows: unknown[][], headers: unknown[]): boolean {
+    return downloadBlob(filename, new Blob([csvText(rows, headers)], { type: "text/csv;charset=utf-8" }));
+  }
+  export function printView(title: string) {
     const prev = document.title;
     document.title = title;
     window.print();
     document.title = prev;
   }
-  export interface ExportBarProps {
-    onAdd?: (...args: any[]) => any;
-    onCSV: (...args: any[]) => any;
-    onPrint: (...args: any[]) => any;
-    style?: Record<string, any>;
-  }
-  // The one export/add toolbar, used on every view that has one. All three
-  // buttons share a single size (cf-btn--md) and differ only in variant —
-  // CSV and PDF used to carry their own inline 11px/4px-12px, which put two
-  // type scales side by side in the same row on every screen.
-  export const ExportBar = ({ onAdd, onCSV, onPrint, style = {} }: ExportBarProps) => <div
-    data-noprint={true}
-    className="export-bar"
-    style={style}
-  >
-    {onCSV && <button
-      onClick={onCSV}
-      title="Export to CSV"
-      className="cf-btn cf-btn--secondary cf-btn--md cf-btn--iconrow-sm cf-btn--nowrap"
-    >
-      <Icon name="download" size={12} />
-      CSV
-    </button>}
-    {onPrint && <button
-      onClick={onPrint}
-      title="Print / Save as PDF"
-      className="cf-btn cf-btn--secondary cf-btn--md cf-btn--iconrow-sm cf-btn--nowrap"
-    >
-      <Icon name="printer" size={12} />
-      PDF
-    </button>}
-    {onAdd && <button
-      onClick={onAdd}
-      title="Add Entry"
-      className="cf-btn cf-btn--primary cf-btn--md cf-btn--nowrap"
-    >
-      + Add
-    </button>}
-  </div>;
-  export function fmtVarRange(monthlyAmounts) {
+  export function fmtVarRange(monthlyAmounts: number[] | Record<string, number> | null | undefined): string {
     try {
       const vals = (Array.isArray(monthlyAmounts) ? monthlyAmounts : Object.values(monthlyAmounts || {})).map(Number).filter((v) => !isNaN(v)).map(centsToDollars);
       if (!vals.length) return "Variable";
       const mn = Math.min(...vals), mx = Math.max(...vals);
-      const k = (v) => v >= 1e6 ? _money.symbol + (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? _money.symbol + (v / 1e3).toFixed(v % 1e3 === 0 ? 0 : 1) + "k" : _money.symbol + Math.round(v);
+      const k = (v: number) => v >= 1e6 ? _money.symbol + (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? _money.symbol + (v / 1e3).toFixed(v % 1e3 === 0 ? 0 : 1) + "k" : _money.symbol + Math.round(v);
       return mn === mx ? "\u2248 " + k(mn) : k(mn) + "\u2013" + k(mx);
     } catch (err) {
       return "Variable";

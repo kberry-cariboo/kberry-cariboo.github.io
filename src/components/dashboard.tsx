@@ -2,17 +2,20 @@ import { genId, useEffect, useMemo, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { depositShiftNote, getCurrentBalance, getMonthSummaries, monthlyEquivalent, signedAmount, startOfToday, todayStr } from "../lib/dates.js";
 import { findAmountDrift } from "../lib/drift.js";
+import { affordCheck } from "../lib/afford.js";
+import { DateField } from "./date-field.js";
 import { auditSubscriptions } from "../lib/subscriptions.js";
 import { netWorthSummary } from "../lib/networth.js";
 import { categoryDetail } from "../lib/cat-detail.js";
-import { ExportBar, MINUS, downloadCSV, fmt, fmtAxisK, fmtDate, printView, roundMoney } from "../lib/format.js";
+import { MINUS, downloadCSV, fmt, fmtAxisK, fmtDate, printView, roundMoney } from "../lib/format.js";
+import { ExportBar } from "./export-bar.js";
 import { Area, AreaChart, Bar, BarChart, CAT_PALETTE, CartesianGrid, Cell, Legend, Line, LineChart, MONTHS, Pie, PieChart, RUNWAY_DAYS, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, haptic, notifyStorageWriteFailure, railTone, useIsMobile } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { Card, CatChip, CategoryDetailSheet, ChartTip, ChartToggle, HelpTip, LedgerRow, PillToggle, SectionTitle, SheetHandle, Sparkline, getCatColor, useMoreBelow, useTweenedNumber } from "./primitives.js";
 import { Icon, RECONCILE_DESC, ReconcileModal, lastReconciledDate, reconcileCategory } from "./misc-ui.js";
 import { OnboardingWizard } from "./forecast-plan.js";
 import { DASH_AXIS_TICK_X, DASH_AXIS_TICK_Y, projectPayoffBalances } from "./plan-dashboard-shared.js";
-import { toast } from "./auth-misc.js";
+import { toast } from "../lib/toast.js";
 import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../types.js";
   export interface GlanceTileProps {
     title: any;
@@ -130,7 +133,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         <button
           onClick={run}
           disabled={busy || isOffline || !aiCanRun(apiKey)}
-          title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0}
+          title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0}
           className="cf-btn cf-btn--secondary cf-btn--tiny"
         >
           {busy ? "Thinking…" : brief ? "Refresh" : "✦ Summarise"}
@@ -138,15 +141,13 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       </div>
       {err && <div className="field-error-text mb-8">{err}</div>}
       {brief ? <>
-        <div className="txm mb-8" style={{ fontWeight: 600 }}>{brief.headline}</div>
+        <div className="txm mb-8 fw-600">{brief.headline}</div>
         {(brief.bullets || []).map((b, i) => <div
           key={i}
-          className="ai-bullet-row"
-          style={{ marginBottom: 6 }}
+          className="ai-bullet-row mb-6"
         >
           <div
             className="ai-bullet-dot"
-            style={{ width: 6, height: 6, background: "var(--navyLt)", marginTop: 7 }}
           />
           <div className="ai-item-text">{b}</div>
         </div>)}
@@ -234,6 +235,11 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       return () => window.removeEventListener("keydown", h);
     }, [showCustomize]);
     const [obDraft, setObDraft] = useState("");
+    // "Can I afford it?" inside the 90-day card: an amount and a day, played
+    // against the same projection the strip draws.
+    const [affordOpen, setAffordOpen] = useState(false);
+    const [affordAmt, setAffordAmt] = useState("");
+    const [affordDate, setAffordDate] = useState(() => todayStr());
     useEffect(() => {
       if (dashHidden.charts || dashHidden.incomeRow) {
         setDashHidden((prev) => {
@@ -651,7 +657,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
           if (off >= 0 && off <= RUNWAY_DAYS && (projectedFrom === null || off < projectedFrom)) projectedFrom = off;
         });
         let bal = getCurrentBalance(flow, openBal, activeYear);
-        const days = [];
+        const days: { balance: number; date: Date; height?: number }[] = [];
         for (let i = 0; i <= RUNWAY_DAYS; i++) {
           if (closeByOffset.has(i)) bal = closeByOffset.get(i);
           days.push({ balance: bal, date: new Date(start.getTime() + i * 864e5) });
@@ -674,10 +680,16 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         const hi = days.reduce((m, d) => Math.max(m, d.balance), -Infinity);
         const lo = low.balance;
         const span = hi - lo;
+        const heightOf = (b: number) => span > 0 ? Math.round((12 + 88 * ((b - lo) / span)) * 10) / 10 : 100;
         days.forEach((d) => {
-          d.height = span > 0 ? Math.round((12 + 88 * ((d.balance - lo) / span)) * 10) / 10 : 100;
+          d.height = heightOf(d.balance);
         });
-        return { days, under, negative, low, start, end: days[days.length - 1].date, projectedYear: projectedFrom === null ? null : days[projectedFrom].date.getFullYear() };
+        // Reference points, so the shape can be read against something: where
+        // the low point is, and the alert threshold when it falls inside the
+        // range drawn (outside it, the note under the strip says which side).
+        const lowIndex = days.indexOf(low);
+        const threshHeight = span > 0 && alertThreshold > lo && alertThreshold < hi ? heightOf(alertThreshold) : null;
+        return { days, under, negative, low, lowIndex, threshHeight, start, end: days[days.length - 1].date, projectedYear: projectedFrom === null ? null : days[projectedFrom].date.getFullYear() };
       } catch (err) {
         console.error("dashboard runway computation failed, hiding the strip", err);
         return null;
@@ -802,7 +814,17 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         </>}
       </Card>,
       runway: () => runway && <Card className="runway-card">
-        <div className="lbl mb-5">Next 90 days</div>
+        <div className="runway-head">
+          <span className="lbl">Next 90 days</span>
+          <span className="runway-figs" aria-hidden="true">
+            {"Low "}
+            <strong className={"mno " + (runway.low.balance < 0 ? "c-red" : runway.low.balance < alertThreshold ? "c-amberInk" : "")}>{fmt(runway.low.balance)}</strong>
+            {" " + MONTHS[runway.low.date.getMonth()] + " " + runway.low.date.getDate()}
+            <span className="runway-figs-sep">{"\u00b7"}</span>
+            {MONTHS[runway.end.getMonth()] + " " + runway.end.getDate() + " "}
+            <strong className="mno">{fmt(runway.days[runway.days.length - 1].balance)}</strong>
+          </span>
+        </div>
         <div
           className="runway-bar"
           role="img"
@@ -822,6 +844,16 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
             className="runway-seg"
             style={{ background: railTone(d.balance, alertThreshold), height: d.height + "%" }}
           />)}
+          {runway.threshHeight !== null && <span
+            className="runway-thresh"
+            style={{ bottom: runway.threshHeight + "%" }}
+            title={"Alert threshold " + fmt(alertThreshold)}
+          />}
+          <span
+            className="runway-low"
+            style={{ left: ((runway.lowIndex + 0.5) / runway.days.length * 100) + "%", bottom: runway.days[runway.lowIndex].height + "%" }}
+            title={"Low point " + fmt(runway.low.balance)}
+          />
         </div>
         <div className="runway-scale">
           <span>Today</span>
@@ -845,6 +877,50 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
               </span>
               : <span>{"Above your "}{fmt(alertThreshold)}{" threshold the whole way"}</span>}
         </div>
+        {!affordOpen ? <button type="button" className="glance-action runway-afford-open" onClick={() => setAffordOpen(true)}>
+          Can I afford something?
+        </button> : (() => {
+          const amt = Number(String(affordAmt).replace(/[^0-9.]/g, ""));
+          const r = affordCheck(runway.days, amt > 0 ? dollarsToCents(String(amt)) : 0, affordDate, alertThreshold);
+          const today = new Date();
+          const when = (d?: Date) => !d ? "" : d.toDateString() === today.toDateString() ? "today" : "on " + MONTHS[d.getMonth()] + " " + d.getDate();
+          return <div className="runway-afford" role="group" aria-label="Can I afford it?">
+            <div className="runway-afford-head">
+              <span className="runway-afford-title">Can I afford it?</span>
+              <button type="button" className="link-btn-sm runway-afford-close" onClick={() => { setAffordOpen(false); setAffordAmt(""); }} aria-label="Close the affordability check">
+                {"\u2715"}
+              </button>
+            </div>
+            <div className="runway-afford-row">
+              <label className="runway-afford-field">
+                <span className="field-label">Amount</span>
+                <input
+                  className="field-input field-input--mono"
+                  inputMode="decimal"
+                  placeholder="e.g. 450"
+                  value={affordAmt}
+                  autoFocus
+                  onChange={(e) => setAffordAmt(e.target.value)}
+                />
+              </label>
+              <label className="runway-afford-field">
+                <span className="field-label">On</span>
+                <DateField
+                  value={affordDate}
+                  min={todayStr()}
+                  onChange={(e) => setAffordDate(e.target.value || todayStr())}
+                />
+              </label>
+            </div>
+            <div className="runway-afford-answer" aria-live="polite">
+              {r.status === "none" ? <span className="txl">Enter an amount to see what it does to the next 90 days.</span>
+                : r.status === "outside" ? <span className="txl">Pick a day in the next 90 days.</span>
+                : r.status === "ok" ? <span><strong className="c-greenDk">Yes.</strong>{` Your lowest balance after it would be ${fmt(r.low)} ${when(r.lowDate)}, ${fmt(r.headroom)} above your ${fmt(alertThreshold)} threshold.`}</span>
+                : r.status === "tight" ? <span><strong className="c-amberInk">Tight.</strong>{` You'd dip to ${fmt(r.low)} ${when(r.lowDate)}, under your ${fmt(alertThreshold)} threshold but not overdrawn.`}</span>
+                : <span><strong className="c-red">Not by then.</strong>{` You'd be overdrawn by ${fmt(-(r.low ?? 0))} ${when(r.lowDate)}. A later day may work.`}</span>}
+            </div>
+          </div>;
+        })()}
         {runway.projectedYear !== null && <div className="runway-note runway-note-projected">
           <span>
             {`From Jan 1 this is projected from your repeating entries — ${runway.projectedYear} isn't set up yet.`}
@@ -1118,10 +1194,6 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
             aria-label={(isPaid ? "Mark as not paid: " : "Mark as paid: ") + ev.desc}
             aria-pressed={isPaid}
             className="cf-checkbtn paid-btn"
-            style={{
-                border: isPaid ? "1.5px solid var(--greenDk)" : "1.5px solid var(--border)",
-                background: isPaid ? "var(--greenLt)" : "transparent"
-              }}
           >
             {isPaid ? "\u2713" : ""}
           </button>;
@@ -1160,7 +1232,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
                 >
                   {ev.desc}
                 </span>
-                <CatChip category={ev.category} className="text-9" />
+                <CatChip category={ev.category} className="fs-3xs" />
               </div>
               <div className="upcoming-desktop-amts">
                 <span
@@ -1202,21 +1274,21 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       kpis: () => <>
         <div className="kpi-grid-4">
           <Card className="kpi-tile">
-            <div className="lbl mb-5">Annual Income</div>
+            <div className="lbl mb-6">Annual Income</div>
             <div className="kpi-spark-row">
-              <div className="kpi-spark-value" style={{ color: "var(--greenDk)" }}>{fmt(totalIncome)}</div>
+              <div className="kpi-spark-value c-greenDk">{fmt(totalIncome)}</div>
               <Sparkline data={summaries.map((m) => m.income)} height={28} width={64} />
             </div>
           </Card>
           <Card className="kpi-tile">
-            <div className="lbl mb-5">Annual Expenses</div>
+            <div className="lbl mb-6">Annual Expenses</div>
             <div className="kpi-spark-row">
-              <div className="kpi-spark-value" style={{ color: "var(--text)" }}>{fmt(totalExpense)}</div>
+              <div className="kpi-spark-value c-text">{fmt(totalExpense)}</div>
               <Sparkline data={summaries.map((m) => m.expense)} height={28} width={64} />
             </div>
           </Card>
           <Card className="kpi-tile">
-            <div className="lbl mb-5">Net Surplus/Deficit</div>
+            <div className="lbl mb-6">Net Surplus/Deficit</div>
             <div className="kpi-spark-row">
               <div
                 className="kpi-spark-value"
@@ -1229,7 +1301,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
             {netSurplus < 0 && <div className="kpi-warn-note">⚠ Spending exceeds income</div>}
           </Card>
           <Card className="kpi-tile">
-            <div className="lbl mb-5">Lowest Balance</div>
+            <div className="lbl mb-6">Lowest Balance</div>
             <div className="kpi-spark-row">
               <div
                 className="kpi-spark-value"
@@ -1657,7 +1729,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
           {" "}
           {activeYear}
           {" \xB7 year-to-date \xB7 "}
-          <span className="cf-text-mono text-10">spent / budget</span>
+          <span className="cf-text-mono fs-3xs">spent / budget</span>
         </div> : null;
       })()}
           {(() => {
@@ -1717,7 +1789,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
                   category={r.cat}
                   categories={categories}
                   categoryColors={categoryColors}
-                  className="text-9"
+                  className="fs-3xs"
                 />
                 <div className="dash-bva-amounts">
                   <span
@@ -1846,14 +1918,13 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
               </div>
               <div className="debtsnap-amounts">
                 {payoffTrend && <span
-                  title="Projected balance decline to payoff"
-                  style={{ display: "inline-flex", verticalAlign: "middle", marginRight: 2 }}
+                  title="Projected balance decline to payoff" className="inline-flex va-middle mr-2"
                 >
                   <Sparkline data={payoffTrend} color="var(--red)" height={18} width={44} />
                 </span>}
                 <span className="cf-text-mono-13 debt-item-bal">{fmt(bal)}</span>
                 {payoffDate && <span className="debtsnap-payoff">{"\u2713 "}{payoffDate}</span>}
-                {totalInterest != null && <span className="text-10 c-textLt">
+                {totalInterest != null && <span className="fs-3xs c-textLt">
                   +
                   {fmt(totalInterest)}
                   {" int."}
@@ -2152,7 +2223,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         </Card> : <div
         className="yoy-empty-wrap"
       >
-        <Icon name="calendar" size={14} style={{ color: "var(--textLt)", flexShrink: 0 }} />
+        <Icon name="calendar" size={14} className="c-textLt shrink-0" />
         <span className="txl">Add a second year to unlock the Year-over-Year comparison.</span>
       </div>}
       </>
@@ -2176,7 +2247,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
     >
       {done ? "✓" : n}
     </span>;
-    const quickAdd = () => window.dispatchEvent(new CustomEvent("cf:quickadd"));
+    const quickAdd = (type = "expense") => window.dispatchEvent(new CustomEvent("cf:quickadd", { detail: { type } }));
     const firstRunPanel = entries.length === 0 && <Card className="firstrun-card">
       <div className="firstrun-title">Welcome — let's map out your cash flow</div>
       <div className="firstrun-subtitle">Three quick steps and this dashboard comes to life.</div>
@@ -2219,7 +2290,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
               Paycheques and anything else that comes in, with how often
             </span>
           </span>
-          <button className="cf-btn cf-btn--primary cf-btn--md" onClick={quickAdd}>+ Add income</button>
+          <button className="cf-btn cf-btn--primary cf-btn--md" onClick={() => quickAdd("income")}>+ Add income</button>
         </div>
         <div className="cf-row cf-gap-12 cf-wrap">
           {stepBadge(3, false)}
@@ -2229,7 +2300,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
               Rent, utilities, loans — recurring entries fill the whole year
             </span>
           </span>
-          <button className="cf-btn cf-btn--primary cf-btn--md" onClick={quickAdd}>+ Add bills</button>
+          <button className="cf-btn cf-btn--primary cf-btn--md" onClick={() => quickAdd("expense")}>+ Add bills</button>
         </div>
       </div>
       <div className="firstrun-footer">
@@ -2662,11 +2733,17 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       // The foot of Today is the way to change what is on it — something you
       // reach for having read the page, not before.
       const foot = <div key="dash-foot" className="dash-foot dash-customize-row" data-noprint={true}>
-        {view === "today" && entries.length > 0 && <button className="dash-foot-reports" onClick={() => setTab("reports")}>
-          {`Reports \u2014 charts and ${activeYear} at a glance \u203a`}
+        {// A doorway with something behind it: the year's totals and where
+        // most of it goes, rather than a bare link that read as unfinished.
+        view === "today" && entries.length > 0 && <button className="dash-foot-reports" onClick={() => setTab("reports")}>
+          <span className="dash-foot-reports-title">{"Reports \u203a"}</span>
+          <span className="dash-foot-reports-sub">
+            {`${activeYear}: ${fmt(totalIncome)} in \u00b7 ${fmt(totalExpense)} out`}
+            {catTotals.length > 0 && ` \u00b7 most on ${catTotals[0][0]}`}
+          </span>
         </button>}
         {entries.length > 0 && <button className="dash-foot-customize" onClick={() => setShowCustomize(true)}>
-          ⚙ Customize
+          {view === "today" ? "\u2699 Customize Today" : "\u2699 Customize"}
         </button>}
       </div>;
       return [...rows, foot];

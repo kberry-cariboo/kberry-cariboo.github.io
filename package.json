@@ -28,10 +28,10 @@
     "eslint": "^10.17.0",
     "fake-indexeddb": "^6.2.9",
     "fast-check": "^5.0.1",
-    "playwright": "1.66.0",
+    "playwright": "^1.66.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
-    "typescript7": "npm:typescript@7.0.2"
+    "typescript7": "npm:typescript@^7.1.2"
   },
   "overrides": {
     "test-exclude": {

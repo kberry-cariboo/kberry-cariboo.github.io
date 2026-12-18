@@ -3,12 +3,13 @@ import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { accountIdOf, daysInMonth, depositShiftNote, expireDateForDelete, getMonthSummaries, isInflowEvent, isOutflowEvent, signedAmount, startOfToday } from "../lib/dates.js";
 import { categoryDetail } from "../lib/cat-detail.js";
 import { moveTarget } from "../lib/envelopes.js";
-import { ExportBar, downloadCSV, fmt, printView, roundMoney } from "../lib/format.js";
+import { downloadCSV, fmt, printView, roundMoney } from "../lib/format.js";
+import { ExportBar } from "./export-bar.js";
 import { BUDGET_COL_LABELS, DEFAULT_ALERT_THRESHOLD, DEFAULT_BUDGET_COLS, HouseholdContext, MONTHS, accountName, autoFocusOnDesktop, eventMatchesSearch, haptic, mergeAmountCols, useIsCoarsePointer, useIsMobile, useLS, useMediaQuery, varianceTitle } from "../lib/app-data.js";
 import { Card, CatChip, CategoryDetailSheet, ConfirmDialog, RepeatingDeleteDialog, EmptyState, GridPagination, HelpTip, KpiCard, LedgerRow, MonthPicker, SheetHandle, cumulativeRows, getCatColor, paginateRows, useInfiniteScroll } from "./primitives.js";
 import { ContextMenu, EntryForm } from "./forms.js";
 import { Icon, OccurrenceEditModal } from "./misc-ui.js";
-import { toast } from "./auth-misc.js";
+import { toast } from "../lib/toast.js";
 import type { Cents, Entry, FlowRow } from "../types.js";
   // Hoisted out of BudgetView: defining these inside the component made React
   // see a new component type each render and remount their DOM.
@@ -589,10 +590,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
       // matching exactly how data rows position the green/transparent stripe.
       <tr key={label}>
         <td
-          className="budget-col-checkbox budget-spacer-td"
-          style={{
-        background: "var(--navyMid)"
-      }}
+          className="budget-col-checkbox budget-spacer-td bg-navy-mid"
         />
         <td colSpan={viewCols.length + 2} className="period-hdr-td">{label}</td>
       </tr>
@@ -667,6 +665,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         setPageSize={changePageSize}
         label="events"
         isMobile={true}
+        onLoadMore={() => setMobileLoaded((l) => l + 1)}
       />
     </Card>;
     // ── Calendar ───────────────────────────────────────────────────────────
@@ -773,7 +772,9 @@ import type { Cents, Entry, FlowRow } from "../types.js";
                 style={{ background: getCatColor(ev.category, categories, categoryColors) }}
               />
               <span className="cal-ev-desc">{ev.desc}</span>
-              <span className="cal-ev-amt mno">{fmt(signedAmount(ev), true)}</span>
+              {// With one event the day net above already says the amount;
+              // repeating it only squeezes the name ("Gym memb…").
+              cell.events.length > 1 && <span className="cal-ev-amt mno">{fmt(signedAmount(ev), true)}</span>}
             </span>)}
             {cell.events.length > 3 && <span className="cal-ev-more">+{cell.events.length - 3}{" more"}</span>}
           </span>
@@ -858,7 +859,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
                     category={r.category}
                     categories={categories}
                     categoryColors={categoryColors}
-                    className="text-9"
+                    className="fs-3xs"
                   />
                 </td>
                 <td className="cf-text-mono-13 yoy-num">{amtCell(r.prev)}</td>
@@ -946,8 +947,8 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         role="status"
         data-noprint={true}
       >
-        <div className="cf-row cf-gap-8 cf-wrap" style={{ alignItems: "center" }}>
-          <Icon name="clock" size={12} style={{ flexShrink: 0 }} />
+        <div className="cf-row cf-gap-8 cf-wrap items-center">
+          <Icon name="clock" size={12} className="shrink-0" />
           <span>
             {skippedThisMonth.length}
             {" occurrence"}
@@ -958,8 +959,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
           </span>
           {skippedThisMonth.map((s) => <span
             key={s.occId}
-            className="cf-row cf-gap-6"
-            style={{ background: "var(--bgCard)", border: "1px solid var(--amber)", borderRadius: 6, padding: "2px 8px", alignItems: "center" }}
+            className="cf-row cf-gap-6 budget-skip-chip"
           >
             {s.desc}
             {" ("}
@@ -978,13 +978,13 @@ import type { Cents, Entry, FlowRow } from "../types.js";
       </div>}
       {lens === "list" && showSwipeCoach && <div className="swipe-coach" data-noprint={true}>
         <span className="cf-row cf-gap-6">
-          <Icon name="arrow-right" size={13} style={{ flexShrink: 0 }} />
+          <Icon name="arrow-right" size={13} className="shrink-0" />
           Tip: swipe left or right on the grid to change months
         </span>
         <button onClick={dismissSwipeCoach} className="gotit-btn">Got it</button>
       </div>}
       {gq && <div className="notice notice--sm" data-tone="warn" role="status">
-        <Icon name="search" size={12} style={{ marginRight: 4, verticalAlign: -2 }} />
+        <Icon name="search" size={12} className="icon-lead" />
         Filtering by "
         {globalSearch}
         {'" \u2014 '}
@@ -1200,12 +1200,9 @@ import type { Cents, Entry, FlowRow } from "../types.js";
                 {todayMarkerId === "AFTER_ALL" && monthPg.safePage === monthPg.totalPages - 1 && <TodayLine span={viewCols.length + 3} />}
                 <tr className="budget-totals-row">
                   <td
-                    className="budget-col-checkbox budget-spacer-td"
-                    style={{
-        background: "var(--navy)"
-      }}
+                    className="budget-col-checkbox budget-spacer-td bg-navy"
                   />
-                  <td className="budget-col-day budget-day-spacer-td" style={{ background: "var(--navy)" }} />
+                  <td className="budget-col-day budget-day-spacer-td bg-navy" />
                   {viewCols.map((col) => {
         // The In and Out cells sum what the columns above them actually show,
         // transfers included — this is the ledger's own footer, not the
@@ -1223,15 +1220,13 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         />;
         if (col === "income") return <td
           key={col}
-          className="budget-col-income cf-text-mono-13 budget-totals-amt"
-          style={{ color: "var(--mint)" }}
+          className="budget-col-income cf-text-mono-13 budget-totals-amt c-mint"
         >
           {fmt(s.income + s.transfersIn)}
         </td>;
         if (col === "expense") return <td
           key={col}
-          className="budget-col-expense cf-text-mono-13 budget-totals-amt"
-          style={{ color: "var(--coral)" }}
+          className="budget-col-expense cf-text-mono-13 budget-totals-amt c-coral"
         >
           {fmt(s.expense + s.transfersOut)}
         </td>;
@@ -1239,8 +1234,8 @@ import type { Cents, Entry, FlowRow } from "../types.js";
           key={col}
           className="budget-col-amount cf-text-mono-13 budget-totals-amt budget-totals-split"
         >
-          <span style={{ color: "var(--mint)" }}>{fmt(s.income + s.transfersIn, true)}</span>
-          <span style={{ color: "var(--coral)" }}>{fmt(-(s.expense + s.transfersOut), true)}</span>
+          <span className="c-mint">{fmt(s.income + s.transfersIn, true)}</span>
+          <span className="c-coral">{fmt(-(s.expense + s.transfersOut), true)}</span>
         </td>;
         if (col === "balance") return <td
           key={col}
@@ -1602,10 +1597,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         const cats = [...new Set([...Object.keys(targets), ...Object.keys(catExpenses)])].sort((a, b) => (catExpenses[b] || 0) - (catExpenses[a] || 0));
         return <Card className="bva-card">
           <div
-            className="bva-header-row"
-            style={{
-          marginBottom: 12
-        }}
+            className="bva-header-row mb-12"
           >
             <span className="bva-header-label">{"Envelopes \u2014 "}{MONTHS[monthIdx]}</span>
             <div className="cf-row cf-gap-8">
@@ -1678,10 +1670,13 @@ import type { Cents, Entry, FlowRow } from "../types.js";
           const diff = roundMoney((actual - target));
           const over = target > 0 && diff > 0;
           // Review §2.4: the bar says how the envelope is doing before the
-          // numbers do. Green when the plan lands exactly on the target, amber
-          // inside the last 10%, coral once it is over; neutral otherwise.
+          // numbers do. Red once it is over; amber inside the last 10%; full
+          // primary when the plan lands exactly on the target; neutral
+          // otherwise. Not green for "fully spent": in a money app green
+          // means money left, and an envelope used to its last dollar is
+          // done, not a windfall.
           const color = over ? "var(--red)"
-            : target > 0 && diff === 0 ? "var(--green)"
+            : target > 0 && diff === 0 ? "var(--primary)"
             : target > 0 && actual >= target * 0.9 ? "var(--amberInk)"
             : "color-mix(in srgb, var(--primary) 45%, transparent)";
           const pct = target > 0 ? Math.min(actual / target * 100, 100) : 0;

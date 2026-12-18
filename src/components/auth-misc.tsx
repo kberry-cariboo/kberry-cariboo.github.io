@@ -4,6 +4,7 @@ import { SCHEMA_VERSION } from "../lib/migrate.js";
 import { computeRegionHolidays, getStoredHolidays, holidayRowsForYear, holidayYearForEditing, holidaysForYear, isYearStored, mergeFetchedHolidays, parseHolidayPayload, setStoredHolidays } from "../lib/holidays.js";
 import { computeFlow, daysInMonth, expandEntries, getMonthSummaries, localDateStr, splitEntryEditFromCurrentMonth, todayStr } from "../lib/dates.js";
 import { fmt, fmtVarRange } from "../lib/format.js";
+import { Segmented } from "./entry-form-parts.js";
 import { getBiometricCredId, verifyBiometric } from "../lib/biometric.js";
 import { HOUSEHOLD_BACKUP_FIELDS, HOUSEHOLD_FIELDS, HOUSEHOLD_LOCAL_STORAGE_KEYS, HOUSEHOLD_SYNCED_FIELDS, MEMBER_PREF_FIELDS, houseApply, sbResetPassword, sbSignIn, sbSignUp, useHouseholdState } from "../lib/household-sync.js";
 import { buildNotificationSchedule, vapidKeyLooksValid } from "../lib/push.js";
@@ -53,14 +54,6 @@ import type { Entry } from "../types.js";
         }}
       style={style}
     />;
-  }
-  export function toast(message, kind = "success") {
-    try {
-      window.dispatchEvent(new CustomEvent("cf:toast", { detail: { message, kind } }));
-    } catch (err) {
-      // Toasts are advisory. If the event can't be dispatched the user
-      // simply doesn't see a confirmation.
-    }
   }
   // Small FIFO queue (max 3) so a save-error toast can't be silently
   // overwritten by a routine success toast landing a moment later — each
@@ -161,9 +154,12 @@ import type { Entry } from "../types.js";
       }
     });
     const [password, setPassword] = useState("");
+    // On by default in the installed app, which is one person's own device;
+    // in a browser tab, which may be a shared computer, it stays opt-in.
     const [remember, setRemember] = useState(() => {
       try {
-        return !!localStorage.getItem("cf_saved_email");
+        if (localStorage.getItem("cf_saved_email")) return true;
+        return !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
       } catch (e) {
         return false;
       }
@@ -260,36 +256,19 @@ import type { Entry } from "../types.js";
           <div className="household-onboard-title">
             {mode === "signin" ? "Sign in to your account" : mode === "signup" ? "Create your account" : "Reset your password"}
           </div>
-          {mode !== "forgot" && <div className="cf-row cf-gap-6 justify-center mb-20">
-            <button
-              onClick={() => {
-          setMode("signin");
-          setError("");
-          setInfo("");
-        }}
-              className="household-mode-btn"
-              style={{
-          background: mode === "signin" ? "var(--stripe)" : "transparent",
-          color: mode === "signin" ? "var(--text)" : "var(--textLt)"
-        }}
-            >
-              Sign in
-            </button>
-            <button
-              onClick={() => {
-          setMode("signup");
-          setError("");
-          setInfo("");
-        }}
-              className="household-mode-btn"
-              style={{
-          background: mode === "signup" ? "var(--stripe)" : "transparent",
-          color: mode === "signup" ? "var(--text)" : "var(--textLt)"
-        }}
-            >
-              Create account
-            </button>
-          </div>}
+          {// One full-width switch rather than two loose words: the two modes
+          // read as plain text and the second was easy to miss.
+          mode !== "forgot" && <Segmented
+            label="Sign in or create an account"
+            className="login-mode mb-20"
+            value={mode}
+            options={[{ value: "signin", label: "Sign in" }, { value: "signup", label: "Create account" }]}
+            onChange={(v) => {
+              setMode(v);
+              setError("");
+              setInfo("");
+            }}
+          />}
           {mode === "forgot" && <div className="household-onboard-subtitle mb-16">
             Enter the email on your account and we'll send you a link to reset your password.
           </div>}
@@ -375,7 +354,7 @@ import type { Entry } from "../types.js";
           </div>}
         </div>
         {mode !== "forgot" && <div className="login-footer-note">
-          Your data is stored in your own Supabase project.
+          Your data is private to your household.
           <br />
           Family members can join your household with an invite code after signing in.
         </div>}
@@ -1201,6 +1180,27 @@ import type { Entry } from "../types.js";
       <a href={location.pathname} className="selftest-back-link">← Back to app</a>
     </div>;
   }
+  // A strip that scrolls sideways gives no hint that it does: the last pill
+  // just stops at the screen edge ("ots" for Goals). This marks which ends
+  // have more behind them, and the stylesheet fades those ends.
+  function useScrollEdges(ref: { current: HTMLElement | null }) {
+    useEffect(() => {
+      const el = ref.current;
+      if (!el) return;
+      const update = () => {
+        const max = el.scrollWidth - el.clientWidth;
+        el.setAttribute("data-more-start", String(max > 2 && el.scrollLeft > 2));
+        el.setAttribute("data-more-end", String(max > 2 && el.scrollLeft < max - 2));
+      };
+      update();
+      el.addEventListener("scroll", update, { passive: true });
+      window.addEventListener("resize", update);
+      return () => {
+        el.removeEventListener("scroll", update);
+        window.removeEventListener("resize", update);
+      };
+    }, []);
+  }
   export interface BudgetSubTabsProps {
     value: any;
     onChange: (...args: any[]) => any;
@@ -1208,6 +1208,7 @@ import type { Entry } from "../types.js";
   export function BudgetSubTabs({ value, onChange }: BudgetSubTabsProps) {
     const ref = useRef(null);
     const roving = useRovingTabs();
+    useScrollEdges(ref);
     useEffect(() => {
       const el = ref.current;
       if (!el || el.scrollWidth <= el.clientWidth) return;
@@ -1252,7 +1253,7 @@ import type { Entry } from "../types.js";
           color: value === s.id ? "#fff" : "var(--textMid)"
         }}
       >
-        <Icon name={s.icon} size={15} style={{ verticalAlign: "middle", flexShrink: 0 }} />
+        <Icon name={s.icon} size={15} className="va-middle shrink-0" />
         <span className="bp-label">{" "}{s.label}</span>
       </button>)}
     </div>;
@@ -1264,6 +1265,7 @@ import type { Entry } from "../types.js";
   export function PlanSubTabs({ value, onChange }: PlanSubTabsProps) {
     const ref = useRef(null);
     const roving = useRovingTabs();
+    useScrollEdges(ref);
     useEffect(() => {
       const el = ref.current;
       if (!el || el.scrollWidth <= el.clientWidth) return;
@@ -1311,7 +1313,7 @@ import type { Entry } from "../types.js";
           color: value === s.id ? "#fff" : "var(--textMid)"
         }}
       >
-        <Icon name={s.icon} size={15} style={{ verticalAlign: "middle", flexShrink: 0 }} />
+        <Icon name={s.icon} size={15} className="va-middle shrink-0" />
         <span className="bp-label">{" "}{s.label}</span>
       </button>)}
     </div>;

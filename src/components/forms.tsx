@@ -8,7 +8,7 @@ import { HouseholdContext, MONTHS, WEEKDAYS, autoFocusOnDesktop, scheduleSentenc
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { FieldError, FieldLabel, SheetHandle, TemplatePicker, Toggle } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
-import { toast } from "./auth-misc.js";
+import { toast } from "../lib/toast.js";
 import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, nextOccurrence, presetOf, presetPatch, rememberCategory } from "./entry-form-parts.js";
 import { DateField } from "./date-field.js";
 import { AmountKeypad } from "./keypad.js";
@@ -21,8 +21,10 @@ import { AmountKeypad } from "./keypad.js";
     onSaveTemplate?: any;
     apiKey?: string;
     isOffline?: boolean;
+    // For a new entry: which type it starts as ("+ Add income" opens on Income).
+    defaultType?: "expense" | "income" | "transfer";
   }
-  export function EntryForm({ initial, onSave, onCancel, categories, templates = [], onSaveTemplate = null, apiKey = "", isOffline = false }: EntryFormProps) {
+  export function EntryForm({ initial, onSave, onCancel, categories, templates = [], onSaveTemplate = null, apiKey = "", isOffline = false, defaultType = "expense" }: EntryFormProps) {
     // Off the household context rather than a prop: the form is opened from
     // six places and threading the account list through all of them is how one
     // of them ends up without it.
@@ -31,7 +33,7 @@ import { AmountKeypad } from "./keypad.js";
     const today = todayStr();
     const blank = {
       desc: "",
-      type: "expense",
+      type: defaultType,
       amount: "",
       category: "",
       notes: "",
@@ -86,7 +88,6 @@ import { AmountKeypad } from "./keypad.js";
     // "Custom…" stays chosen once picked, even when what it holds happens to
     // match a preset — otherwise the fields would vanish mid-edit.
     const [customOpen, setCustomOpen] = useState(false);
-    const [moreMenu, setMoreMenu] = useState<{ x: number; y: number } | null>(null);
     // Set once the user picks a category, so the remembered category for a
     // description never overwrites a choice they made.
     const catTouched = useRef(!!initial);
@@ -197,7 +198,7 @@ import { AmountKeypad } from "./keypad.js";
     const amountDollars = amountCents == null ? NaN : amountCents / 100;
     const validate = () => {
       const errs: Record<string, string> = {};
-      if (!f.desc.trim()) errs.desc = "Description is required.";
+      if (!f.desc.trim()) errs.desc = "Give it a name.";
       if (!f.category) errs.category = "Please select a category.";
       const amt = amountDollars;
       if (isNaN(amt) || amt < 0) errs.amount = /\d\s*[-+*/\u00D7\u00F7\u2212]/.test(f.amount) ? "That sum doesn't work out \u2014 check the numbers and signs." : "Enter a valid amount ($0.00 or more).";
@@ -264,13 +265,16 @@ import { AmountKeypad } from "./keypad.js";
     return <>
       {addedBy && addedBy !== "you" && <div className="entry-addedby">{"Added by "}{addedBy}</div>}
       {!initial && <div className="mb-12">
-        <label className="field-label" htmlFor="entry-nl">Describe it (optional)</label>
+        {// Two fields called "Describe it" and "Description" read as one, so
+        // people typed the name here and then couldn't save. This one is the
+        // shortcut; the form below is the entry.
+        }
+        <label className="field-label" htmlFor="entry-nl">Quick add <span className="field-label-note">— type it in words, optional</span></label>
         <div className="cf-row cf-gap-8 cf-wrap">
           <input
             id="entry-nl"
-            className="field-input"
-            style={{ flex: "1 1 220px" }}
-            placeholder="hydro $180 every second Tuesday"
+            className="field-input flex-grow-220"
+            placeholder="e.g. hydro $180 every second Tuesday"
             value={nlText}
             disabled={nlBusy}
             onChange={(e) => setNlText(e.target.value)}
@@ -287,7 +291,7 @@ import { AmountKeypad } from "./keypad.js";
             type="button"
             onClick={fillFromText}
             disabled={nlBusy || !nlText.trim() || isOffline || !aiCanRun(apiKey)}
-            title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0}
+            title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0}
             className="cf-btn cf-btn--secondary"
           >
             {nlBusy ? "Reading…" : "✦ Fill in"}
@@ -383,14 +387,14 @@ import { AmountKeypad } from "./keypad.js";
       </div>
       <div className="mb-12">
         <label className={lblCls} htmlFor="ef-desc">
-          Description
+          Name
           <span className="required-mark">*</span>
         </label>
         <input
           id="ef-desc"
           className={inpCls(errors.desc)}
           value={f.desc}
-          placeholder="e.g. Mortgage payment"
+          placeholder="e.g. Rent"
           onChange={(e) => {
           const desc = e.target.value;
           // The category this description had last time, until the user
@@ -554,8 +558,7 @@ import { AmountKeypad } from "./keypad.js";
           <div className="cf-row cf-gap-8 cf-wrap">
             <select
               aria-label="Which occurrence in the month"
-              className={inpCls(false)}
-              style={{ flex: "0 1 130px" }}
+              className={inpCls(false) + " flex-fixed-130"}
               value={String(f.recurNth)}
               onChange={(e) => set({ recurNth: parseInt(e.target.value, 10) })}
             >
@@ -568,8 +571,7 @@ import { AmountKeypad } from "./keypad.js";
             </select>
             <select
               aria-label="Weekday"
-              className={inpCls(false)}
-              style={{ flex: "0 1 150px" }}
+              className={inpCls(false) + " flex-fixed-150"}
               value={String(f.recurDays[0] != null ? f.recurDays[0] : startWD || 0)}
               onChange={(e) => set({ recurDays: [parseInt(e.target.value, 10)] })}
             >
@@ -713,25 +715,13 @@ import { AmountKeypad } from "./keypad.js";
         <div className="hint mt-4">{applyFrom === "all" ? "Every date changes, past months and earlier years included." : applyFrom === "pick" ? "Months before the one you pick keep what they were." : "Months before this one keep what they were."}</div>
       </div>}
       <div className="oem-footer-row">
-        {onSaveTemplate && <button
+        {// Its one action, named. A bare "⋯" hid the only thing behind it.
+        onSaveTemplate && <button
           type="button"
-          className="ef-more-btn"
-          aria-label="More actions"
-          aria-haspopup="menu"
-          aria-expanded={!!moreMenu}
-          title="More actions"
-          onClick={(e) => {
-      const r = e.currentTarget.getBoundingClientRect();
-      setMoreMenu(moreMenu ? null : { x: r.left, y: r.bottom + 4 });
-    }}
-        >
-          ⋯
-        </button>}
-        {moreMenu && onSaveTemplate && <ContextMenu
-          x={moreMenu.x}
-          y={moreMenu.y}
-          onClose={() => setMoreMenu(null)}
-          items={[{ label: "Save as template", icon: <Icon name="save" size={13} />, action: () => {
+          className="ef-save-template"
+          aria-label="Save as template"
+          title="Save these details to reuse for the next entry like it"
+          onClick={() => {
       const amt = amountCents == null ? 0 : amountCents;
         onSaveTemplate({
           desc: f.desc,
@@ -745,8 +735,12 @@ import { AmountKeypad } from "./keypad.js";
           notes: f.notes
         });
         toast(`Template "${f.desc || "Untitled"}" saved${templates.some((t) => t.desc === f.desc) ? " (replaced existing)" : ""}`);
-          } }]}
-        />}
+          }}
+        >
+          <Icon name="save" size={13} />
+          <span className="ef-save-template-full">Save as template</span>
+          <span className="ef-save-template-short">Template</span>
+        </button>}
         <button className="cf-btn cf-btn--secondary" onClick={onCancel}>Cancel</button>
         <button className="cf-btn cf-btn--primary entry-form-save-btn" onClick={handleSave}>
           Save Entry
@@ -763,11 +757,12 @@ import { AmountKeypad } from "./keypad.js";
     setTemplates?: any;
     apiKey?: string;
     isOffline?: boolean;
+    defaultType?: "expense" | "income" | "transfer";
   }
   // Shared "Add Entry" modal \u2014 wraps EntryForm in the same modal chrome used
   // wherever an explicit Add button (top-right, next to CSV/PDF) needs to
   // open a blank entry form.
-  export function AddEntryModal({ show, onClose, onSave, categories, templates = [], setTemplates = null, apiKey = "", isOffline = false }: AddEntryModalProps) {
+  export function AddEntryModal({ show, onClose, onSave, categories, templates = [], setTemplates = null, apiKey = "", isOffline = false, defaultType = "expense" }: AddEntryModalProps) {
     // Escape closes, the backdrop doesn't — the same bargain every other
     // overlay here strikes. It matters more now: this modal is mounted at app
     // level and opens over whatever you were reading, so the way out has to be
@@ -787,6 +782,7 @@ import { AmountKeypad } from "./keypad.js";
         <div className="modal-title-lg">Add Entry</div>
         <EntryForm
           initial={null}
+          defaultType={defaultType}
           onSave={(data) => {
             onSave(data);
             onClose();

@@ -253,7 +253,7 @@
              LIGHT/DARK mirror in app-data.js, which is keyed that way. */
           --inkOnDanger:#FFFFFF;
           --inkOnSuccess:#FFFFFF;
-          /* White at six strengths, for ink and hairlines on the dark
+          /* White at seven strengths, for ink and hairlines on the dark
              chrome (header, footer, sign-in, sheets, chart tooltips), which
              is dark in both themes. Literal values: these are the bottom of
              the chain. They once read `--on-dark-30:var(--on-dark-30)` — a
@@ -262,7 +262,7 @@
              dark green. tests/theme-tokens.mjs now fails on any cycle. */
           --on-dark-08:rgba(255,255,255,0.08); --on-dark-16:rgba(255,255,255,0.16);
           --on-dark-30:rgba(255,255,255,0.30); --on-dark-45:rgba(255,255,255,0.45);
-          --on-dark-60:rgba(255,255,255,0.60); --on-dark-85:rgba(255,255,255,0.85);
+          --on-dark-60:rgba(255,255,255,0.60); --on-dark-70:rgba(255,255,255,0.70); --on-dark-85:rgba(255,255,255,0.85);
           /* Scrims and the shadow ink used by the handful of bespoke,
              directional box-shadows the --shadow* tokens do not cover. These
              keep one value across both themes, as they did before; making
@@ -418,6 +418,8 @@
         /* ── Shared form primitives (replaces 4 near-duplicate inline lbl/inp objects) ── */
         .field-label{font-family:var(--font-ui);font-size:var(--fs-xs);font-weight:600;color:var(--textMid);
           display:block;margin-bottom:var(--space-6);}
+        /* The quieter tail of a label: "Quick add — type it in words, optional". */
+        .field-label-note{font-weight:400;color:var(--textLt);}
         .field-input{font-family:var(--font-ui);font-size:var(--fs-sm);padding:var(--space-10) var(--space-12);
           border:1.5px solid var(--border);border-radius:var(--radius-8);
           background:var(--inputBg);color:var(--text);outline:none;width:100%;box-sizing:border-box;}
@@ -597,26 +599,6 @@
         .cf-col{display:flex;flex-direction:column;}
         .cf-wrap{flex-wrap:wrap;}
         .cf-page{max-width:var(--container-w);width:100%;margin:0 auto;}
-        /* One vertical rhythm for the panel stack.
-           Measured across ten views, the gap between one panel and the next
-           was 0, 4, 8, 10, 12, 14, 16 or 20px depending on which margin class
-           the widget happened to carry — .mb-16 on some, a bespoke
-           margin-bottom on .glance-grid (14), .ending-soon-row (20) and
-           .dash-toolbar (10), and nothing at all on the runway card, which
-           left it touching the panel below it. None of that was a decision;
-           it is what accumulated.
-           The stack sets the spacing now and the panels stop carrying it, so
-           adding one cannot introduce a ninth value. Type and class selectors
-           only, so it beats .mb-16 and its bespoke siblings on specificity
-           without !important — a panel that genuinely needs different spacing
-           can still say so with a more specific rule. */
-        .lh-15{line-height:1.5;}
-        /* Bare text-color utilities — no font-size, so they compose safely
-           with whatever type context they're used in */
-        .c-text{color:var(--text);}
-        .c-textMid{color:var(--textMid);}
-        .c-textLt{color:var(--textLt);}
-        .c-greenDk{color:var(--greenDk);}
         .table-collapse{width:100%;border-collapse:collapse;}
         /* Compound type styles that recur as a unit (extends the existing
            .tx/.txm/.txl/.lbl/.hint scale from round 3) */
@@ -625,6 +607,7 @@
         .thead-row{background:var(--navy);}
         .kpi-tile{padding:var(--space-12) var(--space-14);}
         .today-line-strip{flex:1;height:2px;background:var(--amber);border-radius:1px;}
+        .danger-delete-account{margin-top:var(--space-20);padding-top:var(--space-16);border-top:1px solid var(--border);display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-10);}
         .modal-title-lg{font-size:var(--fs-lg);font-weight:700;color:var(--text);margin-bottom:var(--space-18);}
         .hidden{display:none;}
         /* .cf-btn size modifiers beyond --sm/--compact, for the sizes that
@@ -688,7 +671,7 @@
           cursor:pointer;color:var(--ink-on-accent);transition:all var(--dur-base);}
         .header-search{display:flex;align-items:center;gap:var(--space-6);background:var(--on-dark-08);
           border-radius:var(--radius-20);padding:var(--space-6) var(--space-12);border:1px solid var(--on-dark-16);}
-        .header-search-icon{color:var(--on-dark-45);flex-shrink:0;}
+        .header-search-icon{color:var(--on-dark-70);flex-shrink:0;}
         /* Offline chip. Amber rather than red: being offline is a state to
            know about, not a failure — the edit is safely on the device. Sits
            in the header cluster so it survives the ≤900px breakpoint that
@@ -708,6 +691,9 @@
           color:var(--ink-on-accent);width:130px;caret-color:var(--amberInk);
           transition:width var(--dur-base) var(--ease-default);}
         .header-search:focus-within .header-search-input{width:230px;}
+        /* The browser's default placeholder grey fell under 4.5:1 on the dark
+           header. White at 70% clears it in both themes (60% is 4.4:1 in light). */
+        .header-search-input::placeholder{color:var(--on-dark-70);opacity:1;}
         .header-search-clear{background:transparent;border:none;cursor:pointer;
           color:var(--on-dark-60);font-size:var(--fs-md);padding:0;line-height:1;}
         .alert-bell-btn{position:relative;border:1px solid;border-radius:var(--radius-8);width:36px;height:36px;
@@ -747,9 +733,9 @@
         /* The icons, the extra rows and the ⌘K row belong to the sidebar
            only; the horizontal strip stays words. */
         .tab-bar-icon,.tab-bar-btn--side,.tab-bar-kbd{display:none;}
-        .tab-alert-dot{margin-left:var(--space-6);color:var(--ink-on-accent);border-radius:var(--radius-10);padding:1px var(--space-6);
+        .tab-alert-dot{margin-left:var(--space-6);color:var(--inkOnDanger);background:var(--red);border-radius:var(--radius-10);padding:1px var(--space-6);
           font-size:var(--fs-3xs);font-weight:700;}
-        .tab-search-dot{margin-left:var(--space-6);display:inline-flex;}
+        .tab-search-dot{margin-left:var(--space-6);display:inline-flex;color:var(--amber);}
         /* An inline strip at the top of the view, not a card floating over it.
            As a fixed bottom-right panel this covered the numbers it exists to
            protect — the TOTAL row of Budget vs Actual, three balance figures on
@@ -885,9 +871,13 @@
         .attach-label{display:inline-flex;align-items:center;gap:var(--space-6);font-size:var(--fs-xs);padding:var(--space-8) var(--space-14);
           border-radius:var(--radius-8);border:1px dashed var(--border);cursor:pointer;color:var(--textMid);
           background:var(--inputBg);}
+        /* Actions on this one date (skip, reset, delete), apart from the
+           Cancel/Save footer so neither row wraps. */
+        .oem-more-row{display:flex;gap:var(--space-8);flex-wrap:wrap;margin-top:var(--space-20);
+          padding-top:var(--space-16);border-top:1px solid var(--border);}
         .oem-footer-row{display:flex;gap:var(--space-10);justify-content:flex-end;margin-top:var(--space-20);flex-wrap:wrap;}
         .oem-reset-btn{font-size:var(--fs-sm);padding:var(--space-10) var(--space-16);border-radius:var(--radius-8);border:1px solid var(--amber);
-          cursor:pointer;background:transparent;color:var(--amberInk);margin-right:auto;}
+          cursor:pointer;background:transparent;color:var(--amberInk);}
         .oem-save-btn{font-weight:700;padding:var(--space-10) var(--space-24);}
         .household-onboard-wrap{min-height:100vh;background:var(--headerBg);display:flex;
           flex-direction:column;align-items:center;justify-content:center;padding:var(--space-24);font-family:var(--font-ui);}
@@ -900,8 +890,6 @@
         .household-onboard-title{font-size:var(--fs-2xl);font-weight:700;color:var(--text);margin-bottom:var(--space-8);text-align:center;}
         .household-onboard-subtitle{font-size:var(--fs-sm);color:var(--textMid);text-align:center;
           margin-bottom:var(--space-20);line-height:1.5;}
-        .household-mode-btn{font-size:var(--fs-xs);font-weight:600;padding:var(--space-4) var(--space-10);border-radius:var(--radius-6);
-          border:none;cursor:pointer;}
         .household-onboard-error{margin-top:var(--space-8);margin-bottom:var(--space-8);}
         .household-submit-btn{width:100%;font-family:var(--font-ui);font-size:var(--fs-lg);font-weight:700;
           padding:var(--space-12);border-radius:var(--radius-8);border:none;background:var(--primary);color:var(--ink-on-accent);
@@ -976,8 +964,9 @@
         .login-notconfigured-title{color:var(--ink-on-accent);font-size:var(--fs-lg);font-weight:600;margin-bottom:var(--space-8);}
         .login-notconfigured-desc{color:var(--on-dark-60);font-size:var(--fs-sm);max-width:360px;line-height:1.6;}
         .login-header{text-align:center;margin-bottom:36px;}
-        .auth-field-label{display:block;font-size:var(--fs-xs);font-weight:600;color:var(--textMid);
-          text-transform:uppercase;letter-spacing:0.08em;margin-bottom:var(--space-6);}
+        /* Sentence case, like every other form label: the letter-spaced
+           capitals are kept for section headings. */
+        .auth-field-label{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--textMid);margin-bottom:var(--space-6);}
         .auth-input{width:100%;font-family:var(--font-ui);font-size:var(--fs-lg);padding:var(--space-10) var(--space-14);
           border:1.5px solid var(--border);border-radius:var(--radius-8);background:var(--inputBg);color:var(--text);
           outline:none;box-sizing:border-box;}
@@ -1022,6 +1011,10 @@
           flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
           scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}
         .budget-subtabs-row::-webkit-scrollbar{display:none;}
+        /* Fade whichever end has more pills behind it (useScrollEdges). */
+        .budget-subtabs-row[data-more-end="true"]{mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);}
+        .budget-subtabs-row[data-more-start="true"]{mask-image:linear-gradient(to right,transparent,#000 40px);}
+        .budget-subtabs-row[data-more-start="true"][data-more-end="true"]{mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);}
         .budget-subtab-btn{font-size:var(--fs-xs);font-weight:600;padding:var(--space-8) var(--space-14);border-radius:var(--radius-20);
           border:none;cursor:pointer;white-space:nowrap;flex-shrink:0;}
         /* ── forms.js ── */
@@ -1054,6 +1047,8 @@
         .segmented-btn{appearance:none;border:0;background:transparent;color:var(--textMid);font:inherit;font-size:var(--fs-sm);font-weight:600;
           padding:var(--space-8) var(--space-16);border-radius:var(--radius-8);cursor:pointer;min-height:36px;transition:background var(--dur-base),color var(--dur-base),box-shadow var(--dur-base);}
         .segmented-btn:hover{color:var(--text);}
+        .segmented.login-mode{display:flex;width:100%;}
+        .segmented.login-mode .segmented-btn{flex:1 1 0;}
         .segmented-btn.is-on{background:var(--bgCard);color:var(--text);box-shadow:var(--shadowSm);}
         .ef-amount-wrap{position:relative;display:flex;align-items:center;}
         .ef-amount-sym{position:absolute;left:var(--space-14);font-size:var(--fs-5xl);font-weight:600;color:var(--textLt);pointer-events:none;}
@@ -1081,9 +1076,6 @@
         .ef-chip:hover{border-color:var(--primary);color:var(--text);}
         .ef-chip.is-on{background:var(--primary);border-color:var(--primary);color:#fff;}
         .ef-schedule-chips + .recur-summary-chip{display:block;font-family:var(--font-ui);font-size:var(--fs-sm);}
-        .ef-more-btn{appearance:none;margin-right:auto;min-width:44px;min-height:40px;border-radius:var(--radius-8);border:1px solid var(--border);background:transparent;
-          color:var(--textMid);font-size:var(--fs-xl);line-height:1;cursor:pointer;}
-        .ef-more-btn:hover{color:var(--text);border-color:var(--textLt);}
         .ef-save-template-short{display:none;}
         .ef-save-template{font-size:var(--fs-xs);font-weight:600;padding:var(--space-10) var(--space-14);border-radius:var(--radius-8);border:1px dashed var(--border);cursor:pointer;margin-right:auto;background:transparent;color:var(--textMid);display:inline-flex;align-items:center;gap:var(--space-6);}
         .csv-title{font-size:var(--fs-lg);font-weight:700;color:var(--text);}
@@ -1189,6 +1181,8 @@
         .entries-daterange{display:flex;align-items:flex-end;gap:var(--space-8);flex-wrap:nowrap;flex-shrink:0;}
         .entries-daterange-field{display:flex;flex-direction:column;gap:var(--space-4);min-width:0;flex:1 1 130px;}
         .entries-daterange-field .entries-date-input{width:100%;}
+        .entries-daterange-preset{flex:0 1 auto;}
+        select.entries-date-input{min-height:34px;cursor:pointer;}
         /* The placeholder is deliberately empty unless a header search is
            active, which left this as an unlabelled empty pill — the aria-label
            covers screen readers but sighted users got no cue at all. The
@@ -1309,7 +1303,9 @@
         .ai-numbered-badge{min-width:22px;height:22px;border-radius:var(--radius-circle);background:var(--primary);color:var(--ink-on-accent);font-size:var(--fs-2xs);font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:var(--space-2);}
         .ai-item-text{font-size:var(--fs-sm);color:var(--text);line-height:1.6;}
         .ai-bullet-row{display:flex;gap:var(--space-10);align-items:flex-start;}
-        .ai-bullet-dot{border-radius:var(--radius-circle);flex-shrink:0;}
+        .ai-bullet-dot{width:6px;height:6px;margin-top:7px;border-radius:var(--radius-circle);flex-shrink:0;background:var(--navyLt);}
+        .ai-bullet-dot--warn{background:var(--amberInk);}
+        .ai-bullet-dot--good{background:var(--greenDk);}
         .ai-footer-disclaimer{font-size:var(--fs-2xs);color:var(--textLt);text-align:center;padding:var(--space-12) 0 var(--space-4);line-height:1.5;}
         /* 40px of padding inside a 24px card inside the page gutter put the
            feature labels in a 280px column on a 390px phone. It is an empty
@@ -1566,7 +1562,11 @@
         .budget-card-checkbtn{flex-shrink:0;margin-top:var(--space-2);width:22px;height:22px;border-radius:var(--radius-6);cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-on-accent);font-size:var(--fs-sm);line-height:1;}
         .budget-card-menu-btn{margin-top:var(--space-2);margin-left:calc(var(--space-6) * -1);}
         .budget-day-cell{padding:var(--space-8) var(--space-6) var(--space-8) var(--space-8);white-space:nowrap;cursor:grab;touch-action:none;user-select:none;vertical-align:middle;}
-        .drag-dots{opacity:0.3;font-size:var(--fs-3xs);margin-left:var(--space-2);}
+        /* The grip that says a row can be dragged to another day. Always on,
+           it read as part of the date ("13 ⠿"); now it shows with the row
+           under the pointer or holding focus. */
+        .drag-dots{opacity:0;font-size:var(--fs-3xs);margin-left:var(--space-2);transition:opacity var(--dur-fast) var(--ease-default);}
+        tr:hover .drag-dots,tr:focus-within .drag-dots{opacity:0.45;}
         .budget-desc-td{font-size:var(--fs-sm);padding:var(--space-8) var(--space-14);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .attach-indicator{margin-left:var(--space-6);display:inline-flex;}
         .override-mark{margin-left:var(--space-6);font-size:var(--fs-3xs);color:var(--amberInk);font-weight:700;}
@@ -1597,6 +1597,8 @@
           font-size:var(--fs-sm);font-weight:700;color:var(--bg);letter-spacing:.01em;white-space:nowrap;}
         .ledger-row-action--pay{background:var(--greenDk);}
         .ledger-row-action--skip{background:var(--amberInk);margin-left:auto;}
+        /* A skipped date in the Monthly view's "skipped this month" strip. */
+        .budget-skip-chip{background:var(--bgCard);border:1px solid var(--amber);border-radius:6px;padding:2px var(--space-8);}
         .budget-card-row.is-dragging{transition:none;}
         .budget-card-row.is-settling{transition:transform var(--dur-slow) var(--ease-emphasis);}
         .card-top-row{display:flex;align-items:center;gap:var(--space-8);justify-content:space-between;}
@@ -1732,7 +1734,7 @@
         .budget-col-cat{padding:var(--space-8) var(--space-14);}
         /* Review §2.3: the category reads at the description's size, in a
            quieter colour, with its dot — not as a 9px caption. */
-        .budget-cat-chip{font-size:inherit;color:var(--textMid);}
+        .budget-cat-chip{font-size:var(--fs-sm);color:var(--textMid);}
         .ai-setup-options{margin:var(--space-6) 0 0;padding-left:1.1em;display:flex;flex-direction:column;gap:var(--space-4);}
         .ef-amount-calc{margin-top:var(--space-4);font-size:var(--fs-sm);font-weight:600;color:var(--textMid);}
         .rdel-opts{display:flex;flex-direction:column;gap:var(--space-8);margin:var(--space-12) 0 0;}
@@ -2155,6 +2157,7 @@
         .keypad-key--op{background:var(--inputBg);color:var(--text);font-size:var(--fs-xl);}
         .keypad-key--quiet{font-size:var(--fs-sm);color:var(--textMid);}
         .keypad-key--done{background:var(--primary);border-color:var(--primary);color:var(--ink-on-accent);font-size:var(--fs-md);}
+        .curve-thresh-note{margin:var(--space-2) 0 var(--space-8);font-size:var(--fs-xs);color:var(--textMid);}
         .curve-compare{margin-bottom:var(--space-4);display:flex;flex-direction:column;gap:var(--space-8);}
         .curve-compare-pick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6) var(--space-8);}
         .field-input.curve-compare-sel{width:auto;min-width:7rem;padding:var(--space-6) var(--space-8);}
@@ -2165,6 +2168,14 @@
         .curve-compare-lines{display:flex;flex-wrap:wrap;gap:var(--space-4) var(--space-16);font-size:var(--fs-sm);color:var(--textMid);}
         .date-field{position:relative;display:flex;align-items:center;width:100%;min-width:0;}
         .date-field > .date-field-input{flex:1;min-width:0;width:100%;padding-right:44px;font-variant-numeric:tabular-nums;}
+        /* "Tue, Sep 22, 2026" drawn over the numeric text until the field is
+           focused (DateField). The input keeps its value; only its glyphs are
+           hidden, so caret, selection and typing are untouched. */
+        .date-field--friendly > .date-field-input{color:transparent;}
+        .date-field-display{position:absolute;left:var(--space-12);right:44px;top:50%;transform:translateY(-50%);
+          font-size:var(--fs-sm);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
+        .date-field--disabled .date-field-display{color:var(--textLt);}
+        .date-field:has(> .entries-date-input) .date-field-display{left:var(--space-8);font-size:var(--fs-xs);}
         .date-field-btn{position:absolute;right:var(--space-4);top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;
           width:32px;height:32px;border:0;border-radius:var(--radius-6);background:transparent;color:var(--textLt);cursor:pointer;}
         .date-field-btn:hover:not(:disabled){background:var(--inputBg);color:var(--text);}
@@ -2317,7 +2328,12 @@
         .upcoming-desktop-date{font-size:var(--fs-sm);color:var(--textMid);white-space:nowrap;}
         .upcoming-desktop-desc{font-size:var(--fs-sm);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .upcoming-desktop-amts{display:flex;align-items:center;gap:var(--space-10);flex-shrink:0;}
-        .paid-btn{width:22px;height:22px;min-width:22px;border-radius:var(--radius-circle);color:var(--greenDk);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-xs);line-height:1;padding:0;flex-shrink:0;}
+        /* The same square box the ledger rows use (.budget-card-checkbtn), so
+           "mark paid" looks like one control everywhere, not a circle here and
+           a square there. */
+        .paid-btn{width:22px;height:22px;min-width:22px;border-radius:var(--radius-6);border:1.5px solid var(--border);background:transparent;
+          color:var(--ink-on-accent);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-sm);line-height:1;padding:0;flex-shrink:0;}
+        .paid-btn[aria-pressed="true"]{background:var(--greenDk);border-color:var(--greenDk);}
         /* An empty circle alone does not say what it does (review §2.2). With
            a mouse, hovering a row names the action above its circle; with
            touch the circle's 44px halo is the affordance and nothing is
@@ -2565,6 +2581,8 @@
           border:1px solid color-mix(in srgb, var(--border) 60%, transparent);border-radius:var(--radius-16);
           background:var(--bgCard);box-shadow:var(--shadowCard);color:var(--primaryInk);font:inherit;
           font-size:var(--fs-sm);font-weight:600;cursor:pointer;}
+        .dash-foot-reports-title{display:block;}
+        .dash-foot-reports-sub{display:block;margin-top:var(--space-2);font-size:var(--fs-xs);font-weight:400;color:var(--textMid);}
         .dash-foot-customize{flex:0 0 auto;min-height:44px;padding:var(--space-12) var(--space-16);
           border:1px solid var(--border);border-radius:var(--radius-10);background:transparent;
           color:var(--textMid);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer;
@@ -2643,14 +2661,36 @@
         /* align-items:flex-end so a segment shorter than the strip sits on
            the floor: the tops of the segments are the balance line, which is
            what gives the strip a shape on a household that never dips. */
-        .runway-bar{display:flex;align-items:flex-end;height:30px;border-radius:var(--radius-8);overflow:hidden;
+        .runway-bar{position:relative;display:flex;align-items:flex-end;height:56px;border-radius:var(--radius-8);overflow:hidden;
           border:1px solid var(--border);background:var(--bgCard);}
+        /* The figures the strip is a picture of: its low point and where it ends. */
+        .runway-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:var(--space-4) var(--space-12);
+          margin-bottom:var(--space-8);}
+        .runway-figs{font-size:var(--fs-xs);color:var(--textMid);}
+        .runway-figs strong{color:var(--text);font-weight:700;}
+        .runway-figs strong.c-red{color:var(--red);}
+        .runway-figs strong.c-amberInk{color:var(--amberInk);}
+        .runway-figs-sep{margin:0 var(--space-6);color:var(--textLt);}
+        /* The alert threshold, when it falls inside the range drawn. */
+        .runway-thresh{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--amberInk);pointer-events:none;}
+        /* The low point: a dot on the balance line. */
+        .runway-low{position:absolute;width:8px;height:8px;margin:0 0 -4px -4px;border-radius:var(--radius-circle);
+          background:var(--text);box-shadow:0 0 0 2px var(--bgCard);pointer-events:none;}
         .runway-seg{display:block;flex:1 1 0;min-width:0;height:100%;}
         .runway-scale{display:flex;justify-content:space-between;margin-top:var(--space-6);
           font-size:var(--fs-2xs);color:var(--textLt);}
         .runway-note{margin-top:var(--space-8);font-size:var(--fs-sm);color:var(--textMid);}
         .runway-note-warn{color:var(--amberInk);font-weight:600;}
         .runway-note-bad{color:var(--red);font-weight:600;}
+        /* "Can I afford it?" inside the 90-day card. */
+        .runway-afford-open{margin-top:var(--space-8);}
+        .runway-afford{margin-top:var(--space-12);padding-top:var(--space-12);border-top:1px solid var(--border);}
+        .runway-afford-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-10);}
+        .runway-afford-field{display:flex;flex-direction:column;flex:1 1 150px;max-width:220px;min-width:0;}
+        .runway-afford-field .field-label{margin-bottom:var(--space-4);}
+        .runway-afford-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-8);}
+        .runway-afford-title{font-size:var(--fs-sm);font-weight:600;color:var(--text);}
+        .runway-afford-answer{margin-top:var(--space-10);font-size:var(--fs-sm);color:var(--text);}
         .runway-note-projected{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-4) var(--space-12);}
         .runway-note-projected .glance-action{margin-top:0;font-size:var(--fs-sm);}
         /* KPI stat card */
@@ -2917,7 +2957,7 @@
         /* Mobile has no Prev/Next (infinite scroll instead). The extra bottom
            padding this used to carry for nav clearance is now handled once, by
            .app-scroll, so every element gets it rather than just this one. */
-        .grid-pagination-info{font-size:var(--fs-xs);color:var(--textLt);}
+        .grid-pagination-info{font-size:var(--fs-xs);color:var(--textLt);display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-8) var(--space-12);}
         .grid-pagination-controls{display:flex;align-items:center;gap:var(--space-10);}
         .grid-pagination-size{display:flex;align-items:center;gap:var(--space-6);font-size:var(--fs-xs);color:var(--textMid);}
         .grid-pagination-size select{font-size:var(--fs-xs);padding:var(--space-4) var(--space-8);border:1px solid var(--border);
@@ -3314,7 +3354,7 @@
           .reset-targets-btn,.ai-generate-btn,
           .quicklink-pill,.oem-remove-btn,.oem-reset-btn,
           .clear-key-btn,.copy-year-btn,.year-active-btn,.gotit-btn,
-          .household-mode-btn,.debt-restore-btn,.revert-btn{min-height:44px;}
+          .debt-restore-btn,.revert-btn{min-height:44px;}
           .filter-pill-btn,.filter-pill-option-row,.filter-pill-all-row{min-height:44px;}
           /* The collapsed stack is one button carrying every notice, and it
              came out 42px — under the floor, and only reachable once a
@@ -3973,7 +4013,7 @@
              rows that also carry an overage note, and two categories at the
              same percentage would render bars of different lengths. */
           .bva-body>.context-menu-cursor{
-            display:grid;grid-template-columns:170px minmax(90px,1fr) 280px 28px;
+            display:grid;grid-template-columns:170px minmax(90px,1fr) 232px 28px;
             align-items:center;column-gap:var(--space-16);}
           .bva-body>.context-menu-cursor>.bva-row{display:contents;}
           .bva-body>.context-menu-cursor>.bva-row>.cat-chip{grid-area:1/1;justify-self:start;}
@@ -4056,48 +4096,88 @@
            never once applied. A utility that silently does nothing is worse
            than no utility, because the markup says it is there. */
         @layer utilities {
-        /* Layout helpers */
+        /* Grouped and ordered; one class per value. A component that needs a
+           combination gets a component class in `app` instead (see
+           .budget-skip-chip). Spacing and type go through the tokens, so they
+           scale with the user's font size like everything else. */
+
+        /* Display */
         .cf-hidden{display:none;}
-        
+        .inline-flex{display:inline-flex;}
+
+        /* Flex */
+        .flex-1{flex:1;}
+        .flex-55{flex:1 1 55%;}
+        .flex-45{flex:1 1 45%;}
+        .flex-grow-220{flex:1 1 220px;}
+        .flex-fixed-130{flex:0 1 130px;}
+        .flex-fixed-150{flex:0 1 150px;}
+        .flex-fixed-240{flex:0 1 240px;}
+        .basis-full{flex-basis:100%;}
+        .shrink-0{flex-shrink:0;}
+        .items-center{align-items:center;}
+        .justify-end{justify-content:flex-end;}
         .cf-gap-6{gap:var(--space-6);}
         .cf-gap-8{gap:var(--space-8);}
         .cf-gap-10{gap:var(--space-10);}
         .cf-gap-12{gap:var(--space-12);}
         .cf-gap-14{gap:var(--space-14);}
-        .flex-1{flex:1;}
+        .cf-gap-16{gap:var(--space-16);}
+
+        /* Sizing */
         .min-w-0{min-width:0;}
-        .mb-0{margin-bottom:0;}
-        .mb-5{margin-bottom:var(--space-6);}
-        .mb-6{margin-bottom:var(--space-6);}
-        .mb-8{margin-bottom:var(--space-8);}
-        .mb-12{margin-bottom:var(--space-12);}
-        .danger-delete-account{margin-top:var(--space-20);padding-top:var(--space-16);border-top:1px solid var(--border);display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-10);}
-        .mb-14{margin-bottom:var(--space-14);}
-        .mb-20{margin-bottom:var(--space-20);}
+        .min-w-160{min-width:160px;}
+        .min-w-220{min-width:220px;}
+        .max-w-180{max-width:180px;}
+        .w-120{width:120px;}
+
+        /* Spacing */
         .mt-2{margin-top:var(--space-2);}
         .mt-4{margin-top:var(--space-4);}
-        .pb-28{padding-bottom:var(--space-28);}
-        .text-9{font-size:var(--fs-3xs);}
-        .fw-600{font-weight:600;}
-        .shrink-0{flex-shrink:0;}
-        .fw-700{font-weight:700;}
         .mt-6{margin-top:var(--space-6);}
-        .flex-55{flex:1 1 55%;}
-        .flex-45{flex:1 1 45%;}
-        .text-center{text-align:center;}
-        .min-w-160{min-width:160px;}
-        .mb-10{margin-bottom:var(--space-10);}
         .mt-8{margin-top:var(--space-8);}
         .mt-10{margin-top:var(--space-10);}
         .mt-12{margin-top:var(--space-12);}
-        .cf-gap-16{gap:var(--space-16);}
         .mt-14{margin-top:var(--space-14);}
         .mt-16{margin-top:var(--space-16);}
-        .w-120{width:120px;}
         .mt-20{margin-top:var(--space-20);}
-        .btn-pad-24{padding:var(--space-10) var(--space-24);}
-        .text-10{font-size:var(--fs-3xs);}
+        .mb-0{margin-bottom:0;}
+        .mb-6{margin-bottom:var(--space-6);}
+        .mb-8{margin-bottom:var(--space-8);}
+        .mb-10{margin-bottom:var(--space-10);}
+        .mb-12{margin-bottom:var(--space-12);}
+        .mb-14{margin-bottom:var(--space-14);}
         .mb-16{margin-bottom:var(--space-16);}
+        .mb-20{margin-bottom:var(--space-20);}
+        .mr-2{margin-right:var(--space-2);}
+        .mr-auto{margin-right:auto;}
+        .pb-28{padding-bottom:var(--space-28);}
+        .btn-pad-24{padding:var(--space-10) var(--space-24);}
+
+        /* Type */
+        .fs-3xs{font-size:var(--fs-3xs);}
+        .fw-600{font-weight:600;}
+        .fw-700{font-weight:700;}
+        .text-center{text-align:center;}
+        .lh-15{line-height:1.5;}
+        .line-through{text-decoration:line-through;}
+        .va-middle{vertical-align:middle;}
+        /* An icon leading a line of text: a hair of space and sat on the
+           baseline rather than above it. */
+        .icon-lead{margin-right:var(--space-4);vertical-align:-2px;}
+
+        /* Colour — bare text-colour utilities named after their token. No
+           font-size, so they compose safely with any type context. */
+        .c-text{color:var(--text);}
+        .c-textMid{color:var(--textMid);}
+        .c-textLt{color:var(--textLt);}
+        .c-greenDk{color:var(--greenDk);}
+        .c-mint{color:var(--mint);}
+        .c-coral{color:var(--coral);}
+        .c-red{color:var(--red);}
+        .c-amberInk{color:var(--amberInk);}
+        .bg-navy{background:var(--navy);}
+        .bg-navy-mid{background:var(--navyMid);}
         }
 
         /* Structural invariants that no utility may break.
@@ -4114,6 +4194,17 @@
            matches a direct child of a view's page element, so .mb-20 on
            anything that is not a top-level panel still does what it says. */
         @layer layout {
+        /* One vertical rhythm for the panel stack.
+           Measured across ten views, the gap between one panel and the next
+           was 0, 4, 8, 10, 12, 14, 16 or 20px depending on which margin class
+           the widget happened to carry — .mb-16 on some, a bespoke
+           margin-bottom on .glance-grid (14), .ending-soon-row (20) and
+           .dash-toolbar (10), and nothing at all on the runway card, which
+           left it touching the panel below it. None of that was a decision;
+           it is what accumulated.
+           The stack sets the spacing now and the panels stop carrying it, so
+           adding one cannot introduce a ninth value. A panel that genuinely needs different
+           spacing still can, from a layer after this one. */
         main>.cf-page>*{margin-top:0;margin-bottom:var(--space-16);}
         main>.cf-page>*:last-child{margin-bottom:0;}
 

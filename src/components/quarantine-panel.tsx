@@ -4,7 +4,7 @@
 import { useEffect, useState } from "../lib/runtime.js";
 import { downloadBlob, fmtDate } from "../lib/format.js";
 import { localDateStr } from "../lib/dates.js";
-import { readQuarantine, writeQuarantine } from "../app/use-data-guard.js";
+import { readQuarantine, writeQuarantine } from "../lib/quarantine.js";
 import { Card, ConfirmDialog, SectionTitle } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
 

@@ -13,7 +13,7 @@ import { ServerBackups } from "./server-backups.js";
 import { ACCOUNT_KINDS, ACTIVITY_LABELS, HouseholdContext, MONTHS, WEEKDAYS, accountName, accountOpenings, haptic, useLS, lowBalanceEpisodes, moveEntryAttachmentsToOverrides, useIsCoarsePointer } from "../lib/app-data.js";
 import { Card, ConfirmDialog, FieldLabel, HelpTip, SectionTitle, Sparkline, Toggle, getCatColor } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
-import { toast } from "./auth-misc.js";
+import { toast } from "../lib/toast.js";
 import { QuarantinePanel } from "./quarantine-panel.js";
 import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig } from "../types.js";
 import { DateField } from "./date-field.js";
@@ -151,7 +151,7 @@ import { DateField } from "./date-field.js";
       case "working":
         return "Registering this device…";
       case "unavailable":
-        if (detail === "no-vapid-key") return "Background delivery isn't set up for this deployment, so alerts only appear while the app is open. (Add a VAPID public key — see the README.)";
+        if (detail === "no-vapid-key") return "Background alerts aren't turned on for this copy of CashFlow, so alerts only appear while the app is open. Whoever set it up can turn them on (Help explains how).";
         if (detail === "bad-vapid-key") return "The configured VAPID public key isn't valid — it must be the 87-character key printed by scripts/gen-vapid-keys.js. Alerts will only appear while the app is open until it's fixed.";
         if (detail === "unsupported" || detail === "no-service-worker") return "This browser can't do background delivery, so alerts only appear while the app is open.";
         if (detail === "no-supabase") return "Background delivery needs the cloud sync connection, so alerts only appear while the app is open.";
@@ -278,8 +278,7 @@ import { DateField } from "./date-field.js";
         <label className="txm" htmlFor="holiday-region">Province or territory</label>
         <select
           id="holiday-region"
-          className="field-input settings-input"
-          style={{ flex: "0 1 240px" }}
+          className="field-input settings-input flex-fixed-240"
           value={holidayRegionCode}
           onChange={(e) => setHolidayRegionCode(e.target.value)}
         >
@@ -1354,8 +1353,7 @@ import { DateField } from "./date-field.js";
             <label className="field-label" htmlFor="set-currency">Currency</label>
             <select
               id="set-currency"
-              className="field-input settings-input"
-              style={{ minWidth: 220 }}
+              className="field-input settings-input min-w-220"
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
             >
@@ -1368,8 +1366,7 @@ import { DateField } from "./date-field.js";
             <label className="field-label" htmlFor="set-locale">Number format</label>
             <select
               id="set-locale"
-              className="field-input settings-input"
-              style={{ minWidth: 220 }}
+              className="field-input settings-input min-w-220"
               value={locale}
               onChange={(e) => setLocale(e.target.value)}
             >
@@ -1396,13 +1393,16 @@ import { DateField } from "./date-field.js";
         activeYear={activeYear}
         years={[...new Set([...(yearConfigs || []).map((yc) => Number(yc.year)), (new Date()).getFullYear()])].sort()}
       /> },
-      reset: { title: "Target budget reset", value: () => String(activeYear), render: () => <Card
+      reset: { title: "Envelope targets from your plan", value: () => String(activeYear), render: () => <Card
         id="sec-reset"
         className="mb-20"
       >
-        <SectionTitle>{"Target Budget Reset \u2014 "}{activeYear}</SectionTitle>
+        <SectionTitle>{"Envelope targets from your plan \u2014 "}{activeYear}</SectionTitle>
+        <p className="hint mb-12">
+          {`Sets every envelope's target, month by month, to what your entries plan to spend in that category in ${activeYear}. A quick starting point when you're new to envelopes; you can undo it straight after.`}
+        </p>
         <button onClick={() => setConfirmTgtReset(true)} className="reset-targets-btn">
-          ↺ Reset Targets to Actuals
+          ↺ Set targets to what's planned
         </button>
         <div role="status" aria-live="polite">
           {tgtResetMsg && <div className="success-text-mt10">{tgtResetMsg}</div>}
@@ -1410,7 +1410,7 @@ import { DateField } from "./date-field.js";
         {confirmTgtReset && <ConfirmDialog
           title={`Reset all ${activeYear} targets?`}
           message={`This replaces every monthly budget target for ${activeYear} with the actual expense totals per category for each month. Existing targets for ${activeYear} will be overwritten. Other years are unaffected.`}
-          confirmLabel="Reset Targets"
+          confirmLabel="Set targets"
           onConfirm={() => {
           const prevTargets = budgetTargets;
           const byMonthCat = {};
@@ -1925,7 +1925,7 @@ import { DateField } from "./date-field.js";
           </div>
           <div className="flex-1">
             <div className="tx-sb">Auto-sync active</div>
-            <div className="hint mt-2">Changes save automatically to your household's Supabase project</div>
+            <div className="hint mt-2">Changes save automatically and reach every device in your household</div>
           </div>
           {houseMsg && <div
             className="sync-msg"

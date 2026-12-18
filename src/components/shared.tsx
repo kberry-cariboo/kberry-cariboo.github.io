@@ -3,10 +3,12 @@
 import { genId, useContext, useMemo, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { humanShortDate, isOutflowEvent, todayStr } from "../lib/dates.js";
-import { ExportBar, downloadCSV, fmt, memberName, printView } from "../lib/format.js";
+import { downloadCSV, fmt, memberName, printView } from "../lib/format.js";
+import { ExportBar } from "./export-bar.js";
 import { HouseholdContext, autoFocusOnDesktop } from "../lib/app-data.js";
 import { Card, ConfirmDialog, SectionTitle, SheetHandle } from "./primitives.js";
-import { MoneyInput, toast } from "./auth-misc.js";
+import { MoneyInput } from "./auth-misc.js";
+import { toast } from "../lib/toast.js";
 import { balances, equalShares, peopleOf, percentShares, settlement, simplifyDebts, validateItem } from "../lib/split.js";
 import { DateField } from "./date-field.js";
 
@@ -254,7 +256,7 @@ export function SharedView({ sharedItems = [], setSharedItems, yearFlows = {}, c
         <input id="sh-note" className="field-input" placeholder="optional" value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />
       </div>
       {err && <div className="form-err-text mt-8" role="alert">{err}</div>}
-      <div className="cf-row cf-gap-8 mt-16" style={{ justifyContent: "flex-end" }}>
+      <div className="cf-row cf-gap-8 mt-16 justify-end">
         <button className="cf-btn cf-btn--secondary" onClick={() => setForm(null)}>Cancel</button>
         <button className="cf-btn cf-btn--primary" onClick={saveForm}>Save</button>
       </div>

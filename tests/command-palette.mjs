@@ -23,6 +23,10 @@ check('groups stay together, places before actions before entries', (() => { con
 check('case does not matter', labels('TODAY')[0] === 'Today');
 check('no match is an empty list', labels('zzz').length === 0);
 check('a year command is found by its number', labels('2027')[0] === 'Switch to 2027');
+check('an empty query puts recent commands first, under Recent', (() => { const r = rankCommands(cmds, '', ['Rent', 'Reports']); return r[0].label === 'Rent' && r[0].group === 'Recent' && r[1].label === 'Reports' && r[1].group === 'Recent'; })());
+check('a recent command is not listed twice', rankCommands(cmds, '', ['Reports']).filter((x) => x.label === 'Reports').length === 1);
+check('a recent id that no longer exists is skipped', rankCommands(cmds, '', ['gone']).every((x) => x.group !== 'Recent'));
+check('typing ignores recents', rankCommands(cmds, 'rep', ['Today'])[0].label === 'Reports');
 check('every Settings route has a title', ['accounts', 'years', 'backup', 'ai', 'danger'].every((k) => YOU_TITLES[k]));
 
 const failed = results.filter((r) => !r.ok).length;

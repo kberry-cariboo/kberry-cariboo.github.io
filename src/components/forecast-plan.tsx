@@ -1,7 +1,8 @@
 import { safeStorage, useCallback, useEffect, useMemo, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { depositShiftNote, getMonthSummaries, isInflowEvent, isOutflowEvent, signedAmount } from "../lib/dates.js";
-import { ExportBar, downloadCSV, fmt, fmtAxisK, fmtDate, moneySymbol, printView, roundMoney } from "../lib/format.js";
+import { downloadCSV, fmt, fmtAxisK, fmtDate, moneySymbol, printView, roundMoney } from "../lib/format.js";
+import { ExportBar } from "./export-bar.js";
 import { goalProjection } from "../lib/goals.js";
 import { compareRange } from "../lib/curve-compare.js";
 import { Area, AreaChart, CartesianGrid, DEFAULT_ALERT_THRESHOLD, Legend, Line, MONTHS, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, eventMatchesSearch, prefersReducedMotion, useIsMobile, useLS } from "../lib/app-data.js";
@@ -167,7 +168,9 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
           // arbitrary days. Name the 1st of each month and the day the horizon
           // opens; everything else prints nothing.
           day: fmtDate(d, today.getFullYear()),
-          tick: (i === 0 && d.getDate() <= 25) || d.getDate() === 1 ? fmtDate(d, today.getFullYear()) : "",
+          // The first tick is "Today": the curve starts from now, and a bare
+          // date there read as one more month label.
+          tick: i === 0 && d.getDate() <= 25 ? "Today" : d.getDate() === 1 ? fmtDate(d, today.getFullYear()) : "",
           date: d,
           balance: bal
         });
@@ -218,6 +221,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
     }, [scenarioEvents, curve]);
     // Where the curve bottoms out, and how far down. The chart marks it; until
     // now the number appeared only in the danger banner, without a date.
+    const curveMin = useMemo(() => curve.reduce((m, p) => Math.min(m, p.balance, "scenario" in p && typeof p.scenario === "number" ? p.scenario : Infinity), Infinity), [curve]);
     const lowPoint = useMemo(() => {
       if (!curve.length) return null;
       let best = 0;
@@ -265,6 +269,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
         setPageSize={changePageSize}
         label="events"
         isMobile={true}
+        onLoadMore={() => setLoaded((l) => l + 1)}
       />
     </Card>;
     return <div className="cf-page forecast-page">
@@ -281,7 +286,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
         </div>
         <div className="txm forecast-sub">Rolling cash flow from today</div>
         {gq2 && <div className="notice notice--sm" data-tone="warn" role="status">
-          <Icon name="search" size={12} style={{ marginRight: 4, verticalAlign: -2 }} />
+          <Icon name="search" size={12} className="icon-lead" />
           Filtering forecast by "
           {globalSearch}
           {'" \u2014 '}
@@ -323,8 +328,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
         <CatChip
           category={e.category}
           categories={categories}
-          categoryColors={categoryColors}
-          style={{ flexShrink: 0 }}
+          categoryColors={categoryColors} className="shrink-0"
         />
         <span className="cf-row cf-gap-6 shrink-0">
           <span className="dollar-sm">{moneySymbol()}</span>
@@ -459,6 +463,12 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
             </AreaChart>
           </ResponsiveContainer>
         </div>
+        {// The threshold line is drawn only when it falls inside the range the
+        // axis spans. A household far above it never saw the line, or any word
+        // about it, so the chart's lowest stretch is placed against it here.
+        curveMin > alertThreshold && <div className="hint curve-thresh-note">
+          {`Lowest point: ${fmt(curveMin)}, ${fmt(curveMin - alertThreshold)} above your ${fmt(alertThreshold)} alert threshold.`}
+        </div>}
         <div className="curve-compare" aria-live="polite">
           {!range && !comparePick ? <div className="curve-compare-pick">
             <span className="txl">Drag across the chart to compare two dates, or</span>
@@ -488,7 +498,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
               <span className="txl">{` over ${rangeSum.days} ${rangeSum.days === 1 ? "day" : "days"}`}</span>
             </div>
             <div className="curve-compare-lines">
-              <span>{"In "}<b className="cf-text-mono-13" style={{ color: "var(--greenDk)" }}>{fmt(rangeSum.moneyIn)}</b></span>
+              <span>{"In "}<b className="cf-text-mono-13 c-greenDk">{fmt(rangeSum.moneyIn)}</b></span>
               <span>{"Out "}<b className="cf-text-mono-13">{fmt(rangeSum.moneyOut)}</b></span>
               <span>{`${rangeSum.count} ${rangeSum.count === 1 ? "payment" : "payments"}`}</span>
               <span>{"Lowest "}<b className="cf-text-mono-13" style={{ color: rangeSum.low < 0 ? "var(--red)" : rangeSum.low < alertThreshold ? "var(--amberInk)" : "var(--text)" }}>{fmt(rangeSum.low)}</b>{` on ${fmtDate(rangeSum.lowDate, null)}`}</span>
@@ -556,7 +566,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
             text={depositShiftNote(ev)}
           />}
         </td>
-        <td className="forecast-desc-cell" style={{ maxWidth: 180 }}>{ev.desc}</td>
+        <td className="forecast-desc-cell max-w-180">{ev.desc}</td>
         <td className="forecast-col-cat">
           <CatChip category={ev.category} categories={categories} categoryColors={categoryColors} />
         </td>
@@ -632,9 +642,9 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
           {"vs Target \u2014 how far past its month\u2019s budget target this occurrence leaves its category. "}
           <span className="c-textLt">✓</span>
           {" within target \u00b7 "}
-          <span style={{ color: "var(--amberInk)", fontWeight: 600 }}>+1–20%</span>
+          <span className="c-amberInk fw-600">+1–20%</span>
           {" slightly over \u00b7 "}
-          <span style={{ color: "var(--red)", fontWeight: 600 }}>more than +20%</span>
+          <span className="c-red fw-600">more than +20%</span>
           {" well over \u00b7 "}
           <span className="c-textLt">—</span>
           {" money in, or no target set"}
@@ -645,6 +655,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
           setPageSize={changePageSize}
           label="events"
           isMobile={true}
+          onLoadMore={() => setLoaded((l) => l + 1)}
         />
       </Card>)}
     </div>;
@@ -971,7 +982,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
       }
       Object.entries(targetByCat).forEach(([cat, tgt]) => {
         const act = roundMoney(expenseCats[cat] || 0);
-        const t = roundMoney(tgt);
+        const t = roundMoney(Number(tgt));
         bvaRows.push({ category: cat, actual: act, target: t, variance: roundMoney(act - t) });
       });
       bvaRows.sort((a, b) => Math.abs(b.variance) - Math.abs(a.variance));
@@ -1300,7 +1311,7 @@ Fill every field of the response schema. Rules:
                 {" \u2014 it stays on this device and bills your account."}
               </li>
               <li>
-                <strong>A shared key:</strong>{" deploy the ai-proxy Edge Function, and everyone in the household uses one server-side key."}
+                <strong>A shared key:</strong>{" ask whoever set up CashFlow to turn on shared AI, and everyone in the household can use it without a key of their own (Help → AI explains how)."}
               </li>
             </ul>}
           </div>
@@ -1308,7 +1319,7 @@ Fill every field of the response schema. Rules:
         {canRun && <div className="ai-disclaimer-row">
           <span className="ai-disclaimer-icon"><Icon name="key" size={12} /></span>
           <span>
-            {proxyReady ? "Running this sends your budget data to Claude through your project's ai-proxy function. Your API key stays on the server." : "Running this sends your budget data and API key straight to Anthropic from this browser."}
+            {proxyReady ? "Running this sends your budget data to Claude through your household's shared AI. No key is kept in this browser." : "Running this sends your budget data and API key straight to Anthropic from this browser."}
           </span>
         </div>}
         <div className="ai-actionrow">
@@ -1453,10 +1464,9 @@ Fill every field of the response schema. Rules:
           </div> : (() => {
             const isWarning = /(over budget|exceeded|shortfall|risk|concern|warning|negative|debt|danger|critical|problem|unsustainable)/i.test(text);
             const isPositive = /(well|strong|excellent|good|under budget|saving|positive|recommendation)/i.test(text);
-            return <div key={li} className="ai-bullet-row" style={{ marginBottom: 8 }}>
+            return <div key={li} className="ai-bullet-row mb-8">
               <div
-                className="ai-bullet-dot"
-                style={{ width: 6, height: 6, background: isWarning ? "var(--amberInk)" : isPositive ? "var(--greenDk)" : "var(--navyLt)", marginTop: 7 }}
+                className={"ai-bullet-dot" + (isWarning ? " ai-bullet-dot--warn" : isPositive ? " ai-bullet-dot--good" : "")}
               />
               <div className="ai-item-text"><BoldText text={text} /></div>
             </div>;

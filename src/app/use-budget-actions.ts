@@ -3,7 +3,7 @@ import { expireDateForDelete, remapOccurrenceKeys, signedAmount, splitEntryEditF
 import { applyYearRollforward, planYearRollforward, yearRollforwardParts } from "../lib/year-copy.js";
 import { fmt, fmtDate } from "../lib/format.js";
 import { MONTHS } from "../lib/app-data.js";
-import { toast } from "../components/auth-misc.js";
+import { toast } from "../lib/toast.js";
 import { entryRef, planEntryRestore } from "../lib/entry-history.js";
   // A description short enough for a log line, without cutting a word in half
   // when it already fits.

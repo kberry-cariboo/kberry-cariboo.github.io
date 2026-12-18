@@ -63,12 +63,13 @@ jobs:
     # costs one container and turns all three suites on.
     services:
       postgres:
-        # Tracks the major this schema actually runs on in production: the
-        # project's Supabase is Postgres 17.6. It was 16, so the one place
+        # Tracks the version this schema actually runs on in production: the
+        # project's Supabase is Postgres 17.12 (image 17.12.0.009). Pinned to
+        # the minor, so bump it when Supabase upgrades the project. It was 16, so the one place
         # supabase/schema.sql got exercised was a different major from the one
         # it ships to — a difference that can only ever show up as a surprise
         # in production, since that is the side with no test.
-        image: postgres:17
+        image: postgres:17.12
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -129,6 +130,14 @@ jobs:
       - name: Lint source
         run: npm run lint
 
+      # lib/ never imports components/ or app/; components/ never imports app/.
+      - name: Dependency direction
+        run: node tests/layering.mjs
+
+      # Literal-only style props belong in src/styles.css.
+      - name: No static inline styles
+        run: node tests/inline-styles.mjs
+
       # Global install (not a package.json dependency) matches how the rest of
       # this repo has no node_modules — tests/regression.mjs resolves it via
       # `npm root -g` when no local install is present.
@@ -140,8 +149,8 @@ jobs:
       # against the new version before you do — see README, "Making a change".
       - name: Install Playwright
         run: |
-          npm install -g playwright@1.66.0
-          npx playwright@1.66.0 install --with-deps chromium
+          npm install -g playwright@1.66.1
+          npx playwright@1.66.1 install --with-deps chromium
 
       # Needs neither a browser nor a database: it reads HOUSEHOLD_FIELDS out of
       # src/lib/household-sync.ts and cf_payload_keys() out of
@@ -245,6 +254,19 @@ jobs:
       # Browser-free: the curve's compare summary and the signed Amount column.
       - name: Check the curve compare and the Amount column
         run: node tests/flow-helpers.mjs
+
+      # Browser-free: which bills and low-balance warnings are pushed, their
+      # wording, and click targets the server will keep.
+      - name: Check the push notification schedule
+        run: node tests/push.mjs
+
+      # Browser-free: server-backup helpers and the device-local quarantine.
+      - name: Check the backup and quarantine stores
+        run: node tests/backups-quarantine.mjs
+
+      # Browser-free: "Can I afford it?" on Today.
+      - name: Check the affordability answer
+        run: node tests/afford.mjs
 
       # Property-based (fast-check): expansion, editing from this month on,
       # ending a repeating entry, copying a year forward and the sync merge,
@@ -407,6 +429,16 @@ jobs:
 
       - name: Check the schema round-trips what the client sends
         run: psql -v ON_ERROR_STOP=1 -f supabase/schema-test.sql
+
+      # The anon key reaches every public table over REST; RLS is the only
+      # boundary. Fails on any table created without it.
+      - name: Check every public table has row level security
+        run: psql -v ON_ERROR_STOP=1 -f tests/rls-coverage.sql
+
+      # What the push schedule stores, read back the way send-notifications
+      # reads it, and the click URL held to the app's own pages.
+      - name: Check the notification schedule
+        run: psql -v ON_ERROR_STOP=1 -f tests/notification-schedule.sql
 
       # Theme, forecast window, column orders, dashboard layout and Entries
       # filters are each member's own row, not household data. Asserts, as each
@@ -585,8 +617,8 @@ jobs:
 
       - name: Install Playwright
         run: |
-          npm install -g playwright@1.66.0
-          npx playwright@1.66.0 install --with-deps chromium
+          npm install -g playwright@1.66.1
+          npx playwright@1.66.1 install --with-deps chromium
 
       - name: Run UI regression suite (shard)
         if: startsWith(matrix.part, 'regression')

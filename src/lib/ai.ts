@@ -16,7 +16,12 @@ import { supabaseClient } from "./supabase-config.js";
   // Transport 2 necessarily exposes the key to anything that can run script on
   // the page, which is why 1 exists and is tried first. Which one served a
   // given call comes back as `via` so the UI can say so.
-  export const AI_MODEL = "claude-opus-5";
+  export const AI_MODEL = "claude-opus-5-5";
+  // Server-side refusal fallback: if a safety classifier declines a request,
+  // the API re-runs it on a fallback model inside the same call instead of
+  // returning an empty refusal. "default" routes by refusal category, so
+  // there is no model list to maintain here. The proxy forwards it as-is.
+  export const AI_FALLBACK_BETA = "server-side-fallback-2026-07-01";
   export const AI_PROXY_FN = "ai-proxy";
   // Probed once per page load and remembered here: null = not yet asked,
   // true/false = the answer. A missing function is a 404 on every call, so
@@ -78,7 +83,7 @@ import { supabaseClient } from "./supabase-config.js";
   export function aiErrorMessage(e) {
     const msg = (e && e.message) || "Unknown error";
     if (e && e.code === "no_transport") {
-      return "No AI access configured. Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function.";
+      return "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI.";
     }
     if (e && e.code === "refusal") {
       return "Claude declined to answer this one. Try again, or adjust the data you're sending.";
@@ -135,10 +140,10 @@ import { supabaseClient } from "./supabase-config.js";
   // and the direct call must send byte-identical requests — otherwise the two
   // transports quietly produce different output.
   //
-  // Thinking is left on (adaptive) everywhere. Claude Opus 5 thinks by default
-  // and disabling it is only permitted at effort `high` or below; `effort` is
-  // the intended dial for cost, and a lower effort is both cheaper and safer
-  // than turning thinking off.
+  // Thinking is left on (adaptive) everywhere. Claude Opus 5.5 cannot turn
+  // thinking off at all; `effort` is the dial for cost, and every caller sets
+  // it explicitly because this model's default (`medium`) differs from the
+  // previous one's (`high`).
   export function aiBuildRequest({ system, messages, schema, maxTokens = 2048, effort = "high" }) {
     const outputConfig: { effort: string; format?: object } = { effort };
     if (schema) outputConfig.format = { type: "json_schema", schema };
@@ -147,6 +152,7 @@ import { supabaseClient } from "./supabase-config.js";
       max_tokens: maxTokens,
       thinking: { type: "adaptive" },
       output_config: outputConfig,
+      fallbacks: "default",
       ...(system ? { system } : {}),
       messages
     };
@@ -236,6 +242,7 @@ import { supabaseClient } from "./supabase-config.js";
         "Content-Type": "application/json",
         "x-api-key": key,
         "anthropic-version": "2023-06-01",
+        "anthropic-beta": AI_FALLBACK_BETA,
         "anthropic-dangerous-direct-browser-access": "true"
       },
       body: JSON.stringify(request)
