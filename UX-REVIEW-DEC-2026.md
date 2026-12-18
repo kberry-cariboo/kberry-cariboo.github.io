@@ -10,9 +10,10 @@ and doesn't repeat what it fixed.
 - Read the source for structure, layering, inline styles and CSS.
 - Audited the Supabase schema (RLS, `SECURITY DEFINER` functions), the three
   Edge Functions, the service worker and the CSP.
-- Ran every suite: build, typecheck, lint, 44 browser-free suites, 16 SQL suites
-  on Postgres 16, and the browser suites (regression, cloud sync, layout sweep,
-  focus ring, settings sweep), plus a computed-style diff of all screens.
+- Ran every suite: build, typecheck, lint, 44 browser-free suites, 15 SQL suites
+  on Postgres 17.12 (the production version), and the browser suites
+  (regression, cloud sync, layout sweep, focus ring, settings sweep), plus a
+  computed-style diff of all screens.
 
 Severity: **S1** broken or data loss · **S2** wrong or misleading · **S3**
 papercut. Size: **S** under an hour · **M** a day · **L** several days.
