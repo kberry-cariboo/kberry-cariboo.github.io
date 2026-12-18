@@ -259,6 +259,9 @@ import { SectionNav } from "./misc-ui.js";
       title: "Plan \u2192 Insights",
       blocks: [
         { p: "The AI features are optional and off until you configure access. They cover the yearly financial assessment, the monthly “what changed” summary, receipt scanning, CSV categorisation and natural-language entry capture." },
+        { sub: "Ask your budget" },
+        { p: "Type a question at the top of Insights \u2014 \u201cCan we afford $2,000 in March?\u201d, \u201cWhere does most of our money go?\u201d, \u201cWhat if we cancel the gym?\u201d \u2014 or pick Ask your budget\u2026 from Jump to. Claude answers from a summary of your budget: today\u2019s balance, the next twelve months, spending by category, your entries and goals." },
+        { p: "When the question is about a change that hasn\u2019t happened, the change is run through your real forecast and the coloured box under the answer is that check, not Claude\u2019s arithmetic: whether you stay above your low-balance threshold, the lowest point, and where the balance ends up with and without it. Nothing is added to your budget. Follow-up questions remember the last few answers; Start over clears them." },
         { sub: "Two ways to give the app access" },
         { defs: [
           ["An API key on this device", "Settings → AI key holds an Anthropic API key. It is stored on this device only and is deliberately never synced or shared with household members, because it bills your account — so enter it again on each device you use. Anyone who can run script on the page could read it, as with any browser-side key."],

@@ -129,6 +129,13 @@ export function CommandPalette({ years, activeYear, entries, youTitles, go, setA
     Object.entries(youTitles).forEach(([s, t]) => place("you/" + s, "Settings \u00b7 " + t, "you", s));
     place("help", "Help", "help");
     out.push({ id: "do:add", label: "Add an entry\u2026", group: "Do", hint: "N", run: () => window.dispatchEvent(new CustomEvent("cf:quickadd")) });
+    out.push({ id: "do:ask", label: "Ask your budget\u2026", group: "Do", run: () => {
+      // The panel may not be mounted yet: it reads this on mount, or hears the
+      // event if it already is.
+      try { sessionStorage.setItem("cf_ask_focus", "1"); } catch (err) { /* only a convenience */ }
+      go("plan", "insights");
+      setTimeout(() => window.dispatchEvent(new CustomEvent("cf:ask-focus")), 60);
+    } });
     years.filter((y) => y !== activeYear).forEach((y) => out.push({ id: "do:year:" + y, label: `Switch to ${y}`, group: "Do", run: () => setActiveYear(y) }));
     if (addNextYear && years.length) out.push({ id: "do:nextyear", label: `Add ${Math.max(...years) + 1}`, group: "Do", run: addNextYear });
     if (exportBackup) out.push({ id: "do:backup", label: "Export backup", group: "Do", run: exportBackup });

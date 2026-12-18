@@ -509,6 +509,12 @@ Ranked by value for effort, given what the app already computes.
 >   care, …) and the Tax summary totals the year by return line, printable and
 >   as CSV. New `tax_rooms` table and `categories.tax_tag` column —
 >   **run `supabase/schema.sql`**.
+> - **Ask your budget (v202)** (`src/lib/ask.ts`, top of Plan → Insights, and
+>   *Ask your budget…* in Jump to): the question goes to Claude with a compact
+>   summary (balance, twelve months, categories, entries, goals). A
+>   hypothetical comes back as structured changes, which the app runs through
+>   the same forecast as everything else (`evaluateWhatIf`) — the verdict box
+>   is the engine's, not the model's. Follow-ups carry the last three turns.
 > - **Entry history with restore** (`src/lib/entry-history.ts`): entry lines in
 >   Activity carry the entry's id and, for an edit, end or delete, the version
 >   before; *Open* and *Restore* sit on the line. Stored server-side in a new
@@ -525,7 +531,7 @@ Ranked by value for effort, given what the app already computes.
 | 6 | ~~**Reports tab**~~ ✅ (the charts; new reports still to come) | The analytics now on Today, plus year-over-year, category trends and a printable year-end summary | M |
 | 7 | ~~**Goals v2**~~ ✅ | Auto-fund from surplus, a projected completion date on the curve, milestones | M |
 | 8 | ~~**Canadian tax helpers**~~ ✅ | RRSP/TFSA/FHSA room tracker, tax-deductible tags, a year-end PDF | M |
-| 9 | **Ask your budget** | Chat over the household's data through `ai-proxy`, answered with the what-if engine ("Can we afford $2k in March?") | M |
+| 9 | ~~**Ask your budget**~~ ✅ | Chat over the household's data through `ai-proxy`, answered with the what-if engine ("Can we afford $2k in March?") | M |
 | 10 | **Split / shared expenses** | "Who paid, who owes" between household members | M |
 | 11 | **Receipt inbox** | Android share target and email-in, read by AI into a draft occurrence | M |
 | 12 | ~~**Entry history with restore**~~ ✅ | The activity log and override history already exist; link a log line to the entry and offer "Restore this version" | S |

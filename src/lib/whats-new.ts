@@ -3,6 +3,9 @@
 // about, not a commit title. Add the new version's entry when CF_VERSION in
 // src/bootstrap-head.js moves; tests/help-ia.mjs checks the two agree.
 export const WHATS_NEW: { version: string; items: string[] }[] = [
+  { version: "v202", items: [
+    "Ask your budget: type a question on Plan \u2192 Insights, like \u201cCan we afford $2,000 in March?\u201d \u2014 a purchase, a raise or a cancellation is checked against your real forecast.",
+  ] },
   { version: "v201", items: [
     "Plan \u2192 Tax tracks RRSP, TFSA and FHSA room for each person, counts what your budget schedules into each account, and warns before you go over.",
     "Tag categories as donations, medical, child care and more, and the Tax summary adds up the year for each \u2014 printable at tax time.",

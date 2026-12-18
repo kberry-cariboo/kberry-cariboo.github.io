@@ -12,6 +12,7 @@ import { BudgetView } from "./components/budget.js";
 import { AIInsightsView, ForecastView } from "./components/forecast-plan.js";
 import { PlanView } from "./components/plan.js";
 import { TaxView } from "./components/tax.js";
+import { AskPanel } from "./components/ask.js";
 import { DashboardView } from "./components/dashboard.js";
 import { HelpView } from "./components/help.js";
 import { AlertsPanel, ErrorBoundary, SettingsView } from "./components/settings.js";
@@ -1077,6 +1078,18 @@ import { YearRolloverCard } from "./components/year-rollover.js";
                 setCategoryTaxTags={setCategoryTaxTags}
                 canWrite={canWrite}
                 pushUndo={pushUndo}
+              />}
+              {tab === "plan" && planSub === "insights" && <AskPanel
+                flowsAhead={forecastAhead}
+                entries={entries}
+                yearConfigs={sortedConfigs}
+                overridesByYr={overridesByYr}
+                threshold={alertThresh}
+                goals={goals}
+                apiKey={aiApiKey}
+                currency={currency}
+                isOffline={isOffline}
+                onOpenSettings={() => { setTab("you"); window.location.hash = "#/you/ai"; }}
               />}
               {tab === "plan" && planSub === "insights" && <AIInsightsView
                 flow={activeFlow}

@@ -41,6 +41,8 @@ export const AREAS = {
   'src/lib/goals.ts': ['goals', 'plan goals'],
   'src/components/tax.tsx': ['tax'],
   'src/lib/tax.ts': ['tax'],
+  'src/components/ask.tsx': ['ask'],
+  'src/lib/ask.ts': ['ask'],
   'src/lib/ics.ts': ['settings'],
   'src/lib/ofx.ts': ['import'],
   'src/lib/subscriptions.ts': ['reports'],

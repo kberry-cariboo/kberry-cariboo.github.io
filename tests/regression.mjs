@@ -7560,6 +7560,45 @@ await test('insights: the no-key notice opens Settings → AI key', async () => 
 // the form's weekday picker enforces that. The "Describe it" fill didn't:
 // "every 2 weeks on Monday and Thursday" saved both days and produced Mondays
 // only. It now keeps the start date's weekday and says why.
+await test('ask: a question is answered, and a hypothetical is checked against the forecast', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.addInitScript(`try{localStorage.setItem('cf_ai_key', JSON.stringify('sk-test'))}catch(e){}`);
+  const sent = [];
+  const reply = {
+    answer: 'Yes — a $2,000 purchase on Oct 15 fits. I assumed a one-time expense.',
+    whatIf: { changes: [{ desc: 'Purchase', type: 'expense', amount: 2000, date: `${FIXTURE_YEAR}-10-15`, repeat: 'none', every: 1, until: '' }] },
+    followUps: ['What about $5,000?', 'When is money tightest?'],
+  };
+  await page.route('https://api.anthropic.com/v1/messages', (route) => {
+    sent.push(JSON.parse(route.request().postData() || '{}'));
+    route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(reply) }], stop_reason: 'end_turn', usage: {} }) });
+  });
+  await page.goto(BASE + '#/plan/insights', { waitUntil: 'load' });
+  await settled(page);
+  await page.getByLabel('Ask a question about your budget').fill('Can we afford $2,000 in October?');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  const verdict = page.locator('.ask-verdict');
+  await verdict.waitFor({ timeout: 8000 });
+  if (sent.length !== 1) throw new Error('expected one request, saw ' + sent.length);
+  const sys = String(sent[0].system || '');
+  if (!/Balance today: /.test(sys) || !/Rent \| expense \| 1650/.test(sys)) throw new Error('the budget summary was not sent: ' + sys.slice(0, 300));
+  if (!/Can we afford \$2,000 in October\?/.test(JSON.stringify(sent[0].messages))) throw new Error('the question was not sent');
+  const card = (await page.locator('.ask-card').innerText()).replace(/\s+/g, ' ');
+  if (!/a \$2,000 purchase on Oct 15 fits/.test(card)) throw new Error('the answer is not shown: ' + card.slice(0, 300));
+  const v = (await verdict.innerText()).replace(/\s+/g, ' ');
+  if (!/Checked against your forecast/i.test(v) || !/Purchase: −\$2,000\.00 from/.test(v)) throw new Error('verdict: ' + v);
+  if (!/instead of/.test(v)) throw new Error('no before-and-after: ' + v);
+  // Nothing in the budget changed.
+  const n = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').filter((e) => /Purchase/.test(e.desc)).length);
+  if (n) throw new Error('the what-if was saved as an entry');
+  // A follow-up chip asks again, with the first turn as history.
+  await page.getByRole('button', { name: 'When is money tightest?' }).click();
+  await page.waitForTimeout(800);
+  if (sent.length !== 2 || sent[1].messages.length !== 3) throw new Error('the follow-up did not carry the conversation: ' + JSON.stringify(sent.map((x) => x.messages.length)));
+  await ctx.close();
+});
+
 await test('entries: "Describe it" keeps one weekday on a schedule every 2+ weeks, and says so', async () => {
   const { ctx, page } = await ctxPage();
   await page.addInitScript(`try{localStorage.setItem('cf_ai_key', JSON.stringify('sk-test'))}catch(e){}`);

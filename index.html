@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-RLrRh/sFMyVWRQQzZnCSxIxwM4BvT9R4GH9xgMPZm5I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-18iUBvTtirep4THa7+zAJOXJOy2CrLbaGQm3jV/6/PQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -2156,6 +2156,26 @@
         .nw-asset-name{font-weight:600;font-size:var(--fs-md);margin-bottom:var(--space-2);
           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .nw-asset-amt{font-family:var(--font-mono);font-weight:600;font-size:var(--fs-md);flex-shrink:0;}
+        /* Ask your budget */
+        .ask-thread{display:flex;flex-direction:column;gap:var(--space-16);margin-bottom:var(--space-16);}
+        .ask-q{align-self:flex-end;max-width:85%;margin-left:auto;width:fit-content;padding:var(--space-8) var(--space-12);border-radius:var(--radius-12) var(--radius-12) var(--radius-4) var(--radius-12);background:var(--inputBg);font-weight:600;font-size:var(--fs-sm);}
+        .ask-a{margin-top:var(--space-8);font-size:var(--fs-md);line-height:1.5;white-space:pre-wrap;}
+        .ask-verdict{margin-top:var(--space-10);padding:var(--space-12) var(--space-14);border-radius:var(--radius-10);border-left:4px solid var(--green);background:var(--tint-green);}
+        .ask-verdict[data-tone="warn"]{border-left-color:var(--amber);background:var(--tint-amber);}
+        .ask-verdict[data-tone="bad"]{border-left-color:var(--red);background:var(--tint-red);}
+        .ask-verdict-label{font-size:var(--fs-2xs);text-transform:uppercase;letter-spacing:.06em;color:var(--textLt);font-weight:700;}
+        .ask-verdict-head{font-weight:700;margin:var(--space-4) 0 var(--space-6);}
+        .ask-verdict-figs{display:flex;flex-wrap:wrap;gap:var(--space-4) var(--space-16);font-size:var(--fs-sm);}
+        .ask-verdict-assume{margin:var(--space-8) 0 0;padding-left:var(--space-16);font-size:var(--fs-xs);color:var(--textLt);}
+        .ask-form{display:flex;gap:var(--space-8);align-items:stretch;}
+        .ask-input{flex:1;min-width:0;}
+        .ask-chips{display:flex;flex-wrap:wrap;gap:var(--space-8);margin-top:var(--space-10);}
+        .ask-chip{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:999px;padding:var(--space-6) var(--space-12);font:inherit;font-size:var(--fs-sm);cursor:pointer;}
+        .ask-chip:hover:not(:disabled){background:var(--inputBg);}
+        .ask-chip:disabled{opacity:.55;cursor:default;}
+        .ask-busy{margin-bottom:var(--space-10);}
+        .ask-foot{margin-top:var(--space-12);}
+        @media (pointer:coarse){ .ask-chip{min-height:44px;} }
         /* Plan → Tax */
         .tax-head{flex-wrap:wrap;gap:var(--space-8);}
         .tax-actions{flex-wrap:wrap;justify-content:flex-end;}
@@ -4787,7 +4807,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v201';
+const CF_VERSION='v202';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -4935,8 +4955,8 @@ document.addEventListener('DOMContentLoaded',function(){
     const l = (32 + 2 * e + 2 * i - h - k) % 7;
     const m = Math.floor((a + 11 * h + 22 * l) / 451);
     const month = Math.floor((h + l - 7 * m + 114) / 31);
-    const day = (h + l - 7 * m + 114) % 31 + 1;
-    return new Date(year, month - 1, day);
+    const day2 = (h + l - 7 * m + 114) % 31 + 1;
+    return new Date(year, month - 1, day2);
   };
   var addDays = (d, n) => {
     const out = new Date(d);
@@ -10506,8 +10526,8 @@ ${list}` }],
         const el = document.elementFromPoint(e.clientX, e.clientY);
         const rowEl = el && el.closest && el.closest("tr[data-day]");
         if (rowEl) {
-          const day = parseInt(rowEl.getAttribute("data-day"), 10);
-          if (!isNaN(day)) setDragOverDay(day);
+          const day2 = parseInt(rowEl.getAttribute("data-day"), 10);
+          if (!isNaN(day2)) setDragOverDay(day2);
         }
       }
     };
@@ -10687,8 +10707,8 @@ ${list}` }],
     const selTotal = monthEvents.filter((ev) => selIds.has(ev.id)).reduce((sum, ev) => sum + signedAmount(ev), 0);
     const _isCurMonth = todayDate.getMonth() === monthIdx && todayDate.getFullYear() === activeYear;
     const todayMarkerId = _isCurMonth ? monthEvents.find((ev) => ev.day >= todayDate.getDate())?.id ?? "AFTER_ALL" : null;
-    const isToday = (day) => activeYear === todayDate.getFullYear() && todayDate.getMonth() === monthIdx && todayDate.getDate() === day;
-    const isPast = (day) => activeYear < todayDate.getFullYear() || activeYear === todayDate.getFullYear() && (monthIdx < todayDate.getMonth() || monthIdx === todayDate.getMonth() && day < todayDate.getDate());
+    const isToday = (day2) => activeYear === todayDate.getFullYear() && todayDate.getMonth() === monthIdx && todayDate.getDate() === day2;
+    const isPast = (day2) => activeYear < todayDate.getFullYear() || activeYear === todayDate.getFullYear() && (monthIdx < todayDate.getMonth() || monthIdx === todayDate.getMonth() && day2 < todayDate.getDate());
     const renderEventRow = (ev, i) => {
       const past = isPast(ev.day);
       const rowName = `${ev.desc}, ${MONTHS[monthIdx]} ${ev.day}`;
@@ -10926,11 +10946,11 @@ ${list}` }],
       let runBal = s ? s.open : openBal;
       const cells = [];
       for (let i = 0; i < lead; i++) cells.push(null);
-      for (let day = 1; day <= total; day++) {
-        const evs = monthEvents.filter((ev) => ev.day === day);
+      for (let day2 = 1; day2 <= total; day2++) {
+        const evs = monthEvents.filter((ev) => ev.day === day2);
         if (evs.length > 0) runBal = evs[evs.length - 1].balance;
         cells.push({
-          day,
+          day: day2,
           events: evs,
           balance: runBal,
           net: evs.reduce((sum, ev) => sum + signedAmount(ev), 0)
@@ -12100,8 +12120,8 @@ ${list}` }],
       return (goals || []).filter((g) => g && !g.archived).map((g) => {
         const p = goalProjection(g, t0);
         if (!p.completeDate) return null;
-        const day = Math.round((p.completeDate.getTime() - t0.getTime()) / 864e5);
-        return day > 0 && day <= horizon ? { id: g.id, name: g.name, day, date: p.completeDate, behind: p.status === "behind" } : null;
+        const day2 = Math.round((p.completeDate.getTime() - t0.getTime()) / 864e5);
+        return day2 > 0 && day2 <= horizon ? { id: g.id, name: g.name, day: day2, date: p.completeDate, behind: p.status === "behind" } : null;
       }).filter(Boolean);
     }, [goals, horizon, today]);
     const recurringEntries = useMemo(
@@ -12115,7 +12135,7 @@ ${list}` }],
       const lowAlt = curve.reduce((m, p) => Math.min(m, p.scenario), Infinity);
       return { end: last.scenario - last.balance, low: lowAlt - lowBase, lowAlt };
     }, [scenarioEvents, curve]);
-    const lowPoint = useMemo(() => {
+    const lowPoint2 = useMemo(() => {
       if (!curve.length) return null;
       let best = 0;
       curve.forEach((p, i) => {
@@ -12225,7 +12245,7 @@ ${list}` }],
       {
         data: curve,
         margin: { top: 22, right: 8, bottom: 0, left: 4 },
-        ariaLabel: `Chart of the projected balance for each of the next ${horizon} days. It opens at ${fmt(curve[0].balance)} and ends at ${fmt(curve[curve.length - 1].balance)}` + (lowPoint && lowPoint.index > 0 ? `, dipping to a low of ${fmt(lowPoint.balance)} on ${fmtDate(lowPoint.date, null)}` : "") + `. Your alert threshold is ${fmt(alertThreshold)}.` + goalMarks.map((m) => ` The goal ${m.name} is projected to be funded on ${fmtDate(m.date, null)}.`).join("") + (scenarioDelta ? ` A second, dashed line shows the what-if scenario: it ends ${fmt(scenarioDelta.end, true)} on that, with its low at ${fmt(scenarioDelta.lowAlt)}.` : "") + " The table below lists every event behind it."
+        ariaLabel: `Chart of the projected balance for each of the next ${horizon} days. It opens at ${fmt(curve[0].balance)} and ends at ${fmt(curve[curve.length - 1].balance)}` + (lowPoint2 && lowPoint2.index > 0 ? `, dipping to a low of ${fmt(lowPoint2.balance)} on ${fmtDate(lowPoint2.date, null)}` : "") + `. Your alert threshold is ${fmt(alertThreshold)}.` + goalMarks.map((m) => ` The goal ${m.name} is projected to be funded on ${fmtDate(m.date, null)}.`).join("") + (scenarioDelta ? ` A second, dashed line shows the what-if scenario: it ends ${fmt(scenarioDelta.end, true)} on that, with its low at ${fmt(scenarioDelta.lowAlt)}.` : "") + " The table below lists every event behind it."
       },
       /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: "var(--border)" }),
       /* @__PURE__ */ React.createElement(
@@ -12262,13 +12282,13 @@ ${list}` }],
           label: `◎ ${m.name}`
         }
       )),
-      lowPoint && lowPoint.index > 0 && /* @__PURE__ */ React.createElement(
+      lowPoint2 && lowPoint2.index > 0 && /* @__PURE__ */ React.createElement(
         ReferenceLine,
         {
-          x: lowPoint.index,
-          stroke: lowPoint.balance < 0 ? "var(--red)" : "var(--amberInk)",
+          x: lowPoint2.index,
+          stroke: lowPoint2.balance < 0 ? "var(--red)" : "var(--amberInk)",
           strokeDasharray: "2 3",
-          label: `Low ${fmt(lowPoint.balance)} · ${fmtDate(lowPoint.date, null)}`
+          label: `Low ${fmt(lowPoint2.balance)} · ${fmtDate(lowPoint2.date, null)}`
         }
       ),
       /* @__PURE__ */ React.createElement(
@@ -18714,8 +18734,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           const parts = eventId.split("-");
           const entry = entries.find((e) => String(e.id) === parts[0]);
           const month = parseInt(parts[parts.length - 2]);
-          const day = parseInt(parts[parts.length - 1]);
-          const dateLabel = entry && !isNaN(month) && !isNaN(day) ? `${MONTHS[month]} ${day}` : eventId;
+          const day2 = parseInt(parts[parts.length - 1]);
+          const dateLabel = entry && !isNaN(month) && !isNaN(day2) ? `${MONTHS[month]} ${day2}` : eventId;
           const hist = ov._history || [];
           const isOpen = !!historyOpen[eventId];
           return /* @__PURE__ */ React.createElement("div", { key: eventId, className: "audit-entry" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row-between cf-gap-10 cf-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1-minw160" }, /* @__PURE__ */ React.createElement("div", { className: "tx-sb" }, entry ? entry.desc : "Unknown entry", " · ", dateLabel), /* @__PURE__ */ React.createElement("div", { className: "hint mt-2" }, ov.amount !== void 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, "Amount → ", fmt(ov.amount), " "), ov.notes && /* @__PURE__ */ React.createElement(React.Fragment, null, '· Note: "', ov.notes, '" '), "· Saved ", new Date(ov._savedAt).toLocaleString(), (() => {
@@ -20771,8 +20791,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     if (!divergence) return null;
     const when = (() => {
       try {
-        const iso = localStorage.getItem("cf_unsaved_since");
-        return iso ? new Date(iso).toLocaleString() : null;
+        const iso3 = localStorage.getItem("cf_unsaved_since");
+        return iso3 ? new Date(iso3).toLocaleString() : null;
       } catch (e) {
         return null;
       }
@@ -21191,7 +21211,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       ev.actualAmount !== void 0 ? String(centsToDollars(ev.actualAmount)) : ev.plannedAmount !== void 0 && ev.amount !== ev.plannedAmount ? String(centsToDollars(ev.amount)) : ""
     );
     const [actualErr, setActualErr] = useState("");
-    const [day, setDay] = useState(String(ev.day));
+    const [day2, setDay] = useState(String(ev.day));
     const [month, setMonth] = useState(String(ev.month));
     const evYear = ev.date ? ev.date.getFullYear() : (/* @__PURE__ */ new Date()).getFullYear();
     const monthNum = parseInt(month, 10);
@@ -21261,7 +21281,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         }
       }
       const a = dollarsToCents(amount);
-      const dNum = parseInt(day, 10);
+      const dNum = parseInt(day2, 10);
       if (isNaN(dNum) || dNum < 1 || dNum > maxDay) {
         setDayErr(`Enter a day between 1 and ${maxDay}.`);
         return;
@@ -21383,7 +21403,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         max: maxDay,
         step: "1",
         className: inpCls(!!dayErr),
-        value: day,
+        value: day2,
         onChange: (e) => {
           setDay(e.target.value);
           setDayErr("");
@@ -21852,8 +21872,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       return last;
     }
     const first = new Date(year, month, 1);
-    const day = 1 + (weekday - first.getDay() + 7) % 7 + (nth - 1) * 7;
-    return day > daysInMonth(month, year) ? null : new Date(year, month, day);
+    const day2 = 1 + (weekday - first.getDay() + 7) % 7 + (nth - 1) * 7;
+    return day2 > daysInMonth(month, year) ? null : new Date(year, month, day2);
   }
   var accountIdOf = (x) => x && x.accountId || DEFAULT_ACCOUNT_ID;
   var isInterAccountTransfer = (e) => !!(e && e.type === "transfer" && e.toAccountId && e.toAccountId !== accountIdOf(e));
@@ -22485,10 +22505,10 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   function addMonthsClamped(dateStr, months) {
     const d = parseDate(dateStr);
     if (!d || !Number.isFinite(months)) return "";
-    const y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+    const y = d.getFullYear(), m = d.getMonth(), day2 = d.getDate();
     const target = new Date(y, m + months, 1);
     const dim = daysInMonth(target.getMonth(), target.getFullYear());
-    return localDateStr(new Date(target.getFullYear(), target.getMonth(), Math.min(day, dim)));
+    return localDateStr(new Date(target.getFullYear(), target.getMonth(), Math.min(day2, dim)));
   }
   var goalRepeatMonths = (g) => {
     const n = Number(g && g.repeatMonths);
@@ -22943,6 +22963,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       title: "Plan → Insights",
       blocks: [
         { p: "The AI features are optional and off until you configure access. They cover the yearly financial assessment, the monthly “what changed” summary, receipt scanning, CSV categorisation and natural-language entry capture." },
+        { sub: "Ask your budget" },
+        { p: "Type a question at the top of Insights — “Can we afford $2,000 in March?”, “Where does most of our money go?”, “What if we cancel the gym?” — or pick Ask your budget… from Jump to. Claude answers from a summary of your budget: today’s balance, the next twelve months, spending by category, your entries and goals." },
+        { p: "When the question is about a change that hasn’t happened, the change is run through your real forecast and the coloured box under the answer is that check, not Claude’s arithmetic: whether you stay above your low-balance threshold, the lowest point, and where the balance ends up with and without it. Nothing is added to your budget. Follow-up questions remember the last few answers; Start over clears them." },
         { sub: "Two ways to give the app access" },
         { defs: [
           ["An API key on this device", "Settings → AI key holds an Anthropic API key. It is stored on this device only and is deliberately never synced or shared with household members, because it bills your account — so enter it again on each device you use. Anyone who can run script on the page could read it, as with any browser-side key."],
@@ -24452,6 +24475,309 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     ), /* @__PURE__ */ React.createElement("div", { className: "hint tax-foot", "data-noprint": true }, `Limits as of ${humanShortDate(new Date(2026, 0, 1).toISOString().slice(0, 10))}: TFSA ${fmt(tfsaLimit(2026))}, RRSP up to ${fmt(rrspMax(2026))}, FHSA ${fmt(FHSA_ANNUAL)}. A record for your taxes, not tax advice.`));
   }
 
+  // src/lib/ask.ts
+  var dollars = (c) => Math.round(Number(c) || 0) / 100;
+  var iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  var allEvents = (flowsByYear) => Object.keys(flowsByYear || {}).map(Number).sort((a, b) => a - b).flatMap((y) => flowsByYear[y] || []);
+  function balanceOn(flowsByYear, day2, opening = 0) {
+    let bal = null;
+    for (const ev of allEvents(flowsByYear)) {
+      if (ev.date > day2) break;
+      bal = ev.balance;
+    }
+    return bal === null ? opening : bal;
+  }
+  function lowPoint(flowsByYear, from, to, opening = 0) {
+    let bal = balanceOn(flowsByYear, from, opening);
+    let low = { balance: bal, date: from };
+    for (const ev of allEvents(flowsByYear)) {
+      if (ev.date <= from || ev.date > to) continue;
+      bal = ev.balance;
+      if (bal < low.balance) low = { balance: bal, date: ev.date };
+    }
+    return low;
+  }
+  function askContext({ flowsByYear, entries = [], threshold = 0, goals = [], today = /* @__PURE__ */ new Date(), months = 12, currency = "CAD" }) {
+    const lines = [];
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const end = new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
+    lines.push(`Today: ${iso(start)}. Currency: ${currency}. Amounts in dollars.`);
+    lines.push(`Balance today: ${dollars(balanceOn(flowsByYear, start))}.`);
+    lines.push(`Low-balance threshold the household set: ${dollars(threshold)}.`);
+    const low = lowPoint(flowsByYear, start, end);
+    lines.push(`Lowest balance in the next ${months} months: ${dollars(low.balance)} on ${iso(low.date)}.`);
+    lines.push("", "Month by month (income, spending, net, balance at month end):");
+    for (let i = 0; i < months; i++) {
+      const m0 = new Date(start.getFullYear(), start.getMonth() + i, 1);
+      const evs = ((flowsByYear || {})[m0.getFullYear()] || []).filter((ev) => ev.month === m0.getMonth() && !ev._leg);
+      if (!evs.length) continue;
+      let inc = 0, out = 0;
+      evs.forEach((ev) => {
+        const a = signedAmount(ev);
+        if (ev.type === "transfer") return;
+        if (a > 0) inc += a;
+        else out -= a;
+      });
+      const close = balanceOn(flowsByYear, new Date(m0.getFullYear(), m0.getMonth() + 1, 0));
+      lines.push(`${iso(m0).slice(0, 7)}: in ${dollars(inc)}, out ${dollars(out)}, net ${dollars(inc - out)}, ends ${dollars(close)}`);
+    }
+    const byCat = /* @__PURE__ */ new Map();
+    allEvents(flowsByYear).forEach((ev) => {
+      if (ev.date < start || ev.date >= end || ev._leg || ev.type === "transfer") return;
+      const a = signedAmount(ev);
+      if (a < 0) byCat.set(ev.category || "Uncategorised", (byCat.get(ev.category || "Uncategorised") || 0) - a);
+    });
+    if (byCat.size) {
+      lines.push("", `Spending by category over the next ${months} months:`);
+      [...byCat.entries()].sort((a, b) => b[1] - a[1]).forEach(([c, v]) => lines.push(`${c}: ${dollars(v)}`));
+    }
+    const live = (entries || []).filter((e) => e && (!e.recurEnd || e.recurEnd >= iso(start)) && (e.repeats || (e.startDate || "") >= iso(start)));
+    if (live.length) {
+      lines.push("", "Entries (description | type | amount | category | schedule):");
+      live.slice(0, 120).forEach((e) => {
+        const sched = e.repeats ? `every ${e.recurEvery || 1} ${e.recurUnit || "month"}${e.recurEnd ? ` until ${e.recurEnd}` : ""} from ${e.startDate}` : `once on ${e.startDate}`;
+        lines.push(`${e.desc} | ${e.type} | ${dollars(e.amount)} | ${e.category || ""} | ${sched}`);
+      });
+    }
+    const g = (goals || []).filter((x) => x && !x.archived);
+    if (g.length) {
+      lines.push("", "Savings goals (name | saved | target | monthly | target date):");
+      g.forEach((x) => lines.push(`${x.name} | ${dollars(x.saved)} | ${dollars(x.target)} | ${dollars(x.monthly)} | ${x.targetDate || "none"}`));
+    }
+    return lines.join("\n");
+  }
+  var ASK_SYSTEM = [
+    "You answer questions about one household's budget, using only the figures provided.",
+    "Be brief and concrete: two to five sentences, plain words, dollar amounts written like $1,234.",
+    "If the figures don't answer the question, say what is missing rather than guessing.",
+    "If the question asks about a change that hasn't happened — a purchase, a raise, cancelling something, a new bill — describe it in whatIf.changes so the app can run it through the forecast. The app reports the forecast's verdict itself, so do not work out future balances for a hypothetical in your answer; say what you assumed instead.",
+    "Never give tax, legal or investment advice beyond describing the household's own numbers."
+  ].join(" ");
+  var ASK_SCHEMA = {
+    type: "object",
+    properties: {
+      answer: { type: "string", description: "The answer, in two to five plain sentences." },
+      whatIf: {
+        type: "object",
+        description: "Hypothetical changes to test against the forecast. Empty list when the question is not a hypothetical.",
+        properties: {
+          changes: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                desc: { type: "string" },
+                type: { type: "string", enum: ["expense", "income", "remove"], description: "remove = stop an existing entry from `date` on; name it exactly in desc." },
+                amount: { type: "number", description: "Dollars, positive. 0 for remove." },
+                date: { type: "string", description: "YYYY-MM-DD: the day it happens, or the first time for a repeating change." },
+                repeat: { type: "string", enum: ["none", "week", "month", "year"] },
+                every: { type: "integer", description: "Every N weeks/months/years; 1 if it doesn't repeat." },
+                until: { type: "string", description: "YYYY-MM-DD last date of a repeating change, or empty for no end." }
+              },
+              required: ["desc", "type", "amount", "date", "repeat", "every", "until"],
+              additionalProperties: false
+            }
+          }
+        },
+        required: ["changes"],
+        additionalProperties: false
+      },
+      followUps: { type: "array", items: { type: "string" }, description: "Up to three short follow-up questions the household might ask next." }
+    },
+    required: ["answer", "whatIf", "followUps"],
+    additionalProperties: false
+  };
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  function whatIfEntries(entries, changes) {
+    const out = (entries || []).slice();
+    const used = [];
+    const skipped = [];
+    (Array.isArray(changes) ? changes : []).slice(0, 10).forEach((c, i) => {
+      if (!c || !DATE_RE.test(String(c.date || ""))) {
+        skipped.push({ change: c, why: "no date" });
+        return;
+      }
+      if (c.type === "remove") {
+        const name = String(c.desc || "").trim().toLowerCase();
+        const idx = out.findIndex((e2) => e2 && String(e2.desc || "").trim().toLowerCase() === name);
+        const fuzzy = idx >= 0 ? idx : out.findIndex((e2) => e2 && name && String(e2.desc || "").toLowerCase().includes(name));
+        if (fuzzy < 0) {
+          skipped.push({ change: c, why: "no entry by that name" });
+          return;
+        }
+        const d = /* @__PURE__ */ new Date(c.date + "T12:00:00");
+        d.setDate(d.getDate() - 1);
+        const e = out[fuzzy];
+        if (!e.repeats) {
+          if ((e.startDate || "") >= c.date) out.splice(fuzzy, 1);
+        } else {
+          out[fuzzy] = { ...e, recurEnd: iso(d) };
+        }
+        used.push({ ...c, desc: e.desc });
+        return;
+      }
+      const amount = Math.round((Number(c.amount) || 0) * 100);
+      if (!(amount > 0) || c.type !== "expense" && c.type !== "income") {
+        skipped.push({ change: c, why: "no amount" });
+        return;
+      }
+      const repeats = c.repeat === "week" || c.repeat === "month" || c.repeat === "year";
+      out.push({
+        id: `ask-${i}`,
+        desc: String(c.desc || "What-if").slice(0, 80),
+        type: c.type,
+        amount,
+        category: "What-if",
+        startDate: c.date,
+        repeats,
+        ...repeats ? { recurUnit: c.repeat, recurEvery: Math.max(1, Math.round(Number(c.every) || 1)) } : {},
+        ...repeats && DATE_RE.test(String(c.until || "")) ? { recurEnd: c.until } : {},
+        notes: ""
+      });
+      used.push(c);
+    });
+    return { entries: out, used, skipped };
+  }
+  function evaluateWhatIf({ entries, yearConfigs, overridesByYr = {}, changes, threshold = 0, today = /* @__PURE__ */ new Date(), buildFlows = buildYearFlows }) {
+    const { entries: changed, used, skipped } = whatIfEntries(entries, changes);
+    if (!used.length) return { used, skipped, verdict: null };
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const lastChange = used.reduce((m, c) => c.date > m ? c.date : m, iso(start));
+    const horizon = /* @__PURE__ */ new Date(lastChange + "T12:00:00");
+    horizon.setDate(horizon.getDate() + 90);
+    const minEnd = new Date(start.getFullYear() + 1, start.getMonth(), start.getDate());
+    const end = horizon > minEnd ? horizon : minEnd;
+    const sorted = [...yearConfigs || []].sort((a, b) => a.year - b.year);
+    const configs = sorted.slice();
+    const last = sorted.length ? sorted[sorted.length - 1].year : start.getFullYear() - 1;
+    for (let y = last + 1; y <= end.getFullYear(); y++) configs.push({ year: y, openingBalance: 0 });
+    const before = buildFlows(entries, configs, overridesByYr);
+    const after = buildFlows(changed, configs, overridesByYr);
+    const lowBefore = lowPoint(before, start, end);
+    const lowAfter = lowPoint(after, start, end);
+    const endBefore = balanceOn(before, end);
+    const endAfter = balanceOn(after, end);
+    const firstUnder = (flows, line) => {
+      for (const ev of allEvents(flows)) {
+        if (ev.date < start || ev.date > end) continue;
+        if (ev.balance < line) return ev.date;
+      }
+      return null;
+    };
+    const underAfter = firstUnder(after, threshold);
+    const negAfter = firstUnder(after, 0);
+    const verdict = negAfter ? "short" : underAfter ? "tight" : "fine";
+    return {
+      used,
+      skipped,
+      verdict,
+      end,
+      lowBefore,
+      lowAfter,
+      endBefore,
+      endAfter,
+      firstUnder: underAfter,
+      firstNegative: negAfter,
+      // Whether the budget already dipped before the change: then it isn't the
+      // change's doing, and the wording should say so.
+      alreadyUnder: !!firstUnder(before, threshold)
+    };
+  }
+
+  // src/components/ask.tsx
+  var EXAMPLES = [
+    "Can we afford $2,000 in March?",
+    "Where does most of our money go?",
+    "What if we cancel the gym?",
+    "When is money tightest this year?"
+  ];
+  var iso2 = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  var day = (d) => humanShortDate(iso2(d));
+  var fmtDate2 = (s) => humanShortDate(s);
+  function Verdict({ r, threshold }) {
+    if (!r || !r.verdict) return null;
+    const what = r.used.map((c) => c.type === "remove" ? `no more ${c.desc} from ${fmtDate2(c.date)}` : `${c.desc}: ${c.type === "income" ? "+" : "−"}${fmt(Math.round(c.amount * 100))}${c.repeat !== "none" ? ` every ${c.every > 1 ? c.every + " " : ""}${c.repeat}${c.every > 1 ? "s" : ""}` : ""} from ${fmtDate2(c.date)}`);
+    const head = r.verdict === "fine" ? `Stays above your ${fmt(threshold)} threshold.` : r.verdict === "tight" ? r.alreadyUnder ? `Your budget already dips under ${fmt(threshold)} without this; it stays above zero.` : `Dips under your ${fmt(threshold)} threshold on ${day(r.firstUnder)}, but stays above zero.` : `Goes below zero on ${day(r.firstNegative)}.`;
+    return /* @__PURE__ */ React.createElement("div", { className: "ask-verdict", "data-tone": r.verdict === "fine" ? "good" : r.verdict === "tight" ? "warn" : "bad", role: "status" }, /* @__PURE__ */ React.createElement("div", { className: "ask-verdict-label" }, "Checked against your forecast"), /* @__PURE__ */ React.createElement("div", { className: "ask-verdict-head" }, head), /* @__PURE__ */ React.createElement("div", { className: "ask-verdict-figs" }, /* @__PURE__ */ React.createElement("span", null, "Lowest point ", /* @__PURE__ */ React.createElement("b", null, fmt(r.lowAfter.balance)), ` on ${day(r.lowAfter.date)}`, r.lowAfter.balance !== r.lowBefore.balance ? ` (now ${fmt(r.lowBefore.balance)})` : ""), /* @__PURE__ */ React.createElement("span", null, `By ${day(r.end)}: `, /* @__PURE__ */ React.createElement("b", null, fmt(r.endAfter)), ` instead of ${fmt(r.endBefore)}`)), /* @__PURE__ */ React.createElement("ul", { className: "ask-verdict-assume" }, what.map((w) => /* @__PURE__ */ React.createElement("li", { key: w }, w))), r.skipped.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "hint" }, `Couldn't test: ${r.skipped.map((s) => s.change && s.change.desc || "a change").join(", ")}.`));
+  }
+  function AskPanel({ flowsAhead, entries, yearConfigs, overridesByYr, threshold, goals = [], apiKey = "", currency = "CAD", isOffline = false, onOpenSettings = () => {
+  } }) {
+    const [q, setQ] = useState("");
+    const [turns, setTurns] = useState([]);
+    const [busy, setBusy] = useState(false);
+    const [err, setErr] = useState("");
+    const [proxyReady, setProxyReady] = useState(false);
+    const inputRef = useRef(null);
+    useEffect(() => {
+      let alive = true;
+      aiProbeProxy().then((ok) => {
+        if (alive) setProxyReady(ok);
+      });
+      const focus = () => inputRef.current && inputRef.current.focus();
+      window.addEventListener("cf:ask-focus", focus);
+      if (sessionStorage.getItem("cf_ask_focus")) {
+        sessionStorage.removeItem("cf_ask_focus");
+        setTimeout(focus, 50);
+      }
+      return () => {
+        alive = false;
+        window.removeEventListener("cf:ask-focus", focus);
+      };
+    }, []);
+    const canRun = proxyReady || aiCanRun(apiKey);
+    const ask = async (question) => {
+      const text = String(question || "").trim();
+      if (!text || busy) return;
+      setErr("");
+      setBusy(true);
+      setQ("");
+      try {
+        const today = /* @__PURE__ */ new Date();
+        const flows = flowsAhead(400);
+        const context = askContext({ flowsByYear: flows, entries, threshold, goals, today, currency });
+        const history2 = turns.slice(-3).flatMap((t) => [
+          { role: "user", content: t.q },
+          { role: "assistant", content: t.answer }
+        ]);
+        const { data } = await callClaude({
+          system: ASK_SYSTEM + "\n\nThe household's budget:\n" + context,
+          messages: [...history2, { role: "user", content: text }],
+          schema: ASK_SCHEMA,
+          maxTokens: 3e3,
+          effort: "low",
+          apiKey
+        });
+        const changes = data && data.whatIf && data.whatIf.changes || [];
+        const result = changes.length ? evaluateWhatIf({ entries, yearConfigs, overridesByYr, changes, threshold, today }) : null;
+        setTurns((p) => [...p, { q: text, answer: String(data && data.answer || ""), result, followUps: (data && data.followUps || []).slice(0, 3) }]);
+      } catch (e) {
+        setErr(aiErrorMessage(e));
+        setQ(text);
+      } finally {
+        setBusy(false);
+      }
+    };
+    return /* @__PURE__ */ React.createElement(Card, { className: "mb-20 ask-card" }, /* @__PURE__ */ React.createElement(SectionTitle, { help: "Ask about your budget in plain words. Your budget summary — balances, the next twelve months, categories, entries and goals — goes to Claude with the question. When you ask about a change (a purchase, a raise, cancelling something), the answer is checked against your actual forecast, and that check is what the coloured box shows." }, "Ask your budget"), turns.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "ask-thread", "aria-live": "polite" }, turns.map((t, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "ask-turn" }, /* @__PURE__ */ React.createElement("div", { className: "ask-q" }, t.q), /* @__PURE__ */ React.createElement("div", { className: "ask-a" }, t.answer), /* @__PURE__ */ React.createElement(Verdict, { r: t.result, threshold }), i === turns.length - 1 && t.followUps.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "ask-chips" }, t.followUps.map((f) => /* @__PURE__ */ React.createElement("button", { key: f, className: "ask-chip", disabled: busy || !canRun || isOffline, onClick: () => ask(f) }, f)))))), busy && /* @__PURE__ */ React.createElement("div", { className: "hint ask-busy", role: "status" }, "Thinking about your budget…"), err && /* @__PURE__ */ React.createElement("div", { className: "form-err-text", role: "alert" }, err), /* @__PURE__ */ React.createElement("form", { className: "ask-form", onSubmit: (e) => {
+      e.preventDefault();
+      ask(q);
+    } }, /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        ref: inputRef,
+        className: "field-input ask-input",
+        "aria-label": "Ask a question about your budget",
+        placeholder: turns.length ? "Ask a follow-up…" : "e.g. Can we afford $2,000 in March?",
+        value: q,
+        maxLength: 400,
+        disabled: busy,
+        onChange: (e) => setQ(e.target.value)
+      }
+    ), /* @__PURE__ */ React.createElement("button", { type: "submit", className: "cf-btn cf-btn--primary cf-btn--md", disabled: busy || !q.trim() || !canRun || isOffline }, "Ask")), turns.length === 0 && /* @__PURE__ */ React.createElement("div", { className: "ask-chips" }, EXAMPLES.map((ex) => /* @__PURE__ */ React.createElement("button", { key: ex, className: "ask-chip", disabled: busy || !canRun || isOffline, onClick: () => ask(ex) }, ex))), /* @__PURE__ */ React.createElement("div", { className: "hint ask-foot" }, isOffline ? "You're offline — asking needs a connection." : !canRun ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Asking needs AI access. ", /* @__PURE__ */ React.createElement("button", { className: "link-btn-sm", onClick: onOpenSettings }, "Add an API key")) : proxyReady ? "Your question and a summary of your budget go to Claude through your project's ai-proxy." : "Your question and a summary of your budget go straight to Anthropic with your API key.", turns.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", " ", /* @__PURE__ */ React.createElement("button", { className: "link-btn-sm", onClick: () => {
+      setTurns([]);
+      setErr("");
+    } }, "Start over"))));
+  }
+
   // src/components/command-palette.tsx
   var YOU_TITLES = {
     accounts: "Accounts",
@@ -24547,6 +24873,14 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       Object.entries(youTitles).forEach(([s, t]) => place("you/" + s, "Settings · " + t, "you", s));
       place("help", "Help", "help");
       out.push({ id: "do:add", label: "Add an entry…", group: "Do", hint: "N", run: () => window.dispatchEvent(new CustomEvent("cf:quickadd")) });
+      out.push({ id: "do:ask", label: "Ask your budget…", group: "Do", run: () => {
+        try {
+          sessionStorage.setItem("cf_ask_focus", "1");
+        } catch (err) {
+        }
+        go("plan", "insights");
+        setTimeout(() => window.dispatchEvent(new CustomEvent("cf:ask-focus")), 60);
+      } });
       years.filter((y) => y !== activeYear).forEach((y) => out.push({ id: "do:year:" + y, label: `Switch to ${y}`, group: "Do", run: () => setActiveYear(y) }));
       if (addNextYear && years.length) out.push({ id: "do:nextyear", label: `Add ${Math.max(...years) + 1}`, group: "Do", run: addNextYear });
       if (exportBackup) out.push({ id: "do:backup", label: "Export backup", group: "Do", run: exportBackup });
@@ -24638,6 +24972,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
 
   // src/lib/whats-new.ts
   var WHATS_NEW = [
+    { version: "v202", items: [
+      "Ask your budget: type a question on Plan → Insights, like “Can we afford $2,000 in March?” — a purchase, a raise or a cancellation is checked against your real forecast."
+    ] },
     { version: "v201", items: [
       "Plan → Tax tracks RRSP, TFSA and FHSA room for each person, counts what your budget schedules into each account, and warns before you go over.",
       "Tag categories as donations, medical, child care and more, and the Tax summary adds up the year for each — printable at tax time."
@@ -25632,6 +25969,23 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           setCategoryTaxTags,
           canWrite,
           pushUndo
+        }
+      ), tab === "plan" && planSub === "insights" && /* @__PURE__ */ React.createElement(
+        AskPanel,
+        {
+          flowsAhead: forecastAhead,
+          entries,
+          yearConfigs: sortedConfigs,
+          overridesByYr,
+          threshold: alertThresh,
+          goals,
+          apiKey: aiApiKey,
+          currency,
+          isOffline,
+          onOpenSettings: () => {
+            setTab("you");
+            window.location.hash = "#/you/ai";
+          }
         }
       ), tab === "plan" && planSub === "insights" && /* @__PURE__ */ React.createElement(
         AIInsightsView,

@@ -221,6 +221,10 @@ jobs:
       - name: Check the tax helpers
         run: node tests/tax.mjs
 
+      # Browser-free: what Ask your budget sends, and the what-if check it runs.
+      - name: Check Ask your budget
+        run: node tests/ask.mjs
+
       # Browser-free: the ⌘K palette's matching and ranking.
       - name: Check the command palette finds what is typed
         run: node tests/command-palette.mjs

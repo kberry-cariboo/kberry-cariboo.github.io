@@ -2114,6 +2114,26 @@
         .nw-asset-name{font-weight:600;font-size:var(--fs-md);margin-bottom:var(--space-2);
           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .nw-asset-amt{font-family:var(--font-mono);font-weight:600;font-size:var(--fs-md);flex-shrink:0;}
+        /* Ask your budget */
+        .ask-thread{display:flex;flex-direction:column;gap:var(--space-16);margin-bottom:var(--space-16);}
+        .ask-q{align-self:flex-end;max-width:85%;margin-left:auto;width:fit-content;padding:var(--space-8) var(--space-12);border-radius:var(--radius-12) var(--radius-12) var(--radius-4) var(--radius-12);background:var(--inputBg);font-weight:600;font-size:var(--fs-sm);}
+        .ask-a{margin-top:var(--space-8);font-size:var(--fs-md);line-height:1.5;white-space:pre-wrap;}
+        .ask-verdict{margin-top:var(--space-10);padding:var(--space-12) var(--space-14);border-radius:var(--radius-10);border-left:4px solid var(--green);background:var(--tint-green);}
+        .ask-verdict[data-tone="warn"]{border-left-color:var(--amber);background:var(--tint-amber);}
+        .ask-verdict[data-tone="bad"]{border-left-color:var(--red);background:var(--tint-red);}
+        .ask-verdict-label{font-size:var(--fs-2xs);text-transform:uppercase;letter-spacing:.06em;color:var(--textLt);font-weight:700;}
+        .ask-verdict-head{font-weight:700;margin:var(--space-4) 0 var(--space-6);}
+        .ask-verdict-figs{display:flex;flex-wrap:wrap;gap:var(--space-4) var(--space-16);font-size:var(--fs-sm);}
+        .ask-verdict-assume{margin:var(--space-8) 0 0;padding-left:var(--space-16);font-size:var(--fs-xs);color:var(--textLt);}
+        .ask-form{display:flex;gap:var(--space-8);align-items:stretch;}
+        .ask-input{flex:1;min-width:0;}
+        .ask-chips{display:flex;flex-wrap:wrap;gap:var(--space-8);margin-top:var(--space-10);}
+        .ask-chip{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:999px;padding:var(--space-6) var(--space-12);font:inherit;font-size:var(--fs-sm);cursor:pointer;}
+        .ask-chip:hover:not(:disabled){background:var(--inputBg);}
+        .ask-chip:disabled{opacity:.55;cursor:default;}
+        .ask-busy{margin-bottom:var(--space-10);}
+        .ask-foot{margin-top:var(--space-12);}
+        @media (pointer:coarse){ .ask-chip{min-height:44px;} }
         /* Plan → Tax */
         .tax-head{flex-wrap:wrap;gap:var(--space-8);}
         .tax-actions{flex-wrap:wrap;justify-content:flex-end;}
