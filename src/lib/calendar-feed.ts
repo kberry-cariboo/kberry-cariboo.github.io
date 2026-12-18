@@ -11,6 +11,16 @@
   // webcal:// opens the subscribe dialog in Apple Calendar and Outlook; Google
   // Calendar wants the https URL pasted under "From URL".
   export const webcalUrl = (token: string, base = SUPABASE_URL) => feedUrl(token, base).replace(/^https?:/, "webcal:");
+  // Android has nothing that opens webcal://, and the Google Calendar app
+  // cannot subscribe to a URL at all: Google only takes one through its web
+  // page, which `cid` opens at "Add calendar?". Outlook.com has the same.
+  export const googleCalendarUrl = (token: string, base = SUPABASE_URL) =>
+    `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl(token, base))}`;
+  export const outlookCalendarUrl = (token: string, base = SUPABASE_URL) =>
+    `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(feedUrl(token, base))}&name=${encodeURIComponent("CashFlow bills")}`;
+  // Where a webcal:// link has something to open: Apple's platforms, and
+  // desktops with a calendar app (Outlook, Thunderbird). Not Android.
+  export const webcalWorksHere = (ua: string = typeof navigator !== "undefined" ? navigator.userAgent : "") => !/Android/i.test(ua);
 
   // The calendar text for the feed. A subscribed calendar is read for months
   // after it was last published, so it covers twelve months from today.

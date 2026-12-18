@@ -396,7 +396,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
               onRange={(lo, hi) => setRange([lo, hi])}
               // Room above the plot for the low-point marker's caption, which is
               // drawn just outside the top of the plotting area.
-              margin={{ top: 22, right: 8, bottom: 0, left: 4 }}
+              margin={{ top: 22, right: 8, bottom: 20, left: 4 }}
               ariaLabel={`Chart of the projected balance for each of the next ${horizon} days. It opens at ${fmt(curve[0].balance)} and ends at ${fmt(curve[curve.length - 1].balance)}` + (lowPoint && lowPoint.index > 0 ? `, dipping to a low of ${fmt(lowPoint.balance)} on ${fmtDate(lowPoint.date, null)}` : "") + `. Your alert threshold is ${fmt(alertThreshold)}.` + goalMarks.map((m) => ` The goal ${m.name} is projected to be funded on ${fmtDate(m.date, null)}.`).join("") + (scenarioDelta ? ` A second, dashed line shows the what-if scenario: it ends ${fmt(scenarioDelta.end, true)} on that, with its low at ${fmt(scenarioDelta.lowAlt)}.` : "") + " The table below lists every event behind it."}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-hJsCARucsanEKk2+8HlRUI6eNAUwggXotMmgKakquMw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-rOe5oXqg2oJO2Tdau3XsuYPE+rBeyTaJ8uYLzl0AA2M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-SkPIlZjAA5p/k4usH8tAOgx3r4k4irAm9W2ONZL5B1U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -2219,6 +2219,7 @@
         .cal-feed-url{display:flex;gap:var(--space-8);margin-top:var(--space-8);}
         .cal-feed-url > .field-input{flex:1;min-width:0;font-family:var(--font-mono);font-size:var(--fs-xs);}
         .cal-feed-url > button{flex-shrink:0;}
+        .cal-feed-sub-label{font-size:var(--fs-sm);font-weight:600;color:var(--textMid);margin-bottom:var(--space-6);}
         .rin-card-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-12);}
         .rin-card-text{flex:1;min-width:12rem;}
         .rin-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);flex-wrap:wrap;}
@@ -2265,7 +2266,7 @@
         .ask-chip:hover:not(:disabled){background:var(--inputBg);}
         .ask-chip:disabled{opacity:.55;cursor:default;}
         .ask-busy{margin-bottom:var(--space-10);}
-        .ask-foot{margin-top:var(--space-12);}
+        .ask-foot{margin-top:var(--space-12);display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--space-8);} /* the note and Start over side by side: an inline 44px button stretched the note's line */
         @media (pointer:coarse){ .ask-chip{min-height:44px;} }
         /* Plan → Tax */
         .tax-head{flex-wrap:wrap;gap:var(--space-8);}
@@ -2305,7 +2306,7 @@
         .server-backup-list{list-style:none;margin-left:0;padding:0;display:flex;flex-direction:column;gap:var(--space-6);}
         .server-backup-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12);flex-wrap:wrap;
           padding:var(--space-8) var(--space-10);border:1px solid var(--border);border-radius:var(--radius-8);}
-        .server-backup-what{font-family:var(--font-ui);font-size:var(--fs-xs);color:var(--text);font-variant-numeric:tabular-nums;}
+        .server-backup-what{font-family:var(--font-ui);font-size:var(--fs-xs);color:var(--text);}
         .server-backup-kind{color:var(--textMid);}
         .tax-sum-row{padding:var(--space-12) 0;border-bottom:1px solid var(--border);}
         .tax-sum-amt{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-md);}
@@ -3697,8 +3698,11 @@
           /* Forecast's two control blocks give up their card chrome entirely
              on a phone — that was the §2.2 fix that took 751px of chrome down
              to 619px, and putting the band's padding back would undo it. */
-          main .cf-page>.cf-card.forecast-setup{padding:0;
+          main .cf-page>.cf-card.forecast-setup{padding:0 var(--space-16);
             background:none;border:0;box-shadow:none;}
+          /* Side padding only: the card reaches the screen edges like every
+             card here, so with none at all "90-Day Forecast" and "What if"
+             sat on the edge of the glass. No height comes back with it. */
           /* Named in the :not() above rather than left to out-specify it: a
              :not() chain carries the specificity of everything inside it, so
              the padding rule had quietly grown stronger than this one and put
@@ -4650,7 +4654,12 @@ react-dom/cjs/react-dom-client.production.js:
         // Use viewBox so the SVG scales with CSS — eliminates overflow
         viewBox: `0 0 ${width} ${height}`,
         width: '100%', height,
-        style:{ display:'block', overflow:'visible' },
+        // touch-action has to be on the <svg>: Chrome ignores it on shapes
+        // inside one, so on a phone the browser claimed a sideways finger
+        // drag for itself and cancelled the range pick before it began.
+        style: typeof onRange === 'function' && data.length > 1
+          ? { display:'block', overflow:'visible', touchAction:'pan-y', userSelect:'none', WebkitUserSelect:'none', WebkitTouchCallout:'none' }
+          : { display:'block', overflow:'visible' },
         ...a11y(ariaLabel)
       },
         ariaLabel && h('title', null, ariaLabel),
@@ -4966,7 +4975,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v207';
+const CF_VERSION='v208';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -7583,6 +7592,28 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     if (!isRealDate(v.y, v.m, v.d)) return null;
     return `${pad(v.y, 4)}-${pad(v.m)}-${pad(v.d)}`;
   }
+  function maskDateDigits(digits, locale = "en-CA") {
+    const p = datePattern(locale);
+    const w = { y: 4, m: 2, d: 2 };
+    let out = "";
+    let i = 0;
+    for (let k = 0; k < 3 && i < digits.length; k++) {
+      const part = digits.slice(i, i + w[p.order[k]]);
+      i += part.length;
+      out += part;
+      if (part.length === w[p.order[k]] && k < 2) out += p.sep;
+    }
+    return out;
+  }
+  function autoSeparate(prev, next, locale = "en-CA", atEnd = true) {
+    if (atEnd && next.length === prev.length + 1 && next.startsWith(prev) && /[-./ ]$/.test(next) && prev.endsWith(datePattern(locale).sep) && prev === maskDateDigits(prev.replace(/\D/g, ""), locale)) return prev;
+    if (!atEnd || next.length !== prev.length + 1 || !next.startsWith(prev) || !/\d$/.test(next)) return next;
+    const prevDigits = prev.replace(/\D/g, "");
+    const masked = maskDateDigits(prevDigits, locale);
+    if (prev !== masked && prev !== masked.slice(0, -datePattern(locale).sep.length)) return next;
+    const digits = prevDigits + next.slice(-1);
+    return digits.length > 8 ? next : maskDateDigits(digits, locale);
+  }
 
   // src/components/date-field.tsx
   function DateField({ value, onChange, id, className = "field-input", min, max, disabled, autoFocus, ...aria }) {
@@ -7603,7 +7634,8 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
       if (onChange && iso4 !== value) onChange({ target: { value: iso4 } });
     };
     const onText = (e) => {
-      const t = e.target.value;
+      const el = e.target;
+      const t = autoSeparate(text2, el.value, locale, el.selectionStart === el.value.length);
       setText(t);
       setBad(false);
       if (!t.trim()) {
@@ -12745,7 +12777,7 @@ ${list}` }],
       {
         data: curve,
         onRange: (lo, hi) => setRange([lo, hi]),
-        margin: { top: 22, right: 8, bottom: 0, left: 4 },
+        margin: { top: 22, right: 8, bottom: 20, left: 4 },
         ariaLabel: `Chart of the projected balance for each of the next ${horizon} days. It opens at ${fmt(curve[0].balance)} and ends at ${fmt(curve[curve.length - 1].balance)}` + (lowPoint2 && lowPoint2.index > 0 ? `, dipping to a low of ${fmt(lowPoint2.balance)} on ${fmtDate(lowPoint2.date, null)}` : "") + `. Your alert threshold is ${fmt(alertThreshold)}.` + goalMarks.map((m) => ` The goal ${m.name} is projected to be funded on ${fmtDate(m.date, null)}.`).join("") + (scenarioDelta ? ` A second, dashed line shows the what-if scenario: it ends ${fmt(scenarioDelta.end, true)} on that, with its low at ${fmt(scenarioDelta.lowAlt)}.` : "") + " The table below lists every event behind it."
       },
       /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: "var(--border)" }),
@@ -17456,6 +17488,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   // src/lib/calendar-feed.ts
   var feedUrl = (token, base = SUPABASE_URL) => `${String(base).replace(/\/+$/, "")}/functions/v1/ics-feed?t=${token}`;
   var webcalUrl = (token, base = SUPABASE_URL) => feedUrl(token, base).replace(/^https?:/, "webcal:");
+  var googleCalendarUrl = (token, base = SUPABASE_URL) => `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl(token, base))}`;
+  var outlookCalendarUrl = (token, base = SUPABASE_URL) => `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(feedUrl(token, base))}&name=${encodeURIComponent("CashFlow bills")}`;
+  var webcalWorksHere = (ua = typeof navigator !== "undefined" ? navigator.userAgent : "") => !/Android/i.test(ua);
   function feedIcs(flows, { completed = {}, includeIncome = false, format, now = /* @__PURE__ */ new Date() }) {
     const events = billEventsFromFlows(flows, { from: now, completed, includeIncome, format });
     return buildIcs(events, { calName: "CashFlow bills", now });
@@ -19091,10 +19126,10 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       ), !canWrite && /* @__PURE__ */ React.createElement("p", { className: "hint mt-4" }, "Someone who can edit the budget can turn this on.")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "txl" }, "Anyone with this link can see your bills, so share it only with your calendar.", calendarFeed.feed.includeIncome ? " It includes income." : ""), /* @__PURE__ */ React.createElement("div", { className: "cal-feed-url" }, /* @__PURE__ */ React.createElement("input", { className: "field-input", readOnly: true, "aria-label": "Calendar link", value: feedUrl(calendarFeed.feed.token), onFocus: (e) => e.target.select() }), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--md", onClick: () => {
         const url = feedUrl(calendarFeed.feed.token);
         (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
-          () => toast("Link copied. In Google Calendar: Other calendars → From URL.", "success"),
+          () => toast("Link copied. In Google Calendar on the web: Other calendars → From URL.", "success"),
           () => toast("Couldn't copy — select the link and copy it.", "error")
         );
-      } }, "Copy")), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap mt-8" }, /* @__PURE__ */ React.createElement("a", { className: "cf-btn cf-btn--primary cf-btn--md", href: webcalUrl(calendarFeed.feed.token) }, /* @__PURE__ */ React.createElement(Icon, { name: "calendar", size: 14 }), " Subscribe"), canWrite && calendarFeed.feed.includeIncome !== calIncludeIncome && /* @__PURE__ */ React.createElement(
+      } }, "Copy")), /* @__PURE__ */ React.createElement("div", { className: "cal-feed-subscribe mt-8" }, /* @__PURE__ */ React.createElement("div", { className: "cal-feed-sub-label" }, "Subscribe in"), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, /* @__PURE__ */ React.createElement("a", { className: "cf-btn cf-btn--primary cf-btn--md", href: googleCalendarUrl(calendarFeed.feed.token), target: "_blank", rel: "noopener noreferrer" }, /* @__PURE__ */ React.createElement(Icon, { name: "calendar", size: 14 }), " Google Calendar"), /* @__PURE__ */ React.createElement("a", { className: "cf-btn cf-btn--secondary cf-btn--md", href: outlookCalendarUrl(calendarFeed.feed.token), target: "_blank", rel: "noopener noreferrer" }, "Outlook.com"), webcalWorksHere() && /* @__PURE__ */ React.createElement("a", { className: "cf-btn cf-btn--secondary cf-btn--md", href: webcalUrl(calendarFeed.feed.token) }, "Apple Calendar or desktop app")), /* @__PURE__ */ React.createElement("p", { className: "hint mt-4" }, webcalWorksHere() ? "Google and Outlook.com open in the browser and ask you to confirm. Any other calendar app: copy the link and add it as a subscription by URL." : "Google and Outlook.com open in the browser and ask you to confirm — Android's calendar app can't subscribe to a link by itself. The calendar then shows in the Google Calendar app on its own; if it doesn't, turn it on in the app under Settings, then the calendar's name. New bills can take up to a day to appear: Google decides how often it checks.")), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap mt-8" }, canWrite && calendarFeed.feed.includeIncome !== calIncludeIncome && /* @__PURE__ */ React.createElement(
         "button",
         {
           className: "cf-btn cf-btn--secondary cf-btn--md",
@@ -26450,6 +26485,12 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
 
   // src/lib/whats-new.ts
   var WHATS_NEW = [
+    { version: "v208", items: [
+      "Live calendar link on Android: Subscribe now opens Google Calendar (or Outlook.com) in the browser to add it — Android has nothing that opens the old webcal link, so the button did nothing.",
+      "Dragging across the Curve to compare two dates now works with a finger, not only a mouse.",
+      "On a phone's number pad, the date field adds the separators as you type: 20261015 becomes 2026-10-15.",
+      "Small fixes on phones: server backup dates no longer look spaced out, the forecast setup has room at the screen edges, and the Curve's axis labels no longer run into its hint."
+    ] },
     { version: "v207", items: [
       "The server now keeps its own backup of your household every night it changes — the last 30, under Settings → Backup, each with a Restore. Back up now takes one before anything risky.",
       "A save the app would never make — an impossible date, an end before the start — is refused by the server with the reason, instead of being written in a guessed form.",

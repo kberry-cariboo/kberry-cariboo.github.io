@@ -5,7 +5,7 @@ import { accountIdOf, isInflowEvent, parseDate, signedAmount } from "../lib/date
 import { applyYearRollforward, planYearRollforward, yearRollforwardParts } from "../lib/year-copy.js";
 import { CURRENCIES, DEFAULT_CURRENCY, DEFAULT_LOCALE, MINUS, NUMBER_LOCALES, downloadBlob, fmt, memberName, moneySymbol, roundMoney } from "../lib/format.js";
 import { billEventsFromFlows, buildIcs } from "../lib/ics.js";
-import { feedUrl, webcalUrl } from "../lib/calendar-feed.js";
+import { feedUrl, googleCalendarUrl, outlookCalendarUrl, webcalUrl, webcalWorksHere } from "../lib/calendar-feed.js";
 import { planEntryRestore } from "../lib/entry-history.js";
 import { clearBiometric, getBiometricCredId, isBiometricAvailable, registerBiometric } from "../lib/biometric.js";
 import { HOUSEHOLD_BACKUP_FIELDS, exportHouseholdBackup, houseApply } from "../lib/household-sync.js";
@@ -1567,14 +1567,30 @@ import { DateField } from "./date-field.js";
               <button className="cf-btn cf-btn--secondary cf-btn--md" onClick={() => {
                 const url = feedUrl(calendarFeed.feed.token);
                 (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
-                  () => toast("Link copied. In Google Calendar: Other calendars \u2192 From URL.", "success"),
+                  () => toast("Link copied. In Google Calendar on the web: Other calendars \u2192 From URL.", "success"),
                   () => toast("Couldn't copy \u2014 select the link and copy it.", "error"));
               }}>Copy</button>
             </div>
+            <div className="cal-feed-subscribe mt-8">
+              <div className="cal-feed-sub-label">Subscribe in</div>
+              <div className="cf-row cf-gap-8 cf-wrap">
+                <a className="cf-btn cf-btn--primary cf-btn--md" href={googleCalendarUrl(calendarFeed.feed.token)} target="_blank" rel="noopener noreferrer">
+                  <Icon name="calendar" size={14} />{" Google Calendar"}
+                </a>
+                <a className="cf-btn cf-btn--secondary cf-btn--md" href={outlookCalendarUrl(calendarFeed.feed.token)} target="_blank" rel="noopener noreferrer">
+                  {"Outlook.com"}
+                </a>
+                {webcalWorksHere() && <a className="cf-btn cf-btn--secondary cf-btn--md" href={webcalUrl(calendarFeed.feed.token)}>
+                  {"Apple Calendar or desktop app"}
+                </a>}
+              </div>
+              <p className="hint mt-4">
+                {webcalWorksHere()
+                  ? "Google and Outlook.com open in the browser and ask you to confirm. Any other calendar app: copy the link and add it as a subscription by URL."
+                  : "Google and Outlook.com open in the browser and ask you to confirm \u2014 Android's calendar app can't subscribe to a link by itself. The calendar then shows in the Google Calendar app on its own; if it doesn't, turn it on in the app under Settings, then the calendar's name. New bills can take up to a day to appear: Google decides how often it checks."}
+              </p>
+            </div>
             <div className="cf-row cf-gap-8 cf-wrap mt-8">
-              <a className="cf-btn cf-btn--primary cf-btn--md" href={webcalUrl(calendarFeed.feed.token)}>
-                <Icon name="calendar" size={14} />{" Subscribe"}
-              </a>
               {canWrite && calendarFeed.feed.includeIncome !== calIncludeIncome && <button className="cf-btn cf-btn--secondary cf-btn--md" disabled={feedBusy}
                 onClick={() => feedAction(() => calendarFeed.turnOn(calIncludeIncome), calIncludeIncome ? "The link now includes income." : "The link now leaves income out.")}>
                 {calIncludeIncome ? "Add income to the link" : "Take income off the link"}

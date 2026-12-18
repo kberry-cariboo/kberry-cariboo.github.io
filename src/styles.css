@@ -2177,6 +2177,7 @@
         .cal-feed-url{display:flex;gap:var(--space-8);margin-top:var(--space-8);}
         .cal-feed-url > .field-input{flex:1;min-width:0;font-family:var(--font-mono);font-size:var(--fs-xs);}
         .cal-feed-url > button{flex-shrink:0;}
+        .cal-feed-sub-label{font-size:var(--fs-sm);font-weight:600;color:var(--textMid);margin-bottom:var(--space-6);}
         .rin-card-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-12);}
         .rin-card-text{flex:1;min-width:12rem;}
         .rin-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);flex-wrap:wrap;}
@@ -2223,7 +2224,7 @@
         .ask-chip:hover:not(:disabled){background:var(--inputBg);}
         .ask-chip:disabled{opacity:.55;cursor:default;}
         .ask-busy{margin-bottom:var(--space-10);}
-        .ask-foot{margin-top:var(--space-12);}
+        .ask-foot{margin-top:var(--space-12);display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--space-8);} /* the note and Start over side by side: an inline 44px button stretched the note's line */
         @media (pointer:coarse){ .ask-chip{min-height:44px;} }
         /* Plan → Tax */
         .tax-head{flex-wrap:wrap;gap:var(--space-8);}
@@ -2263,7 +2264,7 @@
         .server-backup-list{list-style:none;margin-left:0;padding:0;display:flex;flex-direction:column;gap:var(--space-6);}
         .server-backup-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12);flex-wrap:wrap;
           padding:var(--space-8) var(--space-10);border:1px solid var(--border);border-radius:var(--radius-8);}
-        .server-backup-what{font-family:var(--font-ui);font-size:var(--fs-xs);color:var(--text);font-variant-numeric:tabular-nums;}
+        .server-backup-what{font-family:var(--font-ui);font-size:var(--fs-xs);color:var(--text);}
         .server-backup-kind{color:var(--textMid);}
         .tax-sum-row{padding:var(--space-12) 0;border-bottom:1px solid var(--border);}
         .tax-sum-amt{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-md);}
@@ -3655,8 +3656,11 @@
           /* Forecast's two control blocks give up their card chrome entirely
              on a phone — that was the §2.2 fix that took 751px of chrome down
              to 619px, and putting the band's padding back would undo it. */
-          main .cf-page>.cf-card.forecast-setup{padding:0;
+          main .cf-page>.cf-card.forecast-setup{padding:0 var(--space-16);
             background:none;border:0;box-shadow:none;}
+          /* Side padding only: the card reaches the screen edges like every
+             card here, so with none at all "90-Day Forecast" and "What if"
+             sat on the edge of the glass. No height comes back with it. */
           /* Named in the :not() above rather than left to out-specify it: a
              :not() chain carries the specificity of everything inside it, so
              the padding rule had quietly grown stronger than this one and put

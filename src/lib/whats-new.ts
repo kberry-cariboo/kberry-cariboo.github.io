@@ -3,6 +3,12 @@
 // about, not a commit title. Add the new version's entry when CF_VERSION in
 // src/bootstrap-head.js moves; tests/help-ia.mjs checks the two agree.
 export const WHATS_NEW: { version: string; items: string[] }[] = [
+  { version: "v208", items: [
+    "Live calendar link on Android: Subscribe now opens Google Calendar (or Outlook.com) in the browser to add it \u2014 Android has nothing that opens the old webcal link, so the button did nothing.",
+    "Dragging across the Curve to compare two dates now works with a finger, not only a mouse.",
+    "On a phone's number pad, the date field adds the separators as you type: 20261015 becomes 2026-10-15.",
+    "Small fixes on phones: server backup dates no longer look spaced out, the forecast setup has room at the screen edges, and the Curve's axis labels no longer run into its hint.",
+  ] },
   { version: "v207", items: [
     "The server now keeps its own backup of your household every night it changes \u2014 the last 30, under Settings \u2192 Backup, each with a Restore. Back up now takes one before anything risky.",
     "A save the app would never make \u2014 an impossible date, an end before the start \u2014 is refused by the server with the reason, instead of being written in a guessed form.",

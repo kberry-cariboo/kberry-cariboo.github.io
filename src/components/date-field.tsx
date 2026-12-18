@@ -6,7 +6,7 @@
 // picker, which is still the quickest way to choose a day by eye.
 import { useEffect, useRef, useState } from "../lib/runtime.js";
 import { _money } from "../lib/format.js";
-import { datePattern, formatDateField, parseDateField } from "../lib/date-field.js";
+import { autoSeparate, datePattern, formatDateField, parseDateField } from "../lib/date-field.js";
 import { Icon } from "./misc-ui.js";
 
 export interface DateFieldProps {
@@ -40,7 +40,8 @@ export function DateField({ value, onChange, id, className = "field-input", min,
   }, [value, locale, editing]);
   const emit = (iso: string) => { if (onChange && iso !== value) onChange({ target: { value: iso } }); };
   const onText = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const t = e.target.value;
+    const el = e.target;
+    const t = autoSeparate(text, el.value, locale, el.selectionStart === el.value.length);
     setText(t);
     setBad(false);
     if (!t.trim()) { emit(""); return; }

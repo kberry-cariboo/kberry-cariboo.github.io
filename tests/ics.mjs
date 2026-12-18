@@ -73,6 +73,24 @@ check('file: an empty list is still a valid calendar', (() => {
   return t[0] === 'BEGIN:VCALENDAR' && t.includes('END:VCALENDAR') && !t.includes('BEGIN:VEVENT');
 })());
 
+{
+  // The live link's subscribe buttons (src/lib/calendar-feed.ts).
+  const F = loadSrc(['src/lib/calendar-feed.ts'], {});
+  const tok = 'ab'.repeat(32);
+  const base = 'https://x.supabase.co';
+  const https = F.feedUrl(tok, base);
+  check('feed: the link is the function with the token', https === `https://x.supabase.co/functions/v1/ics-feed?t=${tok}`, https);
+  check('feed: webcal is the same link on the webcal scheme', F.webcalUrl(tok, base) === https.replace('https:', 'webcal:'));
+  const g = F.googleCalendarUrl(tok, base);
+  check('feed: Google Calendar gets the webcal link, encoded, as cid',
+    g.startsWith('https://calendar.google.com/calendar/render?cid=') && decodeURIComponent(g.split('cid=')[1]) === F.webcalUrl(tok, base), g);
+  const o = new URL(F.outlookCalendarUrl(tok, base));
+  check('feed: Outlook.com gets the https link and a name', o.host === 'outlook.live.com' && o.searchParams.get('url') === https && o.searchParams.get('name') === 'CashFlow bills', o.href);
+  const android = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36';
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1';
+  check('feed: no webcal button on Android, where nothing opens it', !F.webcalWorksHere(android) && F.webcalWorksHere(iphone) && F.webcalWorksHere('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'));
+}
+
 const failed = results.filter((x) => !x.ok).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
 if (failed) process.exit(1);
