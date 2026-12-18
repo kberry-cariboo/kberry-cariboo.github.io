@@ -20,6 +20,7 @@ import { HelpView } from "./components/help.js";
 import { AlertsPanel, ErrorBoundary, SettingsView } from "./components/settings.js";
 import { BudgetSubTabs, FeedbackToast, LockScreen, LoginView, PlanSubTabs, SelfTestView, UndoToast } from "./components/auth-misc.js";
 import { toast } from "./lib/toast.js";
+import { usePushPaid } from "./app/use-push-paid.js";
 import { LOCK_KEY, useIdleLock } from "./app/use-idle-lock.js";
 import { useRoute } from "./app/use-route.js";
 import { useDialogFocus } from "./app/use-dialog-focus.js";
@@ -403,6 +404,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
     useGoalRollovers({ goals, entries, setGoals, setEntries, logActivity });
     const { appFindings, appNotices } = useAppNotices({ activeFlow, activeYear, debtData, debtExtra, canWrite, showLowBanner, tab, navLowInfo, alertThresh, lowBannerKey, setLowBannerDismissed, setTab, showBackupNudge, dismissBackup, entries, setEntries, yearConfigs, setActiveYear, setYouSub });
     const calendarFeed = useCalendarFeed({ household, canWrite, calendarFlows: forecastAhead, completed });
+    usePushPaid({ flows: forecastAllFlows, completed, markOccurrencesPaid });
     const { notifyEnabled, setNotifyEnabled, notifPerm, notifyHour, setNotifyHour, pushState, enableNotifications, disableNotifications } = useNotifications({ household, yearFlows: forecastAllFlows, completed, alertThresh, activeYear, activeFlow, navLowInfo, todayKey });
     const tabs = [
       { id: "today", label: "Today", icon: "home" },
@@ -1042,6 +1044,8 @@ import { YearRolloverCard } from "./components/year-rollover.js";
                   // actually passed — which is why CSV import could only compare a
                   // statement row against one-time entries.
                   allYearFlows={yearFlows}
+                  completed={completed}
+                  markOccurrencesPaid={markOccurrencesPaid}
                   colOrder={colOrder}
                   setColOrder={setColOrder}
                   filter={entriesFilter}

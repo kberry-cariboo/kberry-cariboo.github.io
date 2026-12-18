@@ -8,7 +8,7 @@
 import { loadSrc } from './load-src.mjs';
 
 const P = loadSrc(['src/lib/push.ts'], { atob, btoa });
-const { buildNotificationSchedule, billDigestMessage, vapidKeyLooksValid, urlBase64ToUint8Array, bufferToBase64Url, ymd, NOTIFY_HORIZON_DAYS } = P;
+const { buildNotificationSchedule, billDigestMessage, parsePaidIds, resolvePaidIds, MAX_PAID_IDS, vapidKeyLooksValid, urlBase64ToUint8Array, bufferToBase64Url, ymd, NOTIFY_HORIZON_DAYS } = P;
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -115,6 +115,22 @@ check('digest: nothing due is no message', billDigestMessage([]) === null && bil
   check('vapid: a real-shaped key is accepted', vapidKeyLooksValid(key));
   check('vapid: a truncated, empty or non-base64url key is refused',
     !vapidKeyLooksValid(key.slice(0, 60)) && !vapidKeyLooksValid('') && !vapidKeyLooksValid(key.replace(/.$/, '!')));
+}
+// ── "Mark paid" from a notification ──────────────────────────────────────────
+check('paid ids: a comma list or an array, trimmed and de-duplicated',
+  J(parsePaidIds(' a1-2026-8-3 , b2-2026-8-3,a1-2026-8-3')) === J(['a1-2026-8-3', 'b2-2026-8-3'])
+  && J(parsePaidIds(['x-1', 'x-1', 'y-2'])) === J(['x-1', 'y-2']));
+check('paid ids: anything not shaped like an occurrence id is dropped',
+  J(parsePaidIds(['ok-1', '../etc', '<script>', '', 42, null, 'a'.repeat(121)])) === J(['ok-1'])
+  && J(parsePaidIds({ ids: ['x'] })) === '[]' && J(parsePaidIds(undefined)) === '[]');
+check('paid ids: capped, so a payload cannot mark a year of bills',
+  parsePaidIds(Array.from({ length: 100 }, (_, i) => 'id' + i)).length === MAX_PAID_IDS);
+{
+  const flows = { 2026: [{ id: 'rent-2026-8-3', desc: 'Rent' }, { id: 'phone-2026-8-3', desc: 'Phone' }, { id: 'gym-2026-8-3', desc: 'Gym' }] };
+  const got = resolvePaidIds(['rent-2026-8-3', 'phone-2026-8-3', 'ghost-2026-8-3'], flows, { 'phone-2026-8-3': true });
+  check('paid ids: only real occurrences that are still unpaid are marked', J(got) === J([{ id: 'rent-2026-8-3', desc: 'Rent' }]), J(got));
+  check('paid ids: a flat list of events works the same', J(resolvePaidIds(['gym-2026-8-3'], flows[2026], null)) === J([{ id: 'gym-2026-8-3', desc: 'Gym' }]));
+  check('paid ids: before the data loads nothing matches', J(resolvePaidIds(['rent-2026-8-3'], {}, {})) === '[]');
 }
 check('ymd: local calendar date, zero-padded', ymd(new Date(2026, 0, 5, 23, 59)) === '2026-01-05');
 

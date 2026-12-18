@@ -9,6 +9,8 @@ import { Icon } from "./misc-ui.js";
 import type { Entry } from "../types.js";
 import { DateField, friendlyDate } from "./date-field.js";
   export interface EntriesViewProps {
+    completed?: Record<string, boolean> | null;
+    markOccurrencesPaid?: ((occIds: string[]) => void) | null;
     entries: Entry[];
     setEntries: (...args: any[]) => any;
     saveEntryEdit?: any;
@@ -39,7 +41,7 @@ import { DateField, friendlyDate } from "./date-field.js";
     filterStatus?: any[];
     setFilterStatus?: (...args: any[]) => any;
   }
-  export function EntriesView({ editRequest = null, onEditRequestDone = null, entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, deleteEntries = null, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
+  export function EntriesView({ completed = null, markOccurrencesPaid = null, editRequest = null, onEditRequestDone = null, entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, deleteEntries = null, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
   }, filter = "all", setFilter = () => {
   }, filterCats = [], setFilterCats = () => {
   }, filterScheds = [], setFilterScheds = () => {
@@ -127,11 +129,11 @@ import { DateField, friendlyDate } from "./date-field.js";
       const out = [];
       Object.keys(allYearFlows).forEach((yr) => {
         (allYearFlows[yr] || []).forEach((ev) => {
-          out.push({ date: ev.date, amount: ev.amount, desc: ev.desc });
+          out.push({ id: ev.id, date: ev.date, amount: ev.amount, desc: ev.desc, paid: !!(completed && completed[ev.id]) });
         });
       });
       return out;
-    }, [allYearFlows]);
+    }, [allYearFlows, completed]);
     const handleCsvImport = (newEntries) => {
       if (addEntry) newEntries.forEach((e) => addEntry(e));
       else setEntries((prev) => [...prev, ...newEntries]);
@@ -851,6 +853,7 @@ import { DateField, friendlyDate } from "./date-field.js";
         show={showCsvImport}
         onClose={() => setShowCsvImport(false)}
         onImport={handleCsvImport}
+        onMarkPaid={markOccurrencesPaid || undefined}
         categories={categories}
         existingEntries={entries}
         // Every scheduled occurrence the app knows about, so the import can

@@ -20,7 +20,7 @@
   "src/components/auth-misc.tsx": 88,
   "src/components/budget.tsx": 182,
   "src/components/command-palette.tsx": 19,
-  "src/components/csv-import.tsx": 34,
+  "src/components/csv-import.tsx": 29,
   "src/components/dashboard.tsx": 201,
   "src/components/entries.tsx": 67,
   "src/components/entry-form-parts.tsx": 16,

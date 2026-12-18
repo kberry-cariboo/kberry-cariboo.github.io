@@ -175,13 +175,19 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
     show: any;
     onClose: (...args: any[]) => any;
     onImport: (...args: any[]) => any;
+    // Called with the occurrence ids of scheduled bills the statement shows
+    // were paid, when the reader leaves "mark them paid" on.
+    onMarkPaid?: (occIds: string[]) => void;
     categories?: string[];
     existingEntries?: any[];
     scheduledOccurrences?: any[];
     apiKey?: string;
     isOffline?: boolean;
   }
-  export function CsvImportModal({ show, onClose, onImport, categories = [], existingEntries = [], scheduledOccurrences = [], apiKey = "", isOffline = false }: CsvImportModalProps) {
+  // A scheduled occurrence as the import sees it: enough to match a
+  // statement row and to mark the bill paid.
+  interface ScheduledOcc { id?: string; date: Date | number; amount: number; desc: string; paid?: boolean }
+  export function CsvImportModal({ show, onClose, onImport, onMarkPaid, categories = [], existingEntries = [], scheduledOccurrences = [], apiKey = "", isOffline = false }: CsvImportModalProps) {
     const [step, setStep] = useState("upload");
     const [fileName, setFileName] = useState("");
     const [headers, setHeaders] = useState([]);
@@ -216,6 +222,10 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
       return sorted[0] || "";
     });
     const [skipDuplicates, setSkipDuplicates] = useState(true);
+    // Reconciliation: a statement row that matches a scheduled bill is proof
+    // the bill went out, so the import offers to tick it paid. On by default;
+    // it is one switch, and an undo follows.
+    const [markMatched, setMarkMatched] = useState(true);
     const [excludedRows, setExcludedRows] = useState(() => new Set());
     // Rows flagged as duplicates that the user has ticked back on. "Skip
     // likely duplicates" is a bulk default, not a verdict — the match is
@@ -355,17 +365,27 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
         existingEntries.filter((e) => !e.repeats).map((e) => `${e.startDate}|${Math.abs(e.amount)}`)
       );
       const OCCURRENCE_DAY_WINDOW = 3;
-      const byAmount = {};
-      (scheduledOccurrences || []).forEach((o) => {
+      const byAmount: Record<string, ScheduledOcc[]> = {};
+      (scheduledOccurrences || []).forEach((o: ScheduledOcc) => {
         const k = String(Math.abs(o.amount));
         (byAmount[k] = byAmount[k] || []).push(o);
       });
-      const matchOccurrence = (dateStr, amountCents) => {
+      // One bill, one statement row: two $45 charges three days apart are two
+      // payments, and the second must not be swallowed by the first's bill.
+      // Among the candidates an unpaid bill wins over a paid one, then the
+      // nearest date.
+      const used = new Set<ScheduledOcc>();
+      const matchOccurrence = (dateStr: string | null, amountCents: number): ScheduledOcc | null => {
         const near = byAmount[String(Math.abs(amountCents))];
         if (!near || !dateStr) return null;
         const t = parseDate(dateStr);
         if (!t || isNaN(t.getTime())) return null;
-        return near.find((o) => Math.abs((o.date - t.getTime()) / 864e5) <= OCCURRENCE_DAY_WINDOW) || null;
+        const when = t.getTime();
+        const best = near
+          .filter((o) => !used.has(o) && Math.abs((+o.date - when) / 864e5) <= OCCURRENCE_DAY_WINDOW)
+          .sort((a, b) => (a.paid ? 1 : 0) - (b.paid ? 1 : 0) || Math.abs(+a.date - when) - Math.abs(+b.date - when))[0] || null;
+        if (best) used.add(best);
+        return best;
       };
       return dataRows.map((r, i) => {
         const date = dateCol >= 0 ? parseCsvDate(r[dateCol], dateOrder) : null;
@@ -386,8 +406,8 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
         const matchedEntry = valid && existingKeys.has(`${date}|${amountCents}`);
         const matchedOcc = !matchedEntry && valid ? matchOccurrence(date, amountCents) : null;
         const isDuplicate = !!matchedEntry || !!matchedOcc;
-        const duplicateReason = matchedOcc ? `Already scheduled: ${matchedOcc.desc} on ${humanShortDate(localDateStr(matchedOcc.date))}` : matchedEntry ? "Already entered with this date and amount" : "";
-        return { i, date, desc, amountCents, type, valid, isDuplicate, duplicateReason, dupKind: matchedOcc ? "scheduled" : matchedEntry ? "entered" : "" };
+        const duplicateReason = matchedOcc ? `${matchedOcc.paid ? "Scheduled and already paid" : "Matches your scheduled"}: ${matchedOcc.desc} on ${humanShortDate(localDateStr(new Date(matchedOcc.date)))}` : matchedEntry ? "Already entered with this date and amount" : "";
+        return { i, date, desc, amountCents, type, valid, isDuplicate, duplicateReason, dupKind: matchedOcc ? "scheduled" : matchedEntry ? "entered" : "", occId: matchedOcc && matchedOcc.id ? String(matchedOcc.id) : "", occDesc: matchedOcc ? matchedOcc.desc : "", occPaid: !!(matchedOcc && matchedOcc.paid) };
       });
     }, [dataRows, dateCol, dateOrder, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, step, existingEntries, scheduledOccurrences]);
     // All hooks must run before this — React requires the same hooks in the
@@ -396,6 +416,11 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
     if (!show) return null;
     const dupSuppressed = (r) => skipDuplicates && r.isDuplicate && !keptDuplicates.has(r.i);
     const willImport = (r) => r.valid && !excludedRows.has(r.i) && !dupSuppressed(r);
+    // Bills to tick paid: matched, not paid yet, and not being imported as a
+    // new entry instead (a row the reader kept is their call that it isn't
+    // that bill).
+    const toMark = onMarkPaid ? parsedRows.filter((r) => r.valid && r.dupKind === "scheduled" && r.occId && !r.occPaid && !willImport(r)) : [];
+    const marking = markMatched && toMark.length > 0;
     const toggleRow = (r) => {
       // For a row currently held back by the duplicate flag, the tick means
       // "import this one after all" — flipping excludedRows instead would
@@ -503,8 +528,13 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
         importedFrom: fileName || "CSV"
       }));
       if (!ofxInfo) saveCsvMapping(headers, { dateCol, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, dateOrder: dateOrderPick });
-      onImport(newEntries);
-      toast(`Imported ${newEntries.length} entr${newEntries.length === 1 ? "y" : "ies"} from ${fileName}`);
+      if (newEntries.length) onImport(newEntries);
+      if (marking && onMarkPaid) onMarkPaid([...new Set(toMark.map((r) => r.occId))]);
+      const parts = [];
+      if (newEntries.length) parts.push(`Imported ${newEntries.length} entr${newEntries.length === 1 ? "y" : "ies"} from ${fileName}`);
+      if (marking) parts.push(`marked ${toMark.length} bill${toMark.length === 1 ? "" : "s"} paid`);
+      const msg = parts.join(", ");
+      toast(msg.charAt(0).toUpperCase() + msg.slice(1));
       close();
     };
     const colOptions = (value, onChange, placeholder) => <select
@@ -675,6 +705,19 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
             </span>}
           </div>
           {catErr && <div className="field-error-text mb-12">{catErr}</div>}
+          {toMark.length > 0 && <div className="csvimport-reconcile mb-12">
+            <label className="cf-row cf-gap-8">
+              <input type="checkbox" checked={markMatched} onChange={(e) => setMarkMatched(e.target.checked)} />
+              <span>
+                <strong>{`Mark ${toMark.length} scheduled bill${toMark.length === 1 ? "" : "s"} paid`}</strong>
+                <span className="txl">{toMark.length === 1 ? " \u2014 this row matches one you already planned." : " \u2014 these rows match bills you already planned."}</span>
+              </span>
+            </label>
+            <div className="csvimport-reconcile-list txl">
+              {toMark.slice(0, 6).map((r) => r.occDesc).join(", ")}
+              {toMark.length > 6 ? `, and ${toMark.length - 6} more` : ""}
+            </div>
+          </div>}
           <div className="hscroll csvimport-preview-wrap" role="region" aria-label="Import preview">
             <table className="forecast-table">
               <thead>
@@ -703,9 +746,9 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
                   <td className="forecast-desc-cell">
                     {r.desc || "—"}
                     {!r.valid && <span className="field-error-text">{" Couldn't parse this row"}</span>}
-                    {r.isDuplicate && <span className="yoy-tag yoy-tag--gone" title={r.duplicateReason}>
-                      Possible duplicate
-                    </span>}
+                    {r.isDuplicate && (r.dupKind === "scheduled"
+                      ? <span className="yoy-tag csvimport-tag-scheduled" title={r.duplicateReason}>Scheduled bill</span>
+                      : <span className="yoy-tag yoy-tag--gone" title={r.duplicateReason}>Possible duplicate</span>)}
                     {r.isDuplicate && r.duplicateReason && <div className="csvimport-dup-reason">
                       {r.duplicateReason}
                     </div>}
@@ -737,10 +780,11 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
             <button onClick={close} className="cf-btn cf-btn--secondary">Cancel</button>
             <button
               onClick={doImport}
-              disabled={rowsToImport.length === 0}
+              disabled={rowsToImport.length === 0 && !marking}
               className="cf-btn cf-btn--primary btn-pad-24"
             >
-              {`Import ${rowsToImport.length} entr${rowsToImport.length === 1 ? "y" : "ies"}`}
+              {rowsToImport.length === 0 && marking ? `Mark ${toMark.length} paid`
+                : `Import ${rowsToImport.length} entr${rowsToImport.length === 1 ? "y" : "ies"}${marking ? ` \u00b7 mark ${toMark.length} paid` : ""}`}
             </button>
           </div>
         </>}

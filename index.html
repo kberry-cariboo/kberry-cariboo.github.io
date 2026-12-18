@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-mA6tvVZ2BTEgWcCrXcv7FbDSJIe4D9rBvty9BCEDv/I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-0RzZeqmyNUNrXQ4IZBxMdH4+0QmQ4yoFbXQfdiYxIGw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -879,6 +879,9 @@
         .reconcile-diff{font-size:var(--fs-xs);color:var(--textMid);margin-top:var(--space-10);line-height:1.5;}
         .entry-addedby{font-size:var(--fs-2xs);color:var(--textLt);margin-bottom:var(--space-10);}
         .oem-editedby{font-size:var(--fs-2xs);color:var(--textLt);margin-bottom:var(--space-12);}
+        /* Reconciliation: statement rows that match scheduled bills. */
+        .csvimport-reconcile{padding:var(--space-10) var(--space-12);border:1px solid var(--border);border-radius:var(--radius-8);background:var(--bg);font-size:var(--fs-sm);}
+        .csvimport-reconcile-list{margin:var(--space-4) 0 0 var(--space-24);font-size:var(--fs-xs);}
         .csvimport-dup-reason{font-size:var(--fs-2xs);color:var(--textLt);margin-top:var(--space-2);}
         /* Legend for the Forecast's "vs Target" column. The rule it states
            used to live only in a title tooltip, which never fires on touch. */
@@ -1294,6 +1297,8 @@
         .yoy-tag{font-size:var(--fs-3xs);font-weight:700;text-transform:uppercase;letter-spacing:0.06em;padding:1px var(--space-6);border-radius:var(--radius-4);margin-left:var(--space-6);vertical-align:1px;}
         .yoy-tag--new{background:var(--tint-green);color:var(--greenDk);}
         .yoy-tag--gone{background:var(--redLt);color:var(--red);}
+        /* A statement row that matches a planned bill: not a warning, a match. */
+        .csvimport-tag-scheduled{background:var(--tint-green);color:var(--greenDk);}
         .yoy-foot td{font-weight:700;border-top:2px solid var(--border);border-bottom:none;color:var(--text);}
         .forecast-th{font-size:var(--fs-2xs);font-weight:700;color:var(--ink-on-accent);padding:var(--space-10) var(--space-14);letter-spacing:0.08em;text-transform:uppercase;}
         .forecast-tr{border-bottom:1px solid var(--border);}
@@ -9225,6 +9230,33 @@ document.addEventListener('DOMContentLoaded',function(){
     }
     return await subscribeToPush(notifyHour);
   }
+  var MAX_PAID_IDS = 30;
+  var OCC_ID = /^[A-Za-z0-9_-]{1,120}$/;
+  function parsePaidIds(raw) {
+    const list = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : [];
+    const out = [];
+    for (const v of list) {
+      if (typeof v !== "string") continue;
+      const id = v.trim();
+      if (OCC_ID.test(id) && !out.includes(id)) out.push(id);
+      if (out.length >= MAX_PAID_IDS) break;
+    }
+    return out;
+  }
+  function resolvePaidIds(ids, flows, completed) {
+    const want = new Set(ids);
+    const found = [];
+    const lists = Array.isArray(flows) ? [flows] : flows && typeof flows === "object" ? Object.values(flows) : [];
+    for (const list of lists) {
+      if (!Array.isArray(list)) continue;
+      for (const ev of list) {
+        if (!ev || !want.has(ev.id) || completed && completed[ev.id]) continue;
+        want.delete(ev.id);
+        found.push({ id: ev.id, desc: String(ev.desc || "Bill") });
+      }
+    }
+    return found;
+  }
   function ymd(d) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
@@ -12893,7 +12925,7 @@ ${text2}` }],
     return -1;
   }
   var CSV_AI_BATCH = 60;
-  function CsvImportModal({ show, onClose, onImport, categories = [], existingEntries = [], scheduledOccurrences = [], apiKey = "", isOffline = false }) {
+  function CsvImportModal({ show, onClose, onImport, onMarkPaid, categories = [], existingEntries = [], scheduledOccurrences = [], apiKey = "", isOffline = false }) {
     const [step, setStep] = useState("upload");
     const [fileName, setFileName] = useState("");
     const [headers, setHeaders] = useState([]);
@@ -12919,6 +12951,7 @@ ${text2}` }],
       return sorted[0] || "";
     });
     const [skipDuplicates, setSkipDuplicates] = useState(true);
+    const [markMatched, setMarkMatched] = useState(true);
     const [excludedRows, setExcludedRows] = useState(() => /* @__PURE__ */ new Set());
     const [keptDuplicates, setKeptDuplicates] = useState(() => /* @__PURE__ */ new Set());
     const [rowCats, setRowCats] = useState({});
@@ -13034,12 +13067,16 @@ ${text2}` }],
         const k = String(Math.abs(o.amount));
         (byAmount[k] = byAmount[k] || []).push(o);
       });
+      const used = /* @__PURE__ */ new Set();
       const matchOccurrence = (dateStr, amountCents) => {
         const near = byAmount[String(Math.abs(amountCents))];
         if (!near || !dateStr) return null;
         const t = parseDate(dateStr);
         if (!t || isNaN(t.getTime())) return null;
-        return near.find((o) => Math.abs((o.date - t.getTime()) / 864e5) <= OCCURRENCE_DAY_WINDOW) || null;
+        const when = t.getTime();
+        const best = near.filter((o) => !used.has(o) && Math.abs((+o.date - when) / 864e5) <= OCCURRENCE_DAY_WINDOW).sort((a, b) => (a.paid ? 1 : 0) - (b.paid ? 1 : 0) || Math.abs(+a.date - when) - Math.abs(+b.date - when))[0] || null;
+        if (best) used.add(best);
+        return best;
       };
       return dataRows.map((r, i) => {
         const date = dateCol >= 0 ? parseCsvDate(r[dateCol], dateOrder) : null;
@@ -13060,13 +13097,15 @@ ${text2}` }],
         const matchedEntry = valid && existingKeys.has(`${date}|${amountCents}`);
         const matchedOcc = !matchedEntry && valid ? matchOccurrence(date, amountCents) : null;
         const isDuplicate = !!matchedEntry || !!matchedOcc;
-        const duplicateReason = matchedOcc ? `Already scheduled: ${matchedOcc.desc} on ${humanShortDate(localDateStr(matchedOcc.date))}` : matchedEntry ? "Already entered with this date and amount" : "";
-        return { i, date, desc, amountCents, type, valid, isDuplicate, duplicateReason, dupKind: matchedOcc ? "scheduled" : matchedEntry ? "entered" : "" };
+        const duplicateReason = matchedOcc ? `${matchedOcc.paid ? "Scheduled and already paid" : "Matches your scheduled"}: ${matchedOcc.desc} on ${humanShortDate(localDateStr(new Date(matchedOcc.date)))}` : matchedEntry ? "Already entered with this date and amount" : "";
+        return { i, date, desc, amountCents, type, valid, isDuplicate, duplicateReason, dupKind: matchedOcc ? "scheduled" : matchedEntry ? "entered" : "", occId: matchedOcc && matchedOcc.id ? String(matchedOcc.id) : "", occDesc: matchedOcc ? matchedOcc.desc : "", occPaid: !!(matchedOcc && matchedOcc.paid) };
       });
     }, [dataRows, dateCol, dateOrder, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, step, existingEntries, scheduledOccurrences]);
     if (!show) return null;
     const dupSuppressed = (r) => skipDuplicates && r.isDuplicate && !keptDuplicates.has(r.i);
     const willImport = (r) => r.valid && !excludedRows.has(r.i) && !dupSuppressed(r);
+    const toMark = onMarkPaid ? parsedRows.filter((r) => r.valid && r.dupKind === "scheduled" && r.occId && !r.occPaid && !willImport(r)) : [];
+    const marking = markMatched && toMark.length > 0;
     const toggleRow = (r) => {
       if (dupSuppressed(r)) {
         setKeptDuplicates((prev) => new Set(prev).add(r.i));
@@ -13168,8 +13207,13 @@ ${list}` }],
         importedFrom: fileName || "CSV"
       }));
       if (!ofxInfo) saveCsvMapping(headers, { dateCol, descCol, amountMode, amountCol, debitCol, creditCol, flipSign, dateOrder: dateOrderPick });
-      onImport(newEntries);
-      toast(`Imported ${newEntries.length} entr${newEntries.length === 1 ? "y" : "ies"} from ${fileName}`);
+      if (newEntries.length) onImport(newEntries);
+      if (marking && onMarkPaid) onMarkPaid([...new Set(toMark.map((r) => r.occId))]);
+      const parts = [];
+      if (newEntries.length) parts.push(`Imported ${newEntries.length} entr${newEntries.length === 1 ? "y" : "ies"} from ${fileName}`);
+      if (marking) parts.push(`marked ${toMark.length} bill${toMark.length === 1 ? "" : "s"} paid`);
+      const msg = parts.join(", ");
+      toast(msg.charAt(0).toUpperCase() + msg.slice(1));
       close();
     };
     const colOptions = (value, onChange, placeholder) => /* @__PURE__ */ React.createElement(
@@ -13247,7 +13291,7 @@ ${list}` }],
         className: "cf-btn cf-btn--secondary"
       },
       catBusy ? "Categorising…" : "✦ Suggest categories"
-    ), catCount > 0 && !catBusy && /* @__PURE__ */ React.createElement("span", { className: "field-hint-text" }, "Claude set ", catCount, " categor", catCount === 1 ? "y" : "ies", " — review them below before importing.")), catErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text mb-12" }, catErr), /* @__PURE__ */ React.createElement("div", { className: "hscroll csvimport-preview-wrap", role: "region", "aria-label": "Import preview" }, /* @__PURE__ */ React.createElement("table", { className: "forecast-table" }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { className: "thead-row" }, ["", "Date", "Description", "Amount", "Type", "Category"].map((h) => /* @__PURE__ */ React.createElement(
+    ), catCount > 0 && !catBusy && /* @__PURE__ */ React.createElement("span", { className: "field-hint-text" }, "Claude set ", catCount, " categor", catCount === 1 ? "y" : "ies", " — review them below before importing.")), catErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text mb-12" }, catErr), toMark.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "csvimport-reconcile mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "cf-row cf-gap-8" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: markMatched, onChange: (e) => setMarkMatched(e.target.checked) }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("strong", null, `Mark ${toMark.length} scheduled bill${toMark.length === 1 ? "" : "s"} paid`), /* @__PURE__ */ React.createElement("span", { className: "txl" }, toMark.length === 1 ? " — this row matches one you already planned." : " — these rows match bills you already planned."))), /* @__PURE__ */ React.createElement("div", { className: "csvimport-reconcile-list txl" }, toMark.slice(0, 6).map((r) => r.occDesc).join(", "), toMark.length > 6 ? `, and ${toMark.length - 6} more` : "")), /* @__PURE__ */ React.createElement("div", { className: "hscroll csvimport-preview-wrap", role: "region", "aria-label": "Import preview" }, /* @__PURE__ */ React.createElement("table", { className: "forecast-table" }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { className: "thead-row" }, ["", "Date", "Description", "Amount", "Type", "Category"].map((h) => /* @__PURE__ */ React.createElement(
       "th",
       {
         key: h,
@@ -13264,7 +13308,7 @@ ${list}` }],
           checked: willImport(r),
           onChange: () => toggleRow(r)
         }
-      )), /* @__PURE__ */ React.createElement("td", { className: "forecast-td-date" }, r.date || "—"), /* @__PURE__ */ React.createElement("td", { className: "forecast-desc-cell" }, r.desc || "—", !r.valid && /* @__PURE__ */ React.createElement("span", { className: "field-error-text" }, " Couldn't parse this row"), r.isDuplicate && /* @__PURE__ */ React.createElement("span", { className: "yoy-tag yoy-tag--gone", title: r.duplicateReason }, "Possible duplicate"), r.isDuplicate && r.duplicateReason && /* @__PURE__ */ React.createElement("div", { className: "csvimport-dup-reason" }, r.duplicateReason)), /* @__PURE__ */ React.createElement("td", { className: "cf-text-mono-13" }, r.amountCents != null ? fmt(r.amountCents) : "—"), /* @__PURE__ */ React.createElement("td", null, r.type), /* @__PURE__ */ React.createElement("td", null, r.valid && /* @__PURE__ */ React.createElement(
+      )), /* @__PURE__ */ React.createElement("td", { className: "forecast-td-date" }, r.date || "—"), /* @__PURE__ */ React.createElement("td", { className: "forecast-desc-cell" }, r.desc || "—", !r.valid && /* @__PURE__ */ React.createElement("span", { className: "field-error-text" }, " Couldn't parse this row"), r.isDuplicate && (r.dupKind === "scheduled" ? /* @__PURE__ */ React.createElement("span", { className: "yoy-tag csvimport-tag-scheduled", title: r.duplicateReason }, "Scheduled bill") : /* @__PURE__ */ React.createElement("span", { className: "yoy-tag yoy-tag--gone", title: r.duplicateReason }, "Possible duplicate")), r.isDuplicate && r.duplicateReason && /* @__PURE__ */ React.createElement("div", { className: "csvimport-dup-reason" }, r.duplicateReason)), /* @__PURE__ */ React.createElement("td", { className: "cf-text-mono-13" }, r.amountCents != null ? fmt(r.amountCents) : "—"), /* @__PURE__ */ React.createElement("td", null, r.type), /* @__PURE__ */ React.createElement("td", null, r.valid && /* @__PURE__ */ React.createElement(
         "select",
         {
           className: "field-input csvimport-cat-select",
@@ -13285,15 +13329,15 @@ ${list}` }],
       "button",
       {
         onClick: doImport,
-        disabled: rowsToImport.length === 0,
+        disabled: rowsToImport.length === 0 && !marking,
         className: "cf-btn cf-btn--primary btn-pad-24"
       },
-      `Import ${rowsToImport.length} entr${rowsToImport.length === 1 ? "y" : "ies"}`
+      rowsToImport.length === 0 && marking ? `Mark ${toMark.length} paid` : `Import ${rowsToImport.length} entr${rowsToImport.length === 1 ? "y" : "ies"}${marking ? ` · mark ${toMark.length} paid` : ""}`
     )))));
   }
 
   // src/components/entries.tsx
-  function EntriesView({ editRequest = null, onEditRequestDone = null, entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, deleteEntries = null, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
+  function EntriesView({ completed = null, markOccurrencesPaid = null, editRequest = null, onEditRequestDone = null, entries, setEntries, saveEntryEdit = null, addEntry, categories, categoryColors = {}, activeYear, apiKey = "", isOffline = false, deleteEntries = null, templates = [], setTemplates, globalSearch = "", allYearFlows = null, colOrder = DEFAULT_ENTRIES_COLS, setColOrder = () => {
   }, filter = "all", setFilter = () => {
   }, filterCats = [], setFilterCats = () => {
   }, filterScheds = [], setFilterScheds = () => {
@@ -13368,11 +13412,11 @@ ${list}` }],
       const out = [];
       Object.keys(allYearFlows).forEach((yr) => {
         (allYearFlows[yr] || []).forEach((ev) => {
-          out.push({ date: ev.date, amount: ev.amount, desc: ev.desc });
+          out.push({ id: ev.id, date: ev.date, amount: ev.amount, desc: ev.desc, paid: !!(completed && completed[ev.id]) });
         });
       });
       return out;
-    }, [allYearFlows]);
+    }, [allYearFlows, completed]);
     const handleCsvImport = (newEntries) => {
       if (addEntry) newEntries.forEach((e) => addEntry(e));
       else setEntries((prev) => [...prev, ...newEntries]);
@@ -14026,6 +14070,7 @@ ${list}` }],
           show: showCsvImport,
           onClose: () => setShowCsvImport(false),
           onImport: handleCsvImport,
+          onMarkPaid: markOccurrencesPaid || void 0,
           categories,
           existingEntries: entries,
           scheduledOccurrences: csvScheduled,
@@ -17296,8 +17341,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         balance: `Line chart of the closing balance for each month, ${span}. It opens at ${fmt(summaries[0].close)} and ends at ${fmt(summaries[summaries.length - 1].close)}, with its low of ${fmt(lowestBal)} in ${lowestMon}.` + SEE_TABLE,
         surplus: `Chart of surplus or shortfall for each month, ${span}. ${short} of ${summaries.length} months spend more than they take in. Best month ${best.month} at ${fmt(best.surplus, true)}, worst ${worst.month} at ${fmt(worst.surplus, true)}.` + SEE_TABLE,
         incExp: `Chart comparing income against expenses for each month, ${span}. Income totals ${fmt(totalIncome)} against ${fmt(totalExpense)} of expenses, a net of ${fmt(netSurplus, true)}.` + SEE_TABLE,
-        cats: catTotals.length ? `Breakdown of ${fmt(totalExpense)} of expenses across ${catTotals.length} categories. Largest: ${share(catTotals, totalExpense)}.` : "",
-        inc: incTotals.length ? `Breakdown of ${fmt(totalIncome)} of income across ${incTotals.length} sources. Largest: ${share(incTotals, totalIncome)}.` : ""
+        cats: catTotals.length ? `Breakdown of ${fmt(totalExpense)} of expenses across ${catTotals.length} categories. Largest: ${share(catTotals, totalExpense)}. Switch the view to Bars to list every category with its amount.` : "",
+        inc: incTotals.length ? `Breakdown of ${fmt(totalIncome)} of income across ${incTotals.length} sources. Largest: ${share(incTotals, totalIncome)}. Switch the view to Bars to list every source with its amount.` : ""
       };
     }, [summaries, activeYear, lowestBal, lowestMon, catTotals, incTotals, totalIncome, totalExpense, netSurplus]);
     const showYoY = yearConfigs.length >= 2;
@@ -23777,7 +23822,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { defs: [
           ["Templates", "Save a filled-in entry form as a template from the form's ⋯ menu, then reuse it. Settings → Templates lists what you have saved."],
           ["Duplicate", "Copies an existing entry from the Entries row menu."],
-          ["CSV and OFX import", 'Entries → Import CSV / OFX takes a bank export. A CSV has its columns mapped to fields; an OFX or QFX file (the "Quicken" or "Money" download most banks offer) needs no mapping — its dates, amounts and transaction ids are unambiguous. Either way the rows are added as one-time entries. You review everything — and can drop likely duplicates — before anything is added.'],
+          ["CSV and OFX import", `Entries → Import CSV / OFX takes a bank export. A CSV has its columns mapped to fields; an OFX or QFX file (the "Quicken" or "Money" download most banks offer) needs no mapping — its dates, amounts and transaction ids are unambiguous. Either way the rows are added as one-time entries. You review everything — and can drop likely duplicates — before anything is added. Rows that match a bill you already scheduled (same amount, within three days) aren't added again: the import offers to mark those bills paid instead, with an undo.`],
           ["Describe it in words", "With AI access configured, type “rent 1650 on the 1st of every month” and the entry form fills itself in for you to check."],
           ["Sums in the amount", "The amount takes a sum — 120+45, 84/3 — and shows the answer under it. On a phone or tablet a keypad with + − × ÷ appears in place of the phone's own number pad; Keyboard switches back to yours, and the choice is remembered on that device."],
           ["Dates", "Dates are written the way your numbers are (Settings → Currency & Format): 2026-09-03, 03.09.2026 or 03/09/2026. Type one, eight digits with no separators, or press the calendar button to pick it."],
@@ -23913,7 +23958,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["Alert Threshold", "The balance you want to be warned about. Used for the alerts on Today, the warnings on the Curve lens and the amber balances in the ledger."],
           ["Currency & Format", "The currency symbol, and where the thousands and decimal separators go. It changes how amounts are written, not what they are worth — nothing is converted. Only two-decimal currencies are listed, because amounts are stored as whole cents throughout the app. Shared with the household, so everyone sees the same figures the same way."],
           ["Appearance", "Light or dark theme. The choice is per device."],
-          ["Notifications", "One notification a day at the hour you choose, listing every bill due that day with its amount, plus a warning when your forecast balance is heading below your threshold. With background delivery configured these arrive as ordinary system notifications whether or not the app is open; without it they only appear while the app is open."],
+          ["Notifications", "One notification a day at the hour you choose, listing every bill due that day with its amount, plus a warning when your forecast balance is heading below your threshold. With background delivery configured these arrive as ordinary system notifications whether or not the app is open; without it they only appear while the app is open. A bill reminder has a Mark paid button (Mark all paid when it lists several): it opens the app and ticks those bills off, with an undo."],
           ["Bills in your calendar", "Under Notifications, Download calendar (.ics) saves a file with one all-day event for every unpaid bill in the next twelve months (and your income, if you ask), including a year you have not added yet. Open it to add the bills to Google Calendar, Apple Calendar or Outlook. It is a snapshot — download it again after changes; each bill keeps its id, so the newer file updates the events rather than doubling them."],
           ["Live calendar link", "Below the download, Turn on live link gives your household a link to subscribe to instead, so the calendar keeps itself up to date: CashFlow refreshes it whenever someone who can edit opens the app, and calendar apps check it every few hours. Subscribe opens Apple Calendar or Outlook; for Google Calendar, Copy the link and add it under Other calendars → From URL. Anyone with the link can see your bills — New link replaces it (the old one stops working) and Turn off removes it."],
           ["Activity", "Every change anyone in the household made, newest first. A change to an entry has Open, which takes you to the entry, and — after an edit, an end or a delete — Restore, which puts back the version from before. Restoring an edit applies from this month on, so the months behind you keep what they were; restoring a delete or an end can be undone."],
@@ -26380,6 +26425,44 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     ));
   }
 
+  // src/app/use-push-paid.ts
+  function usePushPaid({ flows, completed, markOccurrencesPaid }) {
+    const [pending, setPending] = useState(() => {
+      try {
+        const params = new URLSearchParams(location.search);
+        const ids = parsePaidIds(params.get("paid") || "");
+        if (params.has("paid")) {
+          params.delete("paid");
+          const q = params.toString();
+          history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash);
+        }
+        return ids;
+      } catch (e) {
+        return [];
+      }
+    });
+    useEffect(() => {
+      if (!("serviceWorker" in navigator)) return;
+      const onMessage = (e) => {
+        const d = e.data;
+        if (!d || d.type !== "cf-mark-paid") return;
+        const ids = parsePaidIds(d.ids);
+        if (ids.length) setPending((prev) => parsePaidIds([...prev, ...ids]));
+      };
+      navigator.serviceWorker.addEventListener("message", onMessage);
+      return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+    }, []);
+    useEffect(() => {
+      if (!pending.length) return;
+      const found = resolvePaidIds(pending, flows, completed);
+      if (!found.length) return;
+      markOccurrencesPaid(found.map((f) => f.id));
+      const done = new Set(found.map((f) => f.id));
+      setPending((prev) => prev.filter((id) => !done.has(id)));
+      toast(found.length === 1 ? `${found[0].desc} marked paid` : `${found.length} bills marked paid`);
+    }, [pending, flows, completed]);
+  }
+
   // src/app/use-calendar-feed.ts
   function useCalendarFeed({ household, canWrite, calendarFlows, completed }) {
     const [feed, setFeed] = useState(null);
@@ -27123,6 +27206,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     useGoalRollovers({ goals, entries, setGoals, setEntries, logActivity });
     const { appFindings, appNotices } = useAppNotices({ activeFlow, activeYear, debtData, debtExtra, canWrite, showLowBanner, tab, navLowInfo, alertThresh, lowBannerKey, setLowBannerDismissed, setTab, showBackupNudge, dismissBackup, entries, setEntries, yearConfigs, setActiveYear, setYouSub });
     const calendarFeed = useCalendarFeed({ household, canWrite, calendarFlows: forecastAhead, completed });
+    usePushPaid({ flows: forecastAllFlows, completed, markOccurrencesPaid });
     const { notifyEnabled, setNotifyEnabled, notifPerm, notifyHour, setNotifyHour, pushState, enableNotifications, disableNotifications } = useNotifications({ household, yearFlows: forecastAllFlows, completed, alertThresh, activeYear, activeFlow, navLowInfo, todayKey });
     const tabs = [
       { id: "today", label: "Today", icon: "home" },
@@ -27721,6 +27805,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           setGlobalSearch,
           pushUndo,
           allYearFlows: yearFlows,
+          completed,
+          markOccurrencesPaid,
           colOrder,
           setColOrder,
           filter: entriesFilter,

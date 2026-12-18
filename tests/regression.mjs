@@ -7024,6 +7024,47 @@ await test('CSV import: an unreadable row is reported and left out, and the rest
   await ctx.close();
 });
 
+// Reconciliation: statement rows that match scheduled bills are proof those
+// bills went out. The import offers to tick them paid instead of adding them
+// again, and a row that matches nothing imports as before.
+await test('CSV import: rows matching scheduled bills mark those bills paid', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+  await settled(page);
+  const Y = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_years') || '[]')[0].year);
+  await page.getByRole('button', { name: /Import CSV/i }).click();
+  await page.waitForTimeout(600);
+  await page.locator('input[type=file]').first().setInputFiles({
+    name: 'march.csv', mimeType: 'text/csv',
+    // Rent is due Mar 1 and posts Mar 2; Internet is due Mar 8 and posts Mar 9.
+    buffer: Buffer.from(`Date,Description,Amount\n${Y}-03-02,RENT PMT,-1650.00\n${Y}-03-09,ISP CO,-95.00\n${Y}-03-10,Recon Coffee,-4.50\n`),
+  });
+  await page.waitForTimeout(1000);
+  const sels = page.locator('.modal-card select');
+  await sels.nth(0).selectOption('Date');
+  await sels.nth(1).selectOption('Description');
+  await sels.nth(2).selectOption('Amount');
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: /Preview/ }).click();
+  await page.waitForTimeout(1200);
+  const box = (await page.locator('.csvimport-reconcile').innerText()).replace(/\s+/g, ' ');
+  if (!/Mark 2 scheduled bills paid/.test(box) || !/Rent/.test(box) || !/Internet/.test(box)) throw new Error('reconcile box: ' + box);
+  await page.getByRole('button', { name: /Import 1 entry · mark 2 paid/ }).click();
+  await page.waitForTimeout(1200);
+  const state = await page.evaluate((y) => {
+    const entries = JSON.parse(localStorage.getItem('cf_entries') || '[]');
+    const done = JSON.parse(localStorage.getItem('cf_completed') || '{}');
+    const id = (d) => (entries.find((e) => e.desc === d) || {}).id;
+    return {
+      rent: !!done[`${id('Rent')}-${y}-2-1`], internet: !!done[`${id('Internet')}-${y}-2-8`],
+      added: entries.filter((e) => /RENT PMT|ISP CO|Recon Coffee/.test(e.desc)).map((e) => e.desc),
+    };
+  }, Y);
+  if (!state.rent || !state.internet) throw new Error('bills not marked paid: ' + JSON.stringify(state));
+  if (JSON.stringify(state.added) !== '["Recon Coffee"]') throw new Error('imported ' + JSON.stringify(state.added));
+  await ctx.close();
+});
+
 // Review §4.5: an OFX or QFX statement needs no column mapping — its dates
 // (YYYYMMDD) and signed amounts are unambiguous — and goes through the same
 // preview as a CSV.
@@ -7594,6 +7635,73 @@ await test('today: the 90-day strip has visible shape, low point to high', async
 
 // "Can I afford it?" answers with the same projection the strip draws: a
 // small amount is a yes, an amount bigger than the balance is a no.
+// A bill notification's "Mark paid" button hands its occurrence ids to the
+// app: as ?paid=<ids> when it launches the app, or as a message from the
+// service worker when the app is already open. Only real, unpaid occurrences
+// are marked; a made-up id is ignored, and the flag comes off the URL.
+await test('notifications: Mark paid from a notification marks those bills paid', async () => {
+  const { ctx, page } = await ctxPage();
+  const rentEntry = entries.find((e) => e.desc === 'Rent');
+  const internet = entries.find((e) => e.desc === 'Internet');
+  const m = FAKE_TODAY.getMonth();
+  const y = FAKE_TODAY.getFullYear();
+  const rentOcc = `${rentEntry.id}-${y}-${m}-1`;
+  const netOcc = `${internet.id}-${y}-${m}-8`;
+  await page.goto(BASE + `?paid=${rentOcc},not-a-real-bill#/today`, { waitUntil: 'load' });
+  await settled(page);
+  await page.waitForTimeout(600);
+  let done = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_completed') || '{}'));
+  if (!done[rentOcc]) throw new Error('launch: rent not marked paid: ' + JSON.stringify(done));
+  if (done['not-a-real-bill']) throw new Error('an id that names no bill was marked');
+  if (/paid=/.test(page.url())) throw new Error('the flag is still on the URL: ' + page.url());
+  if (!/Rent marked paid/.test(await page.locator('body').innerText())) throw new Error('no confirmation toast');
+  // An already-open window: the worker posts a message instead.
+  await page.evaluate((id) => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'cf-mark-paid', ids: [id, '<script>'] } })), netOcc);
+  await page.waitForTimeout(600);
+  done = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_completed') || '{}'));
+  if (!done[netOcc]) throw new Error('message: internet not marked paid: ' + JSON.stringify(done));
+  if (Object.keys(done).some((k) => k.includes('<'))) throw new Error('a malformed id was stored');
+  await ctx.close();
+});
+
+// The chart rule (tests/chart-a11y.mjs is the source half): every drawn chart
+// is either a labelled picture that states real figures, or hidden from
+// assistive technology. A label that sends the reader to a table must be
+// telling the truth about it being there.
+await test('charts: every chart says what it shows, and its table exists', async () => {
+  const { ctx, page } = await ctxPage();
+  let labelled = 0;
+  for (const route of ['#/today', '#/reports', '#/flow/curve', '#/plan/payoff']) {
+    await page.goto(BASE + route, { waitUntil: 'load' });
+    await settled(page);
+    await page.waitForTimeout(500);
+    const found = await page.evaluate(() => {
+      const out = { bad: [], labels: [], tables: document.querySelectorAll('main table').length };
+      for (const svg of document.querySelectorAll('main svg')) {
+        if (svg.querySelectorAll('path,rect,circle,line').length < 8) continue; // an icon, not a chart
+        if (svg.closest('[aria-hidden="true"]')) continue;
+        const label = svg.getAttribute('role') === 'img' ? (svg.getAttribute('aria-label') || '') : '';
+        if (!label) out.bad.push(svg.outerHTML.slice(0, 80));
+        else out.labels.push(label);
+      }
+      for (const el of document.querySelectorAll('main [role="img"]:not(svg)')) {
+        const label = el.getAttribute('aria-label') || '';
+        if (!label) out.bad.push(el.outerHTML.slice(0, 80));
+        else out.labels.push(label);
+      }
+      return out;
+    });
+    if (found.bad.length) throw new Error(`${route}: a chart with no label and not hidden: ${found.bad[0]}`);
+    for (const l of found.labels) {
+      if (l.length < 40 || !/\$[\d,]+/.test(l)) throw new Error(`${route}: a label that states no figures: "${l}"`);
+      if (/table below/i.test(l) && !found.tables) throw new Error(`${route}: "${l.slice(0, 60)}…" points to a table that isn't there`);
+    }
+    labelled += found.labels.length;
+  }
+  if (labelled < 5) throw new Error('only ' + labelled + ' labelled charts across four views; is the scan finding them?');
+  await ctx.close();
+});
+
 await test('today: can I afford it answers yes for small, no for huge', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(BASE + '#/today', { waitUntil: 'load' });

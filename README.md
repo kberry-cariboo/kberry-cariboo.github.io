@@ -153,6 +153,8 @@ node tests/date-field.mjs     # dates in the household's format, the amount keyp
 node tests/flow-helpers.mjs   # the curve's compare summary, the signed Amount column, browser-free
 node tests/push.mjs           # which bills and low-balance warnings get pushed, their wording, click targets, browser-free
 node tests/afford.mjs         # "Can I afford it?" on Today: the low after a purchase, against the threshold
+node tests/sw-push.mjs        # The service worker's bill reminders and their "Mark paid" button
+node tests/chart-a11y.mjs     # The chart rule: every chart is given a written summary of its figures
 node tests/backups-quarantine.mjs # server-backup helpers and the device-local quarantine store, browser-free
 node tests/layering.mjs       # dependency direction: lib/ never imports components/ or app/
 node tests/properties.mjs     # property-based: expansion, edits, deletes, year copy, sync merge hold for any entry

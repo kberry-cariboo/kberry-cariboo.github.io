@@ -172,6 +172,43 @@ import { fmt } from "./format.js";
     return await subscribeToPush(notifyHour);
   }
 
+  // A bill notification's "Mark paid" button. The service worker can't write
+  // to the database (it has no session), so it hands the occurrence ids to the
+  // app: by message to an open window, or as ?paid=<ids> on a fresh launch.
+  // Either way the ids are untrusted input by the time they arrive, so they
+  // are held to the shape an occurrence id has, de-duplicated and capped, and
+  // then only ids that name a real, unpaid occurrence are marked.
+  export const MAX_PAID_IDS = 30;
+  const OCC_ID = /^[A-Za-z0-9_-]{1,120}$/;
+  export function parsePaidIds(raw: unknown): string[] {
+    const list = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : [];
+    const out: string[] = [];
+    for (const v of list) {
+      if (typeof v !== "string") continue;
+      const id = v.trim();
+      if (OCC_ID.test(id) && !out.includes(id)) out.push(id);
+      if (out.length >= MAX_PAID_IDS) break;
+    }
+    return out;
+  }
+  // Which of `ids` name an occurrence in `flows` (an array, or arrays keyed by
+  // year) that isn't paid yet. Returns them with their descriptions, for the
+  // confirmation toast.
+  export function resolvePaidIds(ids: string[], flows: unknown, completed: Record<string, unknown> | null): { id: string; desc: string }[] {
+    const want = new Set(ids);
+    const found: { id: string; desc: string }[] = [];
+    const lists = Array.isArray(flows) ? [flows] : flows && typeof flows === "object" ? Object.values(flows as Record<string, unknown>) : [];
+    for (const list of lists) {
+      if (!Array.isArray(list)) continue;
+      for (const ev of list) {
+        if (!ev || !want.has(ev.id) || (completed && completed[ev.id])) continue;
+        want.delete(ev.id);
+        found.push({ id: ev.id, desc: String(ev.desc || "Bill") });
+      }
+    }
+    return found;
+  }
+
   export function ymd(d) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
