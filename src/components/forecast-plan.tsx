@@ -466,13 +466,17 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
         {// The threshold line is drawn only when it falls inside the range the
         // axis spans. A household far above it never saw the line, or any word
         // about it, so the chart's lowest stretch is placed against it here.
-        curveMin > alertThreshold && <div className="hint curve-thresh-note">
+        // On a phone it shares the compare line below rather than adding a
+        // row above the ledger.
+        !isMobile && curveMin > alertThreshold && <div className="hint curve-thresh-note">
           {`Lowest point: ${fmt(curveMin)}, ${fmt(curveMin - alertThreshold)} above your ${fmt(alertThreshold)} alert threshold.`}
         </div>}
         <div className="curve-compare" aria-live="polite">
           {!range && !comparePick ? <div className="curve-compare-pick">
-            <span className="txl">Drag across the chart to compare two dates, or</span>
-            <button type="button" className="curve-compare-link" onClick={() => { setComparePick(true); setRange([0, curve.length - 1]); }}>pick them</button>
+            {isMobile ? <span className="txl">
+              {curveMin > alertThreshold ? `Low ${fmt(curveMin)}, ${fmt(curveMin - alertThreshold)} above alert \u00b7 ` : ""}
+            </span> : <span className="txl">Drag across the chart to compare two dates, or</span>}
+            <button type="button" className="curve-compare-link" onClick={() => { setComparePick(true); setRange([0, curve.length - 1]); }}>{isMobile ? "Compare" : "pick them"}</button>
           </div> : <div className="curve-compare-pick">
             <span className="txl">Comparing</span>
             <select className="field-input curve-compare-sel" aria-label="Compare from" value={range ? Math.min(range[0], range[1]) : ""}
