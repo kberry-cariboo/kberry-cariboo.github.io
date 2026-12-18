@@ -15,7 +15,7 @@ const check = (name, ok, detail = '') => {
 const J = (v) => JSON.stringify(v);
 
 const SCOPE = 'https://example.test/app/';
-function worker({ windows = [] } = {}) {
+function worker({ windows = [], fetched = [] } = {}) {
   const handlers = {};
   const shown = [];
   const opened = [];
@@ -25,7 +25,7 @@ function worker({ windows = [] } = {}) {
     clients: { matchAll: async () => windows, openWindow: async (u) => { opened.push(u); } },
     skipWaiting: () => {},
   };
-  vm.runInNewContext(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), { self, URL, console, caches: {}, fetch: async () => ({}), Request: class {}, Response: class {} });
+  vm.runInNewContext(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), { self, URL, console, caches: {}, fetch: async (url, init) => { fetched.push({ url, init }); return {}; }, Request: class {}, Response: class {} });
   const fire = async (name, event) => {
     const waits = [];
     event.waitUntil = (p) => waits.push(p);
@@ -64,6 +64,29 @@ const notification = (data) => ({ data, close: () => {} });
   const w = worker();
   await w.fire('push', { data: { json: () => { throw new Error('bad'); } } });
   check('push: a malformed payload still shows something', w.shown.length === 1 && w.shown[0].title === 'CashFlow');
+}
+
+// ── "Remind me later" ────────────────────────────────────────────────────────
+const SNOOZE = { url: 'https://proj.supabase.co/functions/v1/notification-snooze', token: 'eyJlIjoi.c2ln' };
+{
+  const w = worker();
+  await w.fire('push', push({ title: 'Rent', occurrences: ['rent-2026-8-1'], snooze: SNOOZE }));
+  check('snooze: a reminder with a snooze token gets "Remind me later" after "Mark paid"',
+    J(w.shown[0].opts.actions.map((a) => a.action)) === J(['paid', 'snooze']), J(w.shown[0].opts.actions));
+}
+for (const [why, bad] of [['http', { ...SNOOZE, url: 'http://proj.supabase.co/functions/v1/notification-snooze' }],
+  ['another path', { ...SNOOZE, url: 'https://evil.test/steal' }], ['a malformed token', { ...SNOOZE, token: 'has spaces.and<stuff>' }]]) {
+  const w = worker();
+  await w.fire('push', push({ title: 'Rent', occurrences: ['rent-2026-8-1'], snooze: bad }));
+  check(`snooze: no button when the target is ${why}`, J(w.shown[0].opts.actions.map((a) => a.action)) === J(['paid']));
+}
+{
+  const fetched = [];
+  const w = worker({ fetched });
+  await w.fire('notificationclick', { action: 'snooze', notification: notification({ url: './', occurrences: ['rent-2026-8-1'], snooze: SNOOZE }) });
+  const f = fetched[0] || {};
+  check('snooze: tapping it posts the token to the snooze function and opens nothing',
+    fetched.length === 1 && f.url === SNOOZE.url && f.init.method === 'POST' && JSON.parse(f.init.body).token === SNOOZE.token && w.opened.length === 0, J(fetched));
 }
 
 // ── Tapping "Mark paid" ──────────────────────────────────────────────────────

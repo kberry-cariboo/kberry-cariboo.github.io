@@ -773,6 +773,23 @@ create table notification_sends (
   primary key (endpoint, for_date, kind, occurrence_id)
 );
 
+-- "Remind me later" on a bill reminder. The service worker has no session, so
+-- the notification-snooze function writes this row after checking the signed
+-- token the reminder carried; send-notifications re-sends it once remind_at
+-- has passed and deletes the row. Derived and short-lived (a day at most), so
+-- created if missing rather than migrated. Removing a device removes its
+-- snoozes.
+create table if not exists notification_snoozes (
+  endpoint text not null references push_subscriptions(endpoint) on delete cascade,
+  for_date date not null,
+  kind text not null,
+  occurrence_id text not null default '',
+  remind_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  primary key (endpoint, for_date, kind, occurrence_id)
+);
+create index if not exists notification_snoozes_remind_idx on notification_snoozes (remind_at);
+
 alter table households enable row level security;
 alter table household_members enable row level security;
 alter table household_invites enable row level security;
@@ -810,6 +827,9 @@ alter table notification_sends enable row level security;
 -- both bypass RLS. tests/rls-coverage.sql keeps every public table covered.
 alter table notification_schedule_items enable row level security;
 alter table cf_migrations enable row level security;
+-- Like the two above: the service role (the two notification functions) is
+-- its only user, so RLS with no policy keeps the anon key out entirely.
+alter table notification_snoozes enable row level security;
 
 -- Helper: is the calling user a member of household `hid`?
 -- security definer + a fixed search_path so it can be used inside RLS policies

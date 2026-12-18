@@ -61,5 +61,36 @@ begin
   end if;
   checks := checks + 1;
 
+  -- Snoozes: written by notification-snooze, one per device and reminder, and
+  -- gone with the device. Not reachable by the client roles at all.
+  insert into push_subscriptions (endpoint, household_id, user_id, p256dh, auth, timezone, notify_hour)
+    values ('https://push.example/snooze-test', hid, uid, 'p', 'a', 'UTC', 8);
+  insert into notification_snoozes (endpoint, for_date, kind, occurrence_id, remind_at)
+    values ('https://push.example/snooze-test', '2026-09-03', 'bills_due', '', now() + interval '3 hours');
+  insert into notification_snoozes (endpoint, for_date, kind, occurrence_id, remind_at)
+    values ('https://push.example/snooze-test', '2026-09-03', 'bills_due', '', now() + interval '6 hours')
+    on conflict (endpoint, for_date, kind, occurrence_id) do update set remind_at = excluded.remind_at;
+  if (select count(*) from notification_snoozes where endpoint = 'https://push.example/snooze-test') <> 1 then
+    raise exception 'notification-schedule: snoozing twice made two rows';
+  end if;
+  checks := checks + 1;
+  begin
+    insert into notification_snoozes (endpoint, for_date, kind, remind_at)
+      values ('https://push.example/no-such-device', '2026-09-03', 'bills_due', now());
+    raise exception 'notification-schedule: a snooze for an unknown device was accepted';
+  exception when foreign_key_violation then
+    checks := checks + 1;
+  end;
+  delete from push_subscriptions where endpoint = 'https://push.example/snooze-test';
+  if exists (select 1 from notification_snoozes where endpoint = 'https://push.example/snooze-test') then
+    raise exception 'notification-schedule: a removed device kept its snoozes';
+  end if;
+  checks := checks + 1;
+  if not (select relrowsecurity from pg_class where oid = 'notification_snoozes'::regclass)
+     or exists (select 1 from pg_policies where tablename = 'notification_snoozes') then
+    raise exception 'notification-schedule: notification_snoozes must have RLS and no client policy';
+  end if;
+  checks := checks + 1;
+
   raise notice 'notification-schedule: all % checks passed', checks;
 end $$;

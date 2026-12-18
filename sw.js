@@ -1,5 +1,5 @@
 // CashFlow service worker. Built to sw.js at the repo root by build.js, which
-// substitutes v208-7272bc53a0f5 with the CF_VERSION constant in bootstrap-head.js
+// substitutes v208-5d417bbf1601 with the CF_VERSION constant in bootstrap-head.js
 // so the cache name and the app bundle always bump together.
 //
 // This has to be a real same-origin file: it used to be registered from a
@@ -9,7 +9,7 @@
 // way to receive Web Push — push events are delivered to the worker, not to a
 // page — and on Android it's the only way to show a notification at all
 // (Chrome for Android does not implement the `new Notification()` constructor).
-const CACHE = 'cf-v208-7272bc53a0f5';
+const CACHE = 'cf-v208-5d417bbf1601';
 const SHARE_CACHE = 'cf-share-inbox';
 
 self.addEventListener('install', (e) => {
@@ -176,7 +176,7 @@ self.addEventListener('fetch', (e) => {
 
 // Web Push. The payload is the JSON object the send-notifications Edge
 // Function encrypts (see supabase/functions/send-notifications/index.ts):
-// { title, body, tag, url, occurrences? }. Android renders this as an ordinary system
+// { title, body, tag, url, occurrences?, snooze? }. Android renders this as an ordinary system
 // notification in the shade, with the app closed and the browser not running.
 //
 // userVisibleOnly:true is a hard condition of the subscription — a push that
@@ -201,15 +201,17 @@ self.addEventListener('push', (e) => {
     // copy; renotify makes that replacement buzz again instead of updating
     // silently, which is what you want for "this is today's alert".
     renotify: true,
-    data: { url: data.url || './', occurrences: paidIds(data.occurrences) }
+    data: { url: data.url || './', occurrences: paidIds(data.occurrences), snooze: snoozeOf(data.snooze) }
   };
   // A bill reminder carries the occurrence ids it is about, and gets a
   // "Mark paid" button. Tapping the notification itself still just opens the
-  // app. (No "Snooze": a service worker can't schedule a notification for
-  // later — timers die with the worker — so a snooze would have to live on
-  // the server.)
+  // app. "Remind me later" is the server's job — a service worker can't
+  // schedule a notification for later, since timers die with the worker — so
+  // the button posts the reminder's signed token to notification-snooze, and
+  // send-notifications sends it again about three hours on.
   if (opts.data.occurrences.length) {
     opts.actions = [{ action: 'paid', title: opts.data.occurrences.length === 1 ? 'Mark paid' : 'Mark all paid' }];
+    if (opts.data.snooze) opts.actions.push({ action: 'snooze', title: 'Remind me later' });
   }
   e.waitUntil(self.registration.showNotification(title, opts));
 });
@@ -226,8 +228,36 @@ function paidIds(raw) {
   return out;
 }
 
+// The snooze target, held to the shape the server sends: an https URL of the
+// notification-snooze function, and a token of sane length. Anything else
+// means no Snooze button.
+function snoozeOf(raw) {
+  if (!raw || typeof raw.url !== 'string' || typeof raw.token !== 'string') return null;
+  if (raw.token.length > 2048 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(raw.token)) return null;
+  try {
+    const u = new URL(raw.url);
+    if (u.protocol !== 'https:' || !u.pathname.endsWith('/functions/v1/notification-snooze')) return null;
+    return { url: u.href, token: raw.token };
+  } catch (err) {
+    return null;
+  }
+}
+
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  // "Remind me later": tell the server, open nothing. no-cors because the
+  // answer isn't read; a failure just means no second reminder.
+  if (e.action === 'snooze') {
+    const sn = e.notification.data && snoozeOf(e.notification.data.snooze);
+    if (sn) {
+      e.waitUntil(fetch(sn.url, {
+        method: 'POST', mode: 'no-cors', keepalive: true,
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ token: sn.token })
+      }).catch(() => {}));
+    }
+    return;
+  }
   // "Mark paid": the worker has no session to write with, so the app does it.
   // An open window gets a message; otherwise the app opens with ?paid=<ids>.
   const ids = e.action === 'paid' ? paidIds(e.notification.data && e.notification.data.occurrences) : [];

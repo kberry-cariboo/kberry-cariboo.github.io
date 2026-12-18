@@ -170,6 +170,8 @@ node tests/theme-tokens.mjs   # CSS palette vs its JS mirror, browser-free
 node tests/breakpoints.mjs    # one ladder of media widths, browser-free
 node tests/contrast.mjs       # WCAG contrast in both themes, browser-free
 node --experimental-strip-types tests/ai-proxy.mjs  # who the AI proxy serves, browser-free
+node --experimental-strip-types tests/send-notifications.mjs  # the notification functions: who, what, failures, Snooze
+deno check --node-modules-dir=none supabase/functions/*/index.ts  # the functions' entry points, as Deno sees them
 node --experimental-strip-types tests/ics-feed.mjs  # the live calendar link function, browser-free
 node tests/regression.mjs     # the browser suite
 node tests/layout-sweep.mjs   # every route at every width
@@ -867,6 +869,20 @@ site can't send anything:
 
    `--no-verify-jwt` lets pg_cron call it without a user session; `CRON_SECRET`
    is what actually keeps it private.
+
+   **Optional: "Remind me later" on bill reminders.** Deploy the snooze
+   function and give both functions one shared signing secret:
+
+   ```bash
+   supabase functions deploy notification-snooze --no-verify-jwt
+   supabase secrets set NOTIFY_ACTION_SECRET=$(openssl rand -hex 32)
+   ```
+
+   The service worker has no session, so each reminder carries a token the
+   sender signed for that one device and reminder (valid 36 hours); the snooze
+   function accepts nothing else. Without `NOTIFY_ACTION_SECRET` reminders
+   simply have no Snooze button. Reminders come back about three hours later,
+   on the next hourly run after that.
 
 4. **Schedule it** — store the same `CRON_SECRET` in Supabase Vault, then run
    `supabase/push-cron.sql` in the SQL editor:

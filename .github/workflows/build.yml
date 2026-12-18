@@ -393,6 +393,24 @@ jobs:
       - name: Check the live calendar link's function
         run: node --experimental-strip-types tests/ics-feed.mjs
 
+      # Browser-free and Deno-free: the two notification functions with a fake
+      # database and push service — who is due this hour, the household's own
+      # money format, the ledger, failures, and Snooze's signed token.
+      - name: Check the notification functions
+        run: node --experimental-strip-types tests/send-notifications.mjs
+
+      # The functions' real entry points, type-checked by the runtime they
+      # deploy to. The Node tests above drive the handlers; this catches what
+      # only Deno sees (its globals, jsr:/npm: imports, the Supabase client's
+      # types). --node-modules-dir=none: resolve the functions' own imports,
+      # not this repo's package.json.
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check the Edge Functions with Deno
+        run: deno check --node-modules-dir=none supabase/functions/*/index.ts
+
       # The two third-party bundles are pinned by SHA-256 in
       # src/vendor/SHA256SUMS, so replacing one is a deliberate, reviewable
       # change rather than an unreadable minified diff inside a larger one.
