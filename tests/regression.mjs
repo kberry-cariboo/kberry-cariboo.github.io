@@ -7702,6 +7702,27 @@ await test('charts: every chart says what it shows, and its table exists', async
   await ctx.close();
 });
 
+// Settings detail pages stripped their cards (no padding, border or surface),
+// so on desktop every form sat flush against the content edge. Each card on
+// a detail page keeps its padding and background, at both widths.
+for (const touch of [false, true]) {
+  await test(`settings: detail page forms sit inside padded cards (${touch ? 'phone' : 'desktop'})`, async () => {
+    const { ctx, page } = await ctxPage({ touch });
+    for (const route of ['#/you/ai', '#/you/categories', '#/you/security', '#/you/notifications', '#/you/accounts']) {
+      await page.goto(BASE + route, { waitUntil: 'load' });
+      await settled(page);
+      const cards = await page.evaluate(() => [...document.querySelectorAll('.set-detail > .cf-card')].map((c) => {
+        const cs = getComputedStyle(c);
+        return { pad: parseFloat(cs.paddingLeft), bg: cs.backgroundColor };
+      }));
+      if (!cards.length) throw new Error(route + ': no detail cards found');
+      const bad = cards.find((c) => c.pad < 12 || c.bg === 'rgba(0, 0, 0, 0)');
+      if (bad) throw new Error(`${route}: a card with ${bad.pad}px padding and background ${bad.bg}`);
+    }
+    await ctx.close();
+  });
+}
+
 await test('today: can I afford it answers yes for small, no for huge', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(BASE + '#/today', { waitUntil: 'load' });

@@ -1470,9 +1470,10 @@
           cursor:pointer;border-radius:var(--radius-8);}
         .set-back:hover{background:var(--stripe);}
         .set-back span{font-size:var(--fs-3xl);line-height:1;}
-        /* A page holds one card, so the card's own chrome is a second border
-           around the page you already named. */
-        .set-detail>.cf-card{border:0;padding:0;background:transparent;}
+        /* Detail pages keep ordinary cards. Stripping them (on the theory
+           that a page holds one card) left most pages, which hold several
+           forms, flush against the content edge with no surface behind
+           them on desktop. */
         /* Sat as bare mono text against the page, which read as debug output
            left in by accident rather than a deliberate build stamp. Same
            chip treatment the rest of the app uses for small metadata. */
@@ -3761,10 +3762,9 @@
           main .cf-page>.cf-card .goal-list>.goal-row-cursor,
           main .cf-page>.cf-card .debt-list>.debt-item{padding-left:var(--space-16);padding-right:var(--space-16);}
 
-          /* Settings detail pages strip the card entirely — the page already
-             names itself — so they opt out rather than becoming bands. */
-          .set-detail>.cf-card{margin-left:0;margin-right:0;
-            border:0;padding:0;}
+          /* Settings detail pages keep their cards inset as cards rather
+             than becoming full-width bands. */
+          .set-detail>.cf-card{margin-left:0;margin-right:0;}
           /* The tile grids — the three at-a-glance figures, the four annual
              KPIs — become one band apiece rather than a raft of little cards
              floating in the gutter between two full-width ones.
