@@ -139,8 +139,8 @@ export function AskPanel({ flowsAhead, entries, yearConfigs, overridesByYr, thre
     </div>}
     <div className="hint ask-foot">
       {isOffline ? "You're offline — asking needs a connection."
-        : !canRun ? <>{"Asking needs AI access. "}<button className="link-btn-sm" onClick={onOpenSettings}>Add an API key</button></>
-          : proxyReady ? "Your question and a summary of your budget go to Claude through your project's ai-proxy."
+        : !canRun ? <>{"Asking needs AI access. "}<button className="cf-btn cf-btn--secondary cf-btn--xs" onClick={onOpenSettings}>Add an API key</button></>
+          : proxyReady ? "Your question and a summary of your budget go to Claude through your household's shared AI."
             : "Your question and a summary of your budget go straight to Anthropic with your API key."}
       {turns.length > 0 && <> {" "}<button className="link-btn-sm" onClick={() => { setTurns([]); setErr(""); }}>Start over</button></>}
     </div>

@@ -58,7 +58,7 @@ import { SectionNav } from "./misc-ui.js";
         { p: "Marking a row paid is a tick-off; it does not change any amount. Recording a different figure is a separate step, and it deliberately does not touch next month's plan." },
         { steps: [
           ["Open the occurrence", "Click the row in the List grid \u2014 or right-click it (long-press on a phone, or the \u22EE button) and choose Edit this occurrence."],
-          ["Fill in Actual Amount Paid", "Leave it blank and the occurrence counts as paid exactly as scheduled. Fill it in and your running balance and Envelopes use the real figure."],
+          ["Fill in Amount paid", "Leave it blank and the occurrence counts as paid exactly as scheduled. Fill it in and your running balance and Envelopes use the real figure."],
           ["Save", "Only that date changes. The entry still says what you expect to pay, so next month is unaffected."]
         ] },
         { p: "You \u2192 Audit lists the twenty most recent overrides, each with a one-click revert, if you want to check or undo what has been changed. In a household with more than one member each one names who made it, and the occurrence editor says so too \u2014 so \u201cwho moved the rent to the 3rd?\u201d has an answer. Entries carry their author the same way; open one and the form says who added it. Changes made before this existed have no author recorded and simply show nothing." },
@@ -146,7 +146,7 @@ import { SectionNav } from "./misc-ui.js";
         { sub: "Reconciling to your bank" },
         { p: "Every balance in the app is projected: the year's opening balance, plus everything scheduled since. Reality drifts from that — cash spent, a rounding, a purchase nobody entered — so Today's “Balance today” tile has a Reconcile link. Enter what your account actually shows and the difference is recorded as a dated adjustment on today." },
         { p: "The adjustment is a transfer, not an expense, so it moves the balance without counting as spending: it stays out of your income and expense totals, out of Envelopes and out of the category charts. It sits in the ledger on the day you made it and can be deleted like any other entry. Reconciling this way is why you never have to go back and edit January's opening balance, which would rewrite every month behind it." },
-        { p: "To record that a bill actually cost something different, open Edit this occurrence and fill in Actual Amount Paid. Leaving it blank means “paid as scheduled”. An actual updates your running balance and Envelopes totals without editing the plan, so next month still shows the amount you expect to pay." },
+        { p: "To record that a bill actually cost something different, open Edit this occurrence and fill in Amount paid. Leaving it blank means “paid as scheduled”. An actual updates your running balance and Envelopes totals without editing the plan, so next month still shows the amount you expect to pay." },
         { sub: "Getting entries in faster" },
         { defs: [
           ["Templates", "Save a filled-in entry form as a template from the form's ⋯ menu, then reuse it. Settings → Templates lists what you have saved."],

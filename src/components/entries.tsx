@@ -331,10 +331,8 @@ import { DateField } from "./date-field.js";
           </td>;
         case "until":
           return <td key={col} className="entries-col-until" style={arcMeta}>
-            {e.repeats ? e.recurEnd ? <span {...arcMeta}>{fmtDate(e.recurEnd, null)}</span> : <span
-              style={{ color: archived ? "var(--textLt)" : "var(--greenDk)", textDecoration: archived ? "line-through" : "none" }}
-            >
-              ongoing
+            {e.repeats ? e.recurEnd ? <span {...arcMeta}>{fmtDate(e.recurEnd, null)}</span> : <span className={"c-textLt" + (archived ? " line-through" : "")}>
+              No end
             </span> : "\u2014"}
           </td>;
         case "category":
@@ -384,6 +382,7 @@ import { DateField } from "./date-field.js";
         <span className="txl">From</span>
         <DateField
           aria-label="From"
+          placeholder="Earliest"
           value={dateFrom}
           onChange={(e) => setDateFrom(e.target.value)}
           className="entries-date-input"
@@ -393,6 +392,7 @@ import { DateField } from "./date-field.js";
         <span className="txl">To</span>
         <DateField
           aria-label="To"
+          placeholder="Latest"
           value={dateTo}
           onChange={(e) => setDateTo(e.target.value)}
           className="entries-date-input"

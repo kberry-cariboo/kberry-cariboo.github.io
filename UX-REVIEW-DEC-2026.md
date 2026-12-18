@@ -95,18 +95,20 @@ every inline script by hash. `npm audit` reports no vulnerabilities.
 
 ### B.0 The ten to do first
 
+All ten are done (see Part D). The rest of Part B is still open.
+
 | # | What | Why | Size |
 |---|---|---|---|
-| 1 | Show money dates the way people read them (§B.1.1) | `2026-09-22` and `yyyy-mm-dd` placeholders are the least friendly thing in the app | S |
-| 2 | One description field in Add Entry (§B.2.1) | "Describe it" and "Description" sit three rows apart and read as the same thing | S |
-| 3 | Rebuild the occurrence editor footer and date (§B.2.2) | Four buttons wrap, Save lands alone on a second row, and the date is split into Month + Day | S–M |
-| 4 | Make the 90-day chart readable (§B.3.1) | A flat grey band with no threshold, low point or today marker answers nothing | M |
-| 5 | Replace developer language in user-facing copy (§B.4.1) | "Deploy the ai-proxy Edge Function", "your own Supabase project" | S |
-| 6 | Label the mark-paid control and make it the same on every screen (§B.2.3) | Circles on desktop, squares on phone, no label | S |
-| 7 | Give Envelopes and Reports different icons (§B.5.1) | They share one bar-chart glyph in the sidebar | S |
-| 8 | Fix envelope colour meaning (§B.3.3) | Green currently means "fully spent", the opposite of what green says in finance | S |
-| 9 | Calendar: drop the per-item amount when a day has one item (§B.3.4) | It duplicates the day total and truncates the name | S |
-| 10 | Scroll affordance on phone sub-tabs (§B.5.2) | The Insights strip cuts "Snapshots" to "ots" with no hint it scrolls | S |
+| 1 | ~~Show money dates the way people read them (§B.1.1)~~ ✅ | `2026-09-22` and `yyyy-mm-dd` placeholders are the least friendly thing in the app | S |
+| 2 | ~~One description field in Add Entry (§B.2.1)~~ ✅ | "Describe it" and "Description" sit three rows apart and read as the same thing | S |
+| 3 | ~~Rebuild the occurrence editor footer and date (§B.2.2)~~ ✅ | Four buttons wrap, Save lands alone on a second row, and the date is split into Month + Day | S–M |
+| 4 | ~~Make the 90-day chart readable (§B.3.1)~~ ✅ | A flat grey band with no threshold, low point or today marker answers nothing | M |
+| 5 | ~~Replace developer language in user-facing copy (§B.4.1)~~ ✅ | "Deploy the ai-proxy Edge Function", "your own Supabase project" | S |
+| 6 | ~~Label the mark-paid control and make it the same on every screen (§B.2.3)~~ ✅ | Circles on desktop, squares on phone, no label | S |
+| 7 | ~~Give Envelopes and Reports different icons (§B.5.1)~~ ✅ | They share one bar-chart glyph in the sidebar | S |
+| 8 | ~~Fix envelope colour meaning (§B.3.3)~~ ✅ | Green currently means "fully spent", the opposite of what green says in finance | S |
+| 9 | ~~Calendar: drop the per-item amount when a day has one item (§B.3.4)~~ ✅ | It duplicates the day total and truncates the name | S |
+| 10 | ~~Scroll affordance on phone sub-tabs (§B.5.2)~~ ✅ | The Insights strip cuts "Snapshots" to "ots" with no hint it scrolls | S |
 
 ### B.1 Words and numbers
 
@@ -245,3 +247,20 @@ every inline script by hash. `npm audit` reports no vulnerabilities.
 | Unit-test `send-notifications` with Deno's test runner in CI | The bug fixed in §A.1 would have been caught | S |
 | Move hosting off GitHub Pages | Real security headers (see §A.1) | M |
 | Date formatting in the Edge Function uses a hard-coded `en-CA` locale | Use the household's locale setting | S |
+
+---
+
+## Part D — What the top ten became
+
+| # | Change |
+|---|---|
+| 1 | **Date fields** show "Tue, Sep 22, 2026" until focused, then the household's numeric form for typing. The readable form is drawn over the input rather than swapped into it, so a paste or autofill on focus can't append to the old text. **Entries filters** read "Earliest"/"Latest" when empty. **Until** shows "No end" in muted text instead of a green "ongoing" |
+| 2 | **Add Entry** now has a "Quick add — type it in words, optional" line, and the entry's own field is **Name** ("e.g. Rent"). Its error reads "Give it a name." |
+| 3 | **Occurrence editor**: one date picker limited to the occurrence's year replaces the Month select and Day box. Skip, Reset and Delete sit in their own row, so the footer is just Cancel and Save. The amounts are "Amount scheduled" and "Amount paid" |
+| 4 | **The 90-day strip** is taller (56 px). It shows the low point and the end balance as figures, a dot at the low point, and a dashed threshold line when the threshold is inside the range drawn |
+| 5 | **AI, push and sync copy** no longer mentions Edge Functions, VAPID or Supabase. "Add an API key" is a button |
+| 6 | **The Today mark-paid control** on desktop is the same square checkbox as every ledger row. Its "Mark paid" tooltip and accessible name stay |
+| 7 | **Envelopes** has an envelope icon in the sidebar and bottom bar |
+| 8 | **An envelope used to its last dollar** is solid primary, not green. Amber is near the limit, red is over |
+| 9 | **Calendar cells** with one event show its name only, since the day total is the amount |
+| 10 | **Sideways-scrolling sub-tab strips** fade whichever end has more tabs behind it |

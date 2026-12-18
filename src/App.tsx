@@ -401,7 +401,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
     const tabs = [
       { id: "today", label: "Today", icon: "home" },
       { id: "flow", label: "Flow", icon: "trending-up" },
-      { id: "envelopes", label: "Envelopes", icon: "scale" },
+      { id: "envelopes", label: "Envelopes", icon: "envelope" },
       { id: "plan", label: "Plan", icon: "target" },
       { id: "reports", label: "Reports", icon: "chart-grouped" }
     ];

@@ -1300,7 +1300,7 @@ Fill every field of the response schema. Rules:
                 {" \u2014 it stays on this device and bills your account."}
               </li>
               <li>
-                <strong>A shared key:</strong>{" deploy the ai-proxy Edge Function, and everyone in the household uses one server-side key."}
+                <strong>A shared key:</strong>{" ask whoever set up CashFlow to turn on shared AI, and everyone in the household can use it without a key of their own (Help → AI explains how)."}
               </li>
             </ul>}
           </div>
@@ -1308,7 +1308,7 @@ Fill every field of the response schema. Rules:
         {canRun && <div className="ai-disclaimer-row">
           <span className="ai-disclaimer-icon"><Icon name="key" size={12} /></span>
           <span>
-            {proxyReady ? "Running this sends your budget data to Claude through your project's ai-proxy function. Your API key stays on the server." : "Running this sends your budget data and API key straight to Anthropic from this browser."}
+            {proxyReady ? "Running this sends your budget data to Claude through your household's shared AI. No key is kept in this browser." : "Running this sends your budget data and API key straight to Anthropic from this browser."}
           </span>
         </div>}
         <div className="ai-actionrow">

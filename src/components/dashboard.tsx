@@ -131,7 +131,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         <button
           onClick={run}
           disabled={busy || isOffline || !aiCanRun(apiKey)}
-          title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0}
+          title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0}
           className="cf-btn cf-btn--secondary cf-btn--tiny"
         >
           {busy ? "Thinking…" : brief ? "Refresh" : "✦ Summarise"}
@@ -650,7 +650,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
           if (off >= 0 && off <= RUNWAY_DAYS && (projectedFrom === null || off < projectedFrom)) projectedFrom = off;
         });
         let bal = getCurrentBalance(flow, openBal, activeYear);
-        const days = [];
+        const days: { balance: number; date: Date; height?: number }[] = [];
         for (let i = 0; i <= RUNWAY_DAYS; i++) {
           if (closeByOffset.has(i)) bal = closeByOffset.get(i);
           days.push({ balance: bal, date: new Date(start.getTime() + i * 864e5) });
@@ -673,10 +673,16 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         const hi = days.reduce((m, d) => Math.max(m, d.balance), -Infinity);
         const lo = low.balance;
         const span = hi - lo;
+        const heightOf = (b: number) => span > 0 ? Math.round((12 + 88 * ((b - lo) / span)) * 10) / 10 : 100;
         days.forEach((d) => {
-          d.height = span > 0 ? Math.round((12 + 88 * ((d.balance - lo) / span)) * 10) / 10 : 100;
+          d.height = heightOf(d.balance);
         });
-        return { days, under, negative, low, start, end: days[days.length - 1].date, projectedYear: projectedFrom === null ? null : days[projectedFrom].date.getFullYear() };
+        // Reference points, so the shape can be read against something: where
+        // the low point is, and the alert threshold when it falls inside the
+        // range drawn (outside it, the note under the strip says which side).
+        const lowIndex = days.indexOf(low);
+        const threshHeight = span > 0 && alertThreshold > lo && alertThreshold < hi ? heightOf(alertThreshold) : null;
+        return { days, under, negative, low, lowIndex, threshHeight, start, end: days[days.length - 1].date, projectedYear: projectedFrom === null ? null : days[projectedFrom].date.getFullYear() };
       } catch (err) {
         console.error("dashboard runway computation failed, hiding the strip", err);
         return null;
@@ -801,7 +807,17 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
         </>}
       </Card>,
       runway: () => runway && <Card className="runway-card">
-        <div className="lbl mb-6">Next 90 days</div>
+        <div className="runway-head">
+          <span className="lbl">Next 90 days</span>
+          <span className="runway-figs" aria-hidden="true">
+            {"Low "}
+            <strong className={"mno " + (runway.low.balance < 0 ? "c-red" : runway.low.balance < alertThreshold ? "c-amberInk" : "")}>{fmt(runway.low.balance)}</strong>
+            {" " + MONTHS[runway.low.date.getMonth()] + " " + runway.low.date.getDate()}
+            <span className="runway-figs-sep">{"\u00b7"}</span>
+            {MONTHS[runway.end.getMonth()] + " " + runway.end.getDate() + " "}
+            <strong className="mno">{fmt(runway.days[runway.days.length - 1].balance)}</strong>
+          </span>
+        </div>
         <div
           className="runway-bar"
           role="img"
@@ -821,6 +837,16 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
             className="runway-seg"
             style={{ background: railTone(d.balance, alertThreshold), height: d.height + "%" }}
           />)}
+          {runway.threshHeight !== null && <span
+            className="runway-thresh"
+            style={{ bottom: runway.threshHeight + "%" }}
+            title={"Alert threshold " + fmt(alertThreshold)}
+          />}
+          <span
+            className="runway-low"
+            style={{ left: ((runway.lowIndex + 0.5) / runway.days.length * 100) + "%", bottom: runway.days[runway.lowIndex].height + "%" }}
+            title={"Low point " + fmt(runway.low.balance)}
+          />
         </div>
         <div className="runway-scale">
           <span>Today</span>
@@ -1117,10 +1143,6 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
             aria-label={(isPaid ? "Mark as not paid: " : "Mark as paid: ") + ev.desc}
             aria-pressed={isPaid}
             className="cf-checkbtn paid-btn"
-            style={{
-                border: isPaid ? "1.5px solid var(--greenDk)" : "1.5px solid var(--border)",
-                background: isPaid ? "var(--greenLt)" : "transparent"
-              }}
           >
             {isPaid ? "\u2713" : ""}
           </button>;

@@ -661,7 +661,7 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
             <button
               onClick={autoCategorize}
               disabled={catBusy || isOffline || !aiCanRun(apiKey) || !parsedRows.some((r) => r.valid)}
-              title={isOffline ? "You're offline — categorising needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0}
+              title={isOffline ? "You're offline — categorising needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0}
               className="cf-btn cf-btn--secondary"
             >
               {catBusy ? "Categorising…" : "✦ Suggest categories"}

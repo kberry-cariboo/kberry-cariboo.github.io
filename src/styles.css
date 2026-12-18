@@ -418,6 +418,8 @@
         /* ── Shared form primitives (replaces 4 near-duplicate inline lbl/inp objects) ── */
         .field-label{font-family:var(--font-ui);font-size:var(--fs-xs);font-weight:600;color:var(--textMid);
           display:block;margin-bottom:var(--space-6);}
+        /* The quieter tail of a label: "Quick add — type it in words, optional". */
+        .field-label-note{font-weight:400;color:var(--textLt);}
         .field-input{font-family:var(--font-ui);font-size:var(--fs-sm);padding:var(--space-10) var(--space-12);
           border:1.5px solid var(--border);border-radius:var(--radius-8);
           background:var(--inputBg);color:var(--text);outline:none;width:100%;box-sizing:border-box;}
@@ -866,9 +868,13 @@
         .attach-label{display:inline-flex;align-items:center;gap:var(--space-6);font-size:var(--fs-xs);padding:var(--space-8) var(--space-14);
           border-radius:var(--radius-8);border:1px dashed var(--border);cursor:pointer;color:var(--textMid);
           background:var(--inputBg);}
+        /* Actions on this one date (skip, reset, delete), apart from the
+           Cancel/Save footer so neither row wraps. */
+        .oem-more-row{display:flex;gap:var(--space-8);flex-wrap:wrap;margin-top:var(--space-20);
+          padding-top:var(--space-16);border-top:1px solid var(--border);}
         .oem-footer-row{display:flex;gap:var(--space-10);justify-content:flex-end;margin-top:var(--space-20);flex-wrap:wrap;}
         .oem-reset-btn{font-size:var(--fs-sm);padding:var(--space-10) var(--space-16);border-radius:var(--radius-8);border:1px solid var(--amber);
-          cursor:pointer;background:transparent;color:var(--amberInk);margin-right:auto;}
+          cursor:pointer;background:transparent;color:var(--amberInk);}
         .oem-save-btn{font-weight:700;padding:var(--space-10) var(--space-24);}
         .household-onboard-wrap{min-height:100vh;background:var(--headerBg);display:flex;
           flex-direction:column;align-items:center;justify-content:center;padding:var(--space-24);font-family:var(--font-ui);}
@@ -1003,6 +1009,10 @@
           flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
           scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}
         .budget-subtabs-row::-webkit-scrollbar{display:none;}
+        /* Fade whichever end has more pills behind it (useScrollEdges). */
+        .budget-subtabs-row[data-more-end="true"]{mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);}
+        .budget-subtabs-row[data-more-start="true"]{mask-image:linear-gradient(to right,transparent,#000 40px);}
+        .budget-subtabs-row[data-more-start="true"][data-more-end="true"]{mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);}
         .budget-subtab-btn{font-size:var(--fs-xs);font-weight:600;padding:var(--space-8) var(--space-14);border-radius:var(--radius-20);
           border:none;cursor:pointer;white-space:nowrap;flex-shrink:0;}
         /* ── forms.js ── */
@@ -2150,6 +2160,14 @@
         .curve-compare-lines{display:flex;flex-wrap:wrap;gap:var(--space-4) var(--space-16);font-size:var(--fs-sm);color:var(--textMid);}
         .date-field{position:relative;display:flex;align-items:center;width:100%;min-width:0;}
         .date-field > .date-field-input{flex:1;min-width:0;width:100%;padding-right:44px;font-variant-numeric:tabular-nums;}
+        /* "Tue, Sep 22, 2026" drawn over the numeric text until the field is
+           focused (DateField). The input keeps its value; only its glyphs are
+           hidden, so caret, selection and typing are untouched. */
+        .date-field--friendly > .date-field-input{color:transparent;}
+        .date-field-display{position:absolute;left:var(--space-12);right:44px;top:50%;transform:translateY(-50%);
+          font-size:var(--fs-sm);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
+        .date-field--disabled .date-field-display{color:var(--textLt);}
+        .date-field:has(> .entries-date-input) .date-field-display{left:var(--space-8);font-size:var(--fs-xs);}
         .date-field-btn{position:absolute;right:var(--space-4);top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;
           width:32px;height:32px;border:0;border-radius:var(--radius-6);background:transparent;color:var(--textLt);cursor:pointer;}
         .date-field-btn:hover:not(:disabled){background:var(--inputBg);color:var(--text);}
@@ -2302,7 +2320,12 @@
         .upcoming-desktop-date{font-size:var(--fs-sm);color:var(--textMid);white-space:nowrap;}
         .upcoming-desktop-desc{font-size:var(--fs-sm);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .upcoming-desktop-amts{display:flex;align-items:center;gap:var(--space-10);flex-shrink:0;}
-        .paid-btn{width:22px;height:22px;min-width:22px;border-radius:var(--radius-circle);color:var(--greenDk);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-xs);line-height:1;padding:0;flex-shrink:0;}
+        /* The same square box the ledger rows use (.budget-card-checkbtn), so
+           "mark paid" looks like one control everywhere, not a circle here and
+           a square there. */
+        .paid-btn{width:22px;height:22px;min-width:22px;border-radius:var(--radius-6);border:1.5px solid var(--border);background:transparent;
+          color:var(--ink-on-accent);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-sm);line-height:1;padding:0;flex-shrink:0;}
+        .paid-btn[aria-pressed="true"]{background:var(--greenDk);border-color:var(--greenDk);}
         /* An empty circle alone does not say what it does (review §2.2). With
            a mouse, hovering a row names the action above its circle; with
            touch the circle's 44px halo is the affordance and nothing is
@@ -2628,8 +2651,21 @@
         /* align-items:flex-end so a segment shorter than the strip sits on
            the floor: the tops of the segments are the balance line, which is
            what gives the strip a shape on a household that never dips. */
-        .runway-bar{display:flex;align-items:flex-end;height:30px;border-radius:var(--radius-8);overflow:hidden;
+        .runway-bar{position:relative;display:flex;align-items:flex-end;height:56px;border-radius:var(--radius-8);overflow:hidden;
           border:1px solid var(--border);background:var(--bgCard);}
+        /* The figures the strip is a picture of: its low point and where it ends. */
+        .runway-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:var(--space-4) var(--space-12);
+          margin-bottom:var(--space-8);}
+        .runway-figs{font-size:var(--fs-xs);color:var(--textMid);}
+        .runway-figs strong{color:var(--text);font-weight:700;}
+        .runway-figs strong.c-red{color:var(--red);}
+        .runway-figs strong.c-amberInk{color:var(--amberInk);}
+        .runway-figs-sep{margin:0 var(--space-6);color:var(--textLt);}
+        /* The alert threshold, when it falls inside the range drawn. */
+        .runway-thresh{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--amberInk);pointer-events:none;}
+        /* The low point: a dot on the balance line. */
+        .runway-low{position:absolute;width:8px;height:8px;margin:0 0 -4px -4px;border-radius:var(--radius-circle);
+          background:var(--text);box-shadow:0 0 0 2px var(--bgCard);pointer-events:none;}
         .runway-seg{display:block;flex:1 1 0;min-width:0;height:100%;}
         .runway-scale{display:flex;justify-content:space-between;margin-top:var(--space-6);
           font-size:var(--fs-2xs);color:var(--textLt);}
@@ -4105,6 +4141,7 @@
         .fw-700{font-weight:700;}
         .text-center{text-align:center;}
         .lh-15{line-height:1.5;}
+        .line-through{text-decoration:line-through;}
         .va-middle{vertical-align:middle;}
         /* An icon leading a line of text: a hair of space and sat on the
            baseline rather than above it. */

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-Ieo0t0oTezpLQZI53dUGP0kBaQc0N5YN1OdiTNxYOZw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-Bkc36VdHXZrFVpjCVoAolZc28uFz5YCsNBkje7bdZxM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -460,6 +460,8 @@
         /* ── Shared form primitives (replaces 4 near-duplicate inline lbl/inp objects) ── */
         .field-label{font-family:var(--font-ui);font-size:var(--fs-xs);font-weight:600;color:var(--textMid);
           display:block;margin-bottom:var(--space-6);}
+        /* The quieter tail of a label: "Quick add — type it in words, optional". */
+        .field-label-note{font-weight:400;color:var(--textLt);}
         .field-input{font-family:var(--font-ui);font-size:var(--fs-sm);padding:var(--space-10) var(--space-12);
           border:1.5px solid var(--border);border-radius:var(--radius-8);
           background:var(--inputBg);color:var(--text);outline:none;width:100%;box-sizing:border-box;}
@@ -908,9 +910,13 @@
         .attach-label{display:inline-flex;align-items:center;gap:var(--space-6);font-size:var(--fs-xs);padding:var(--space-8) var(--space-14);
           border-radius:var(--radius-8);border:1px dashed var(--border);cursor:pointer;color:var(--textMid);
           background:var(--inputBg);}
+        /* Actions on this one date (skip, reset, delete), apart from the
+           Cancel/Save footer so neither row wraps. */
+        .oem-more-row{display:flex;gap:var(--space-8);flex-wrap:wrap;margin-top:var(--space-20);
+          padding-top:var(--space-16);border-top:1px solid var(--border);}
         .oem-footer-row{display:flex;gap:var(--space-10);justify-content:flex-end;margin-top:var(--space-20);flex-wrap:wrap;}
         .oem-reset-btn{font-size:var(--fs-sm);padding:var(--space-10) var(--space-16);border-radius:var(--radius-8);border:1px solid var(--amber);
-          cursor:pointer;background:transparent;color:var(--amberInk);margin-right:auto;}
+          cursor:pointer;background:transparent;color:var(--amberInk);}
         .oem-save-btn{font-weight:700;padding:var(--space-10) var(--space-24);}
         .household-onboard-wrap{min-height:100vh;background:var(--headerBg);display:flex;
           flex-direction:column;align-items:center;justify-content:center;padding:var(--space-24);font-family:var(--font-ui);}
@@ -1045,6 +1051,10 @@
           flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
           scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}
         .budget-subtabs-row::-webkit-scrollbar{display:none;}
+        /* Fade whichever end has more pills behind it (useScrollEdges). */
+        .budget-subtabs-row[data-more-end="true"]{mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);}
+        .budget-subtabs-row[data-more-start="true"]{mask-image:linear-gradient(to right,transparent,#000 40px);}
+        .budget-subtabs-row[data-more-start="true"][data-more-end="true"]{mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);}
         .budget-subtab-btn{font-size:var(--fs-xs);font-weight:600;padding:var(--space-8) var(--space-14);border-radius:var(--radius-20);
           border:none;cursor:pointer;white-space:nowrap;flex-shrink:0;}
         /* ── forms.js ── */
@@ -2192,6 +2202,14 @@
         .curve-compare-lines{display:flex;flex-wrap:wrap;gap:var(--space-4) var(--space-16);font-size:var(--fs-sm);color:var(--textMid);}
         .date-field{position:relative;display:flex;align-items:center;width:100%;min-width:0;}
         .date-field > .date-field-input{flex:1;min-width:0;width:100%;padding-right:44px;font-variant-numeric:tabular-nums;}
+        /* "Tue, Sep 22, 2026" drawn over the numeric text until the field is
+           focused (DateField). The input keeps its value; only its glyphs are
+           hidden, so caret, selection and typing are untouched. */
+        .date-field--friendly > .date-field-input{color:transparent;}
+        .date-field-display{position:absolute;left:var(--space-12);right:44px;top:50%;transform:translateY(-50%);
+          font-size:var(--fs-sm);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
+        .date-field--disabled .date-field-display{color:var(--textLt);}
+        .date-field:has(> .entries-date-input) .date-field-display{left:var(--space-8);font-size:var(--fs-xs);}
         .date-field-btn{position:absolute;right:var(--space-4);top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;
           width:32px;height:32px;border:0;border-radius:var(--radius-6);background:transparent;color:var(--textLt);cursor:pointer;}
         .date-field-btn:hover:not(:disabled){background:var(--inputBg);color:var(--text);}
@@ -2344,7 +2362,12 @@
         .upcoming-desktop-date{font-size:var(--fs-sm);color:var(--textMid);white-space:nowrap;}
         .upcoming-desktop-desc{font-size:var(--fs-sm);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .upcoming-desktop-amts{display:flex;align-items:center;gap:var(--space-10);flex-shrink:0;}
-        .paid-btn{width:22px;height:22px;min-width:22px;border-radius:var(--radius-circle);color:var(--greenDk);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-xs);line-height:1;padding:0;flex-shrink:0;}
+        /* The same square box the ledger rows use (.budget-card-checkbtn), so
+           "mark paid" looks like one control everywhere, not a circle here and
+           a square there. */
+        .paid-btn{width:22px;height:22px;min-width:22px;border-radius:var(--radius-6);border:1.5px solid var(--border);background:transparent;
+          color:var(--ink-on-accent);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-sm);line-height:1;padding:0;flex-shrink:0;}
+        .paid-btn[aria-pressed="true"]{background:var(--greenDk);border-color:var(--greenDk);}
         /* An empty circle alone does not say what it does (review §2.2). With
            a mouse, hovering a row names the action above its circle; with
            touch the circle's 44px halo is the affordance and nothing is
@@ -2670,8 +2693,21 @@
         /* align-items:flex-end so a segment shorter than the strip sits on
            the floor: the tops of the segments are the balance line, which is
            what gives the strip a shape on a household that never dips. */
-        .runway-bar{display:flex;align-items:flex-end;height:30px;border-radius:var(--radius-8);overflow:hidden;
+        .runway-bar{position:relative;display:flex;align-items:flex-end;height:56px;border-radius:var(--radius-8);overflow:hidden;
           border:1px solid var(--border);background:var(--bgCard);}
+        /* The figures the strip is a picture of: its low point and where it ends. */
+        .runway-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:var(--space-4) var(--space-12);
+          margin-bottom:var(--space-8);}
+        .runway-figs{font-size:var(--fs-xs);color:var(--textMid);}
+        .runway-figs strong{color:var(--text);font-weight:700;}
+        .runway-figs strong.c-red{color:var(--red);}
+        .runway-figs strong.c-amberInk{color:var(--amberInk);}
+        .runway-figs-sep{margin:0 var(--space-6);color:var(--textLt);}
+        /* The alert threshold, when it falls inside the range drawn. */
+        .runway-thresh{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--amberInk);pointer-events:none;}
+        /* The low point: a dot on the balance line. */
+        .runway-low{position:absolute;width:8px;height:8px;margin:0 0 -4px -4px;border-radius:var(--radius-circle);
+          background:var(--text);box-shadow:0 0 0 2px var(--bgCard);pointer-events:none;}
         .runway-seg{display:block;flex:1 1 0;min-width:0;height:100%;}
         .runway-scale{display:flex;justify-content:space-between;margin-top:var(--space-6);
           font-size:var(--fs-2xs);color:var(--textLt);}
@@ -4147,6 +4183,7 @@
         .fw-700{font-weight:700;}
         .text-center{text-align:center;}
         .lh-15{line-height:1.5;}
+        .line-through{text-decoration:line-through;}
         .va-middle{vertical-align:middle;}
         /* An icon leading a line of text: a hair of space and sat on the
            baseline rather than above it. */
@@ -9284,7 +9321,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function aiErrorMessage(e) {
     const msg = e && e.message || "Unknown error";
     if (e && e.code === "no_transport") {
-      return "No AI access configured. Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function.";
+      return "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI.";
     }
     if (e && e.code === "refusal") {
       return "Claude declined to answer this one. Try again, or adjust the data you're sending.";
@@ -9540,6 +9577,212 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     return { patch, note };
   }
 
+  // src/lib/date-field.ts
+  var pad = (n, w = 2) => String(n).padStart(w, "0");
+  var cache = {};
+  function datePattern(locale = "en-CA") {
+    if (cache[locale]) return cache[locale];
+    let order = ["y", "m", "d"];
+    let sep = "-";
+    try {
+      const parts = new Intl.DateTimeFormat(locale, { year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(2026, 8, 3));
+      const o = parts.filter((p) => p.type === "year" || p.type === "month" || p.type === "day").map((p) => p.type[0]);
+      const lit = parts.find((p) => p.type === "literal");
+      if (o.length === 3) order = o;
+      if (lit) sep = lit.value.trim() || lit.value;
+    } catch (e) {
+    }
+    const word = { y: "yyyy", m: "mm", d: "dd" };
+    return cache[locale] = { order, sep, placeholder: order.map((k) => word[k]).join(sep) };
+  }
+  function isRealDate(y, m, d) {
+    if (!(y >= 1e3 && y <= 9999 && m >= 1 && m <= 12 && d >= 1)) return false;
+    return d <= new Date(y, m, 0).getDate();
+  }
+  function formatDateField(iso4, locale = "en-CA") {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso4 || ""));
+    if (!m) return "";
+    const p = datePattern(locale);
+    const v = { y: m[1], m: m[2], d: m[3] };
+    return p.order.map((k) => v[k]).join(p.sep);
+  }
+  function parseDateField(text2, locale = "en-CA") {
+    const s = String(text2 || "").trim();
+    if (!s) return null;
+    const p = datePattern(locale);
+    let parts = null;
+    let order = p.order;
+    const iso4 = /^(\d{4})[-./ ](\d{1,2})[-./ ](\d{1,2})$/.exec(s);
+    if (iso4) {
+      parts = iso4.slice(1);
+      order = ["y", "m", "d"];
+    } else if (/^\d{8}$/.test(s)) {
+      const w = { y: 4, m: 2, d: 2 };
+      let i = 0;
+      parts = p.order.map((k) => {
+        const x = s.slice(i, i + w[k]);
+        i += w[k];
+        return x;
+      });
+    } else {
+      const m = /^(\d{1,4})[-./ ]+(\d{1,4})[-./ ]+(\d{1,4})$/.exec(s);
+      if (m) parts = m.slice(1);
+    }
+    if (!parts) return null;
+    const v = {};
+    for (let i = 0; i < 3; i++) {
+      if (order[i] === "y" && parts[i].length !== 4) return null;
+      if (order[i] !== "y" && parts[i].length > 2) return null;
+      v[order[i]] = Number(parts[i]);
+    }
+    if (!isRealDate(v.y, v.m, v.d)) return null;
+    return `${pad(v.y, 4)}-${pad(v.m)}-${pad(v.d)}`;
+  }
+  function maskDateDigits(digits, locale = "en-CA") {
+    const p = datePattern(locale);
+    const w = { y: 4, m: 2, d: 2 };
+    let out = "";
+    let i = 0;
+    for (let k = 0; k < 3 && i < digits.length; k++) {
+      const part = digits.slice(i, i + w[p.order[k]]);
+      i += part.length;
+      out += part;
+      if (part.length === w[p.order[k]] && k < 2) out += p.sep;
+    }
+    return out;
+  }
+  function autoSeparate(prev, next, locale = "en-CA", atEnd = true) {
+    if (atEnd && next.length === prev.length + 1 && next.startsWith(prev) && /[-./ ]$/.test(next) && prev.endsWith(datePattern(locale).sep) && prev === maskDateDigits(prev.replace(/\D/g, ""), locale)) return prev;
+    if (!atEnd || next.length !== prev.length + 1 || !next.startsWith(prev) || !/\d$/.test(next)) return next;
+    const prevDigits = prev.replace(/\D/g, "");
+    const masked = maskDateDigits(prevDigits, locale);
+    if (prev !== masked && prev !== masked.slice(0, -datePattern(locale).sep.length)) return next;
+    const digits = prevDigits + next.slice(-1);
+    return digits.length > 8 ? next : maskDateDigits(digits, locale);
+  }
+
+  // src/components/date-field.tsx
+  function friendlyDate(iso4, locale) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso4 || ""));
+    if (!m) return "";
+    try {
+      return new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    } catch (e) {
+      return iso4;
+    }
+  }
+  function DateField({ value, onChange, id, className = "field-input", min, max, disabled, autoFocus, placeholder, ...aria }) {
+    const locale = _money.locale;
+    const pat = datePattern(locale);
+    const pickerName = aria["aria-label"] ? `Open calendar for ${aria["aria-label"]}` : "Open calendar";
+    const [text2, setText] = useState(() => formatDateField(value, locale));
+    const [editing, setEditing] = useState(false);
+    const [bad, setBad] = useState(false);
+    const nativeRef = useRef(null);
+    useEffect(() => {
+      if (!editing) {
+        setText(formatDateField(value, locale));
+        setBad(false);
+      }
+    }, [value, locale, editing]);
+    const emit = (iso4) => {
+      if (onChange && iso4 !== value) onChange({ target: { value: iso4 } });
+    };
+    const onText = (e) => {
+      const el = e.target;
+      const t = autoSeparate(text2, el.value, locale, el.selectionStart === el.value.length);
+      setText(t);
+      setBad(false);
+      if (!t.trim()) {
+        emit("");
+        return;
+      }
+      const iso4 = parseDateField(t, locale);
+      if (iso4) emit(iso4);
+    };
+    const onBlur = () => {
+      setEditing(false);
+      if (!text2.trim()) return;
+      const iso4 = parseDateField(text2, locale);
+      if (iso4) {
+        setText(formatDateField(iso4, locale));
+        setBad(false);
+      } else setBad(true);
+    };
+    const openPicker = () => {
+      const n = nativeRef.current;
+      if (!n) return;
+      n.value = value || "";
+      try {
+        if (typeof n.showPicker === "function") {
+          n.showPicker();
+          return;
+        }
+      } catch (err) {
+      }
+      n.focus();
+      n.click();
+    };
+    const friendly = friendlyDate(value, locale);
+    const showFriendly = !editing && !bad && !!friendly && text2 === formatDateField(value, locale);
+    return /* @__PURE__ */ React.createElement(
+      "span",
+      { className: "date-field" + (disabled ? " date-field--disabled" : "") + (showFriendly ? " date-field--friendly" : "") },
+      /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          ...aria,
+          id,
+          type: "text",
+          inputMode: "numeric",
+          autoComplete: "off",
+          autoFocus,
+          className: className + " date-field-input",
+          placeholder: editing ? pat.placeholder : placeholder || pat.placeholder,
+          value: text2,
+          disabled,
+          "aria-invalid": bad || void 0,
+          title: bad ? `Type a date as ${pat.placeholder}` : void 0,
+          onFocus: () => setEditing(true),
+          onChange: onText,
+          onBlur,
+          onKeyDown: (e) => {
+            if (e.key === "ArrowDown" && e.altKey) {
+              e.preventDefault();
+              openPicker();
+            }
+          }
+        }
+      ),
+      // The readable form sits over the typed one until the field is
+      // focused. An overlay rather than a swapped value: changing the value on
+      // focus raced with typing that starts at once (a paste, autofill) and
+      // left the new text appended to the old.
+      showFriendly && /* @__PURE__ */ React.createElement("span", { className: "date-field-display", "aria-hidden": "true" }, friendly),
+      /* @__PURE__ */ React.createElement("button", { type: "button", className: "date-field-btn", "aria-label": pickerName, title: pickerName, disabled, onClick: openPicker }, /* @__PURE__ */ React.createElement(Icon, { name: "calendar", size: 16 })),
+      /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          ref: nativeRef,
+          type: "date",
+          className: "date-field-native",
+          tabIndex: -1,
+          "aria-hidden": "true",
+          "aria-label": pickerName + " picker",
+          min,
+          max,
+          defaultValue: value || "",
+          onChange: (e) => {
+            const iso4 = e.target.value;
+            setText(formatDateField(iso4, locale));
+            setBad(false);
+            emit(iso4);
+          }
+        }
+      )
+    );
+  }
+
   // src/components/misc-ui.tsx
   function SyncDivergenceModal({ divergence, onKeepLocal, onUseCloud }) {
     const [busy, setBusy] = useState(false);
@@ -9647,8 +9890,10 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
         return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("rect", { x: 3, y: 3, width: 7, height: 7, rx: 1 }), /* @__PURE__ */ React.createElement("rect", { x: 14, y: 3, width: 7, height: 7, rx: 1 }), /* @__PURE__ */ React.createElement("rect", { x: 3, y: 14, width: 7, height: 7, rx: 1 }), /* @__PURE__ */ React.createElement("rect", { x: 14, y: 14, width: 7, height: 7, rx: 1 }));
       case "day":
         return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("rect", { x: 4, y: 4, width: 16, height: 16, rx: 2 }), /* @__PURE__ */ React.createElement("line", { x1: 4, y1: 9.5, x2: 20, y2: 9.5 }), /* @__PURE__ */ React.createElement("circle", { cx: 12, cy: 15, r: 1.6, fill: "currentColor", stroke: "none" }));
-      case "scale":
-        return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("line", { x1: 6, y1: 20, x2: 6, y2: 10 }), /* @__PURE__ */ React.createElement("line", { x1: 12, y1: 20, x2: 12, y2: 4 }), /* @__PURE__ */ React.createElement("line", { x1: 18, y1: 20, x2: 18, y2: 14 }));
+      // Envelopes: a sealed envelope, so it no longer shares a bar-chart
+      // glyph with Reports.
+      case "envelope":
+        return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("rect", { x: 3, y: 5, width: 18, height: 14, rx: 2 }), /* @__PURE__ */ React.createElement("polyline", { points: "3,7 12,13 21,7" }));
       case "trending-up":
         return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("polyline", { points: "3,17 9,11 13,15 21,7" }), /* @__PURE__ */ React.createElement("polyline", { points: "15,7 21,7 21,13" }));
       case "file-list":
@@ -9846,7 +10091,7 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
       { id: "today", icon: "home", label: "Today" },
       { id: "flow", icon: "trending-up", label: "Flow" },
       { compose: true, icon: "plus", label: "Add" },
-      { id: "envelopes", icon: "scale", label: "Envelopes" },
+      { id: "envelopes", icon: "envelope", label: "Envelopes" },
       { id: "plan", icon: "target", label: "Plan" }
     ];
     return /* @__PURE__ */ React.createElement("nav", { className: "cf-bottomnav", "aria-label": "Primary", "data-noprint": true }, items.map((it) => it.compose ? /* @__PURE__ */ React.createElement(
@@ -9973,6 +10218,8 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     const evYear = ev.date ? ev.date.getFullYear() : (/* @__PURE__ */ new Date()).getFullYear();
     const monthNum = parseInt(month, 10);
     const maxDay = daysInMonth(isNaN(monthNum) ? ev.month : monthNum, evYear);
+    const pad22 = (n) => String(n).padStart(2, "0");
+    const occIso = `${evYear}-${pad22((isNaN(monthNum) ? ev.month : monthNum) + 1)}-${pad22(parseInt(day2, 10) || ev.day)}`;
     const [notes, setNotes] = useState(ev.notes || (orig.notes || ""));
     const [attachment, setAttachment] = useState(ev.attachment || null);
     const [err, setErr] = useState("");
@@ -10037,6 +10284,7 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
           return;
         }
       }
+      if (dayErr) return;
       const a = dollarsToCents(amount);
       const dNum = parseInt(day2, 10);
       if (isNaN(dNum) || dNum < 1 || dNum > maxDay) {
@@ -10063,205 +10311,187 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
       window.addEventListener("keydown", h);
       return () => window.removeEventListener("keydown", h);
     }, [onCancel]);
-    return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Edit occurrence" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card oem-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: onCancel }), /* @__PURE__ */ React.createElement("div", { className: "oem-header-row" }, /* @__PURE__ */ React.createElement("div", { className: "oem-title" }, "Edit — ", MONTHS[ev.month], " ", ev.day, ev.depositShifted && /* @__PURE__ */ React.createElement(
-      HelpTip,
-      {
-        icon: "↤",
-        variant: "mark",
-        label: "Deposit date",
-        text: depositShiftNote(ev)
-      }
-    )), /* @__PURE__ */ React.createElement("button", { onClick: onCancel, "aria-label": "Close", className: "cf-close-x" }, "✕")), editedBy && editedBy !== "you" && /* @__PURE__ */ React.createElement("div", { className: "oem-editedby" }, "Last edited by ", editedBy, ev._savedAt ? ` on ${new Date(ev._savedAt).toLocaleDateString()}` : ""), /* @__PURE__ */ React.createElement("div", { className: "oem-hint" }, "Changes apply to this date only.", orig.repeats && onEditEntry && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onEditEntry, className: "ai-settings-link" }, "Edit the recurring entry instead →"))), /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-14" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-desc" }, "Description"), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        id: "oem-desc",
-        autoFocus: autoFocusOnDesktop(),
-        className: inpCls(false),
-        value: desc,
-        onChange: (e) => setDesc(e.target.value),
-        onKeyDown: (e) => {
-          if (e.key === "Enter") save();
-        }
-      }
-    )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-amount" }, "Amount $", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        id: "oem-amount",
-        type: "number",
-        inputMode: "decimal",
-        step: "0.01",
-        className: inpCls(!!err),
-        value: amount,
-        onChange: (e) => {
-          setAmount(e.target.value);
-          setErr("");
-        },
-        onKeyDown: (e) => {
-          if (e.key === "Enter") save();
-        }
-      }
-    ), err && /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, err)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
-      FieldLabel,
-      {
-        className: lblCls,
-        htmlFor: "oem-actual-amount",
-        helpLabel: "Actual Amount Paid",
-        help: "Leave blank if you paid the scheduled amount. Filling it in records what actually left the account — the running balance and Budget vs Actual follow it, while the scheduled amount above stays as planned for every other date."
-      },
-      "Actual Amount Paid"
-    ), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        id: "oem-actual-amount",
-        type: "number",
-        inputMode: "decimal",
-        step: "0.01",
-        placeholder: `Same as scheduled ($${amount || "0.00"})`,
-        className: inpCls(!!actualErr),
-        value: actualAmount,
-        onChange: (e) => {
-          setActualAmount(e.target.value);
-          setActualErr("");
-        },
-        onKeyDown: (e) => {
-          if (e.key === "Enter") save();
-        }
-      }
-    ), actualErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, actualErr)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10" }, /* @__PURE__ */ React.createElement("div", { className: "flex-55" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-month" }, "Month"), /* @__PURE__ */ React.createElement(
-      "select",
-      {
-        id: "oem-month",
-        className: "field-input",
-        value: month,
-        onChange: (e) => {
-          setMonth(e.target.value);
-          setDayErr("");
-        }
-      },
-      MONTHS.map((mn, mi) => /* @__PURE__ */ React.createElement("option", { key: mn, value: String(mi) }, mn, " ", evYear))
-    )), /* @__PURE__ */ React.createElement("div", { className: "flex-45" }, /* @__PURE__ */ React.createElement(
-      FieldLabel,
-      {
-        className: lblCls,
-        htmlFor: "oem-day",
-        helpLabel: "Day",
-        helpAlign: "end",
-        help: `1–${maxDay} for this month. Setting a date here moves this one occurrence and nothing else — the same as dragging the row to a new date in the grid.`
-      },
-      "Day",
-      /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")
-    ), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        id: "oem-day",
-        type: "number",
-        inputMode: "numeric",
-        min: 1,
-        max: maxDay,
-        step: "1",
-        className: inpCls(!!dayErr),
-        value: day2,
-        onChange: (e) => {
-          setDay(e.target.value);
-          setDayErr("");
-        },
-        onKeyDown: (e) => {
-          if (e.key === "Enter") save();
-        }
-      }
-    ))), dayErr ? /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, dayErr) : monthNum !== ev.month ? (
-      // Kept inline rather than moved into the help tip: this isn't help,
-      // it's the consequence of the change the user just made to the month
-      // dropdown, and it has to be seen without going looking for it.
-      /* @__PURE__ */ React.createElement("div", { className: "field-hint-text" }, `Moves this occurrence to ${MONTHS[isNaN(monthNum) ? ev.month : monthNum]}`)
-    ) : null), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-notes" }, "Notes"), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        id: "oem-notes",
-        className: inpCls(false),
-        value: notes,
-        onChange: (e) => setNotes(e.target.value),
-        onKeyDown: (e) => {
-          if (e.key === "Enter") save();
-        }
-      }
-    )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls }, "Receipt / Photo"), attachment ? /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, /* @__PURE__ */ React.createElement(
-      "img",
-      {
-        src: attachment,
-        alt: "attachment",
-        className: "oem-attach-img",
-        onClick: () => setLightbox(true)
-      }
-    ), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        type: "button",
-        onClick: readReceipt,
-        disabled: scanBusy || isOffline || !aiCanRun(apiKey),
-        title: isOffline ? "You're offline — reading a receipt needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0,
-        className: "cf-btn cf-btn--secondary cf-btn--tiny"
-      },
-      scanBusy ? "Reading…" : "✦ Read receipt"
-    ), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setAttachment(null), className: "oem-remove-btn" }, "Remove")), (scanErr || scanNote) && /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Edit occurrence" }, /* @__PURE__ */ React.createElement(
       "div",
-      {
-        className: (scanErr ? "field-error-text" : "field-hint-text") + " basis-full"
-      },
-      scanErr || scanNote
-    ), lightbox && /* @__PURE__ */ React.createElement(ReceiptLightbox, { src: attachment, onClose: () => setLightbox(false) })) : /* @__PURE__ */ React.createElement(
-      "div",
-      {
-        className: "cf-row cf-gap-8 cf-wrap"
-      },
-      /* @__PURE__ */ React.createElement("label", { className: "attach-camera attach-label" }, /* @__PURE__ */ React.createElement(Icon, { name: "camera", size: 14 }), "Take photo", /* @__PURE__ */ React.createElement(
+      { className: "modal-card oem-card", onClick: (e) => e.stopPropagation() },
+      /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: onCancel }),
+      /* @__PURE__ */ React.createElement("div", { className: "oem-header-row" }, /* @__PURE__ */ React.createElement("div", { className: "oem-title" }, "Edit — ", MONTHS[ev.month], " ", ev.day, ev.depositShifted && /* @__PURE__ */ React.createElement(
+        HelpTip,
+        {
+          icon: "↤",
+          variant: "mark",
+          label: "Deposit date",
+          text: depositShiftNote(ev)
+        }
+      )), /* @__PURE__ */ React.createElement("button", { onClick: onCancel, "aria-label": "Close", className: "cf-close-x" }, "✕")),
+      editedBy && editedBy !== "you" && /* @__PURE__ */ React.createElement("div", { className: "oem-editedby" }, "Last edited by ", editedBy, ev._savedAt ? ` on ${new Date(ev._savedAt).toLocaleDateString()}` : ""),
+      /* @__PURE__ */ React.createElement("div", { className: "oem-hint" }, "Changes apply to this date only.", orig.repeats && onEditEntry && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onEditEntry, className: "ai-settings-link" }, "Edit the recurring entry instead →"))),
+      /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-14" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-desc" }, "Description"), /* @__PURE__ */ React.createElement(
         "input",
         {
-          type: "file",
-          accept: "image/*",
-          capture: "environment",
-          onChange: attachFile,
-          className: "hidden"
+          id: "oem-desc",
+          autoFocus: autoFocusOnDesktop(),
+          className: inpCls(false),
+          value: desc,
+          onChange: (e) => setDesc(e.target.value),
+          onKeyDown: (e) => {
+            if (e.key === "Enter") save();
+          }
         }
-      )),
-      /* @__PURE__ */ React.createElement("label", { className: "attach-label" }, /* @__PURE__ */ React.createElement(Icon, { name: "paperclip", size: 14 }), "From gallery", /* @__PURE__ */ React.createElement(
+      )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-amount" }, "Amount scheduled", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
         "input",
         {
-          type: "file",
-          accept: "image/*",
-          onChange: attachFile,
-          className: "hidden"
+          id: "oem-amount",
+          type: "number",
+          inputMode: "decimal",
+          step: "0.01",
+          className: inpCls(!!err),
+          value: amount,
+          onChange: (e) => {
+            setAmount(e.target.value);
+            setErr("");
+          },
+          onKeyDown: (e) => {
+            if (e.key === "Enter") save();
+          }
         }
-      ))
-    ))), (() => {
-      const hasReset = ev.isOverride && onReset;
-      const lastLeading = onSkip ? "skip" : hasReset ? "reset" : onDelete ? "delete" : null;
-      return /* @__PURE__ */ React.createElement("div", { className: "oem-footer-row" }, onDelete && /* @__PURE__ */ React.createElement(
+      ), err && /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, err)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+        FieldLabel,
+        {
+          className: lblCls,
+          htmlFor: "oem-actual-amount",
+          helpLabel: "Amount paid",
+          help: "Leave blank if you paid the scheduled amount. Filling it in records what actually left the account — the running balance and Budget vs Actual follow it, while the scheduled amount above stays as planned for every other date."
+        },
+        "Amount paid"
+      ), /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          id: "oem-actual-amount",
+          type: "number",
+          inputMode: "decimal",
+          step: "0.01",
+          placeholder: `Same as scheduled ($${amount || "0.00"})`,
+          className: inpCls(!!actualErr),
+          value: actualAmount,
+          onChange: (e) => {
+            setActualAmount(e.target.value);
+            setActualErr("");
+          },
+          onKeyDown: (e) => {
+            if (e.key === "Enter") save();
+          }
+        }
+      ), actualErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, actualErr)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+        FieldLabel,
+        {
+          className: lblCls,
+          htmlFor: "oem-date",
+          helpLabel: "Date",
+          help: `Any day in ${evYear}. Changing it moves this one occurrence and nothing else — the same as dragging the row to a new date in the list.`
+        },
+        "Date",
+        /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")
+      ), /* @__PURE__ */ React.createElement(
+        DateField,
+        {
+          id: "oem-date",
+          className: inpCls(!!dayErr),
+          value: occIso,
+          min: `${evYear}-01-01`,
+          max: `${evYear}-12-31`,
+          onChange: (e) => {
+            const iso4 = e.target.value;
+            const mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso4 || "");
+            if (!mm) return;
+            if (Number(mm[1]) !== evYear) {
+              setDayErr(`Pick a date in ${evYear}. To move it to another year, edit the recurring entry.`);
+              return;
+            }
+            setMonth(String(Number(mm[2]) - 1));
+            setDay(String(Number(mm[3])));
+            setDayErr("");
+          }
+        }
+      ), dayErr ? /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, dayErr) : monthNum !== ev.month ? (
+        // Kept inline rather than moved into the help tip: it is the
+        // consequence of the change the user just made, and has to be seen
+        // without going looking for it.
+        /* @__PURE__ */ React.createElement("div", { className: "field-hint-text" }, `Moves this occurrence to ${MONTHS[isNaN(monthNum) ? ev.month : monthNum]}`)
+      ) : null), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-notes" }, "Notes"), /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          id: "oem-notes",
+          className: inpCls(false),
+          value: notes,
+          onChange: (e) => setNotes(e.target.value),
+          onKeyDown: (e) => {
+            if (e.key === "Enter") save();
+          }
+        }
+      )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls }, "Receipt / Photo"), attachment ? /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, /* @__PURE__ */ React.createElement(
+        "img",
+        {
+          src: attachment,
+          alt: "attachment",
+          className: "oem-attach-img",
+          onClick: () => setLightbox(true)
+        }
+      ), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, /* @__PURE__ */ React.createElement(
         "button",
         {
-          onClick: onDelete,
-          className: "cf-btn cf-btn--danger",
-          style: { marginRight: lastLeading === "delete" ? "auto" : 0 }
+          type: "button",
+          onClick: readReceipt,
+          disabled: scanBusy || isOffline || !aiCanRun(apiKey),
+          title: isOffline ? "You're offline — reading a receipt needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0,
+          className: "cf-btn cf-btn--secondary cf-btn--tiny"
         },
-        "Delete…"
-      ), hasReset && /* @__PURE__ */ React.createElement(
-        "button",
+        scanBusy ? "Reading…" : "✦ Read receipt"
+      ), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setAttachment(null), className: "oem-remove-btn" }, "Remove")), (scanErr || scanNote) && /* @__PURE__ */ React.createElement(
+        "div",
         {
-          onClick: onReset,
-          className: "oem-reset-btn",
-          style: { marginRight: lastLeading === "reset" ? "auto" : 0 }
+          className: (scanErr ? "field-error-text" : "field-hint-text") + " basis-full"
         },
-        "↺ Reset entry"
-      ), onSkip && /* @__PURE__ */ React.createElement(
+        scanErr || scanNote
+      ), lightbox && /* @__PURE__ */ React.createElement(ReceiptLightbox, { src: attachment, onClose: () => setLightbox(false) })) : /* @__PURE__ */ React.createElement(
+        "div",
+        {
+          className: "cf-row cf-gap-8 cf-wrap"
+        },
+        /* @__PURE__ */ React.createElement("label", { className: "attach-camera attach-label" }, /* @__PURE__ */ React.createElement(Icon, { name: "camera", size: 14 }), "Take photo", /* @__PURE__ */ React.createElement(
+          "input",
+          {
+            type: "file",
+            accept: "image/*",
+            capture: "environment",
+            onChange: attachFile,
+            className: "hidden"
+          }
+        )),
+        /* @__PURE__ */ React.createElement("label", { className: "attach-label" }, /* @__PURE__ */ React.createElement(Icon, { name: "paperclip", size: 14 }), "From gallery", /* @__PURE__ */ React.createElement(
+          "input",
+          {
+            type: "file",
+            accept: "image/*",
+            onChange: attachFile,
+            className: "hidden"
+          }
+        ))
+      ))),
+      // The actions on this one date sit in their own row above the
+      // footer. Sharing the footer with Cancel and Save wrapped it onto two
+      // rows on a phone, which left Save alone on the second.
+      (onSkip || onDelete || ev.isOverride) && /* @__PURE__ */ React.createElement("div", { className: "oem-more-row", role: "group", "aria-label": "This date" }, onSkip && /* @__PURE__ */ React.createElement(
         "button",
         {
           onClick: onSkip,
-          className: "cf-btn cf-btn--secondary mr-auto",
+          className: "cf-btn cf-btn--secondary",
           title: "Remove just this date — the recurring entry keeps going"
         },
         "⏭ Skip this date"
-      ), /* @__PURE__ */ React.createElement("button", { onClick: onCancel, className: "cf-btn cf-btn--secondary" }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: save, className: "cf-btn cf-btn--primary oem-save-btn" }, "Save"));
-    })()));
+      ), ev.isOverride && /* @__PURE__ */ React.createElement("button", { onClick: onReset, className: "oem-reset-btn" }, "↺ Reset entry"), onDelete && /* @__PURE__ */ React.createElement("button", { onClick: onDelete, className: "cf-btn cf-btn--danger" }, "Delete…")),
+      /* @__PURE__ */ React.createElement("div", { className: "oem-footer-row" }, /* @__PURE__ */ React.createElement("button", { onClick: onCancel, className: "cf-btn cf-btn--secondary" }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: save, className: "cf-btn cf-btn--primary oem-save-btn" }, "Save"))
+    ));
   }
   function HouseholdOnboardingView({ email, createHousehold, joinHousehold, signOut }) {
     const [mode, setMode] = useState("create");
@@ -10625,190 +10855,6 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     return "";
   }
 
-  // src/lib/date-field.ts
-  var pad = (n, w = 2) => String(n).padStart(w, "0");
-  var cache = {};
-  function datePattern(locale = "en-CA") {
-    if (cache[locale]) return cache[locale];
-    let order = ["y", "m", "d"];
-    let sep = "-";
-    try {
-      const parts = new Intl.DateTimeFormat(locale, { year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(2026, 8, 3));
-      const o = parts.filter((p) => p.type === "year" || p.type === "month" || p.type === "day").map((p) => p.type[0]);
-      const lit = parts.find((p) => p.type === "literal");
-      if (o.length === 3) order = o;
-      if (lit) sep = lit.value.trim() || lit.value;
-    } catch (e) {
-    }
-    const word = { y: "yyyy", m: "mm", d: "dd" };
-    return cache[locale] = { order, sep, placeholder: order.map((k) => word[k]).join(sep) };
-  }
-  function isRealDate(y, m, d) {
-    if (!(y >= 1e3 && y <= 9999 && m >= 1 && m <= 12 && d >= 1)) return false;
-    return d <= new Date(y, m, 0).getDate();
-  }
-  function formatDateField(iso4, locale = "en-CA") {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso4 || ""));
-    if (!m) return "";
-    const p = datePattern(locale);
-    const v = { y: m[1], m: m[2], d: m[3] };
-    return p.order.map((k) => v[k]).join(p.sep);
-  }
-  function parseDateField(text2, locale = "en-CA") {
-    const s = String(text2 || "").trim();
-    if (!s) return null;
-    const p = datePattern(locale);
-    let parts = null;
-    let order = p.order;
-    const iso4 = /^(\d{4})[-./ ](\d{1,2})[-./ ](\d{1,2})$/.exec(s);
-    if (iso4) {
-      parts = iso4.slice(1);
-      order = ["y", "m", "d"];
-    } else if (/^\d{8}$/.test(s)) {
-      const w = { y: 4, m: 2, d: 2 };
-      let i = 0;
-      parts = p.order.map((k) => {
-        const x = s.slice(i, i + w[k]);
-        i += w[k];
-        return x;
-      });
-    } else {
-      const m = /^(\d{1,4})[-./ ]+(\d{1,4})[-./ ]+(\d{1,4})$/.exec(s);
-      if (m) parts = m.slice(1);
-    }
-    if (!parts) return null;
-    const v = {};
-    for (let i = 0; i < 3; i++) {
-      if (order[i] === "y" && parts[i].length !== 4) return null;
-      if (order[i] !== "y" && parts[i].length > 2) return null;
-      v[order[i]] = Number(parts[i]);
-    }
-    if (!isRealDate(v.y, v.m, v.d)) return null;
-    return `${pad(v.y, 4)}-${pad(v.m)}-${pad(v.d)}`;
-  }
-  function maskDateDigits(digits, locale = "en-CA") {
-    const p = datePattern(locale);
-    const w = { y: 4, m: 2, d: 2 };
-    let out = "";
-    let i = 0;
-    for (let k = 0; k < 3 && i < digits.length; k++) {
-      const part = digits.slice(i, i + w[p.order[k]]);
-      i += part.length;
-      out += part;
-      if (part.length === w[p.order[k]] && k < 2) out += p.sep;
-    }
-    return out;
-  }
-  function autoSeparate(prev, next, locale = "en-CA", atEnd = true) {
-    if (atEnd && next.length === prev.length + 1 && next.startsWith(prev) && /[-./ ]$/.test(next) && prev.endsWith(datePattern(locale).sep) && prev === maskDateDigits(prev.replace(/\D/g, ""), locale)) return prev;
-    if (!atEnd || next.length !== prev.length + 1 || !next.startsWith(prev) || !/\d$/.test(next)) return next;
-    const prevDigits = prev.replace(/\D/g, "");
-    const masked = maskDateDigits(prevDigits, locale);
-    if (prev !== masked && prev !== masked.slice(0, -datePattern(locale).sep.length)) return next;
-    const digits = prevDigits + next.slice(-1);
-    return digits.length > 8 ? next : maskDateDigits(digits, locale);
-  }
-
-  // src/components/date-field.tsx
-  function DateField({ value, onChange, id, className = "field-input", min, max, disabled, autoFocus, ...aria }) {
-    const locale = _money.locale;
-    const pat = datePattern(locale);
-    const pickerName = aria["aria-label"] ? `Open calendar for ${aria["aria-label"]}` : "Open calendar";
-    const [text2, setText] = useState(() => formatDateField(value, locale));
-    const [editing, setEditing] = useState(false);
-    const [bad, setBad] = useState(false);
-    const nativeRef = useRef(null);
-    useEffect(() => {
-      if (!editing) {
-        setText(formatDateField(value, locale));
-        setBad(false);
-      }
-    }, [value, locale, editing]);
-    const emit = (iso4) => {
-      if (onChange && iso4 !== value) onChange({ target: { value: iso4 } });
-    };
-    const onText = (e) => {
-      const el = e.target;
-      const t = autoSeparate(text2, el.value, locale, el.selectionStart === el.value.length);
-      setText(t);
-      setBad(false);
-      if (!t.trim()) {
-        emit("");
-        return;
-      }
-      const iso4 = parseDateField(t, locale);
-      if (iso4) emit(iso4);
-    };
-    const onBlur = () => {
-      setEditing(false);
-      if (!text2.trim()) return;
-      const iso4 = parseDateField(text2, locale);
-      if (iso4) {
-        setText(formatDateField(iso4, locale));
-        setBad(false);
-      } else setBad(true);
-    };
-    const openPicker = () => {
-      const n = nativeRef.current;
-      if (!n) return;
-      n.value = value || "";
-      try {
-        if (typeof n.showPicker === "function") {
-          n.showPicker();
-          return;
-        }
-      } catch (err) {
-      }
-      n.focus();
-      n.click();
-    };
-    return /* @__PURE__ */ React.createElement("span", { className: "date-field" + (disabled ? " date-field--disabled" : "") }, /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        ...aria,
-        id,
-        type: "text",
-        inputMode: "numeric",
-        autoComplete: "off",
-        autoFocus,
-        className: className + " date-field-input",
-        placeholder: pat.placeholder,
-        value: text2,
-        disabled,
-        "aria-invalid": bad || void 0,
-        title: bad ? `Type a date as ${pat.placeholder}` : void 0,
-        onFocus: () => setEditing(true),
-        onChange: onText,
-        onBlur,
-        onKeyDown: (e) => {
-          if (e.key === "ArrowDown" && e.altKey) {
-            e.preventDefault();
-            openPicker();
-          }
-        }
-      }
-    ), /* @__PURE__ */ React.createElement("button", { type: "button", className: "date-field-btn", "aria-label": pickerName, title: pickerName, disabled, onClick: openPicker }, /* @__PURE__ */ React.createElement(Icon, { name: "calendar", size: 16 })), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        ref: nativeRef,
-        type: "date",
-        className: "date-field-native",
-        tabIndex: -1,
-        "aria-hidden": "true",
-        "aria-label": pickerName + " picker",
-        min,
-        max,
-        defaultValue: value || "",
-        onChange: (e) => {
-          const iso4 = e.target.value;
-          setText(formatDateField(iso4, locale));
-          setBad(false);
-          emit(iso4);
-        }
-      }
-    ));
-  }
-
   // src/components/keypad.tsx
   var ROWS = [
     ["7", "8", "9", "÷"],
@@ -11007,7 +11053,7 @@ ${text2}` }],
     const amountDollars = amountCents == null ? NaN : amountCents / 100;
     const validate = () => {
       const errs = {};
-      if (!f.desc.trim()) errs.desc = "Description is required.";
+      if (!f.desc.trim()) errs.desc = "Give it a name.";
       if (!f.category) errs.category = "Please select a category.";
       const amt = amountDollars;
       if (isNaN(amt) || amt < 0) errs.amount = /\d\s*[-+*/\u00D7\u00F7\u2212]/.test(f.amount) ? "That sum doesn't work out — check the numbers and signs." : "Enter a valid amount ($0.00 or more).";
@@ -11064,12 +11110,12 @@ ${text2}` }],
       }
     };
     const sym = moneySymbol().trim();
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, addedBy && addedBy !== "you" && /* @__PURE__ */ React.createElement("div", { className: "entry-addedby" }, "Added by ", addedBy), !initial && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "entry-nl" }, "Describe it (optional)"), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, addedBy && addedBy !== "you" && /* @__PURE__ */ React.createElement("div", { className: "entry-addedby" }, "Added by ", addedBy), !initial && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "entry-nl" }, "Quick add ", /* @__PURE__ */ React.createElement("span", { className: "field-label-note" }, "— type it in words, optional")), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, /* @__PURE__ */ React.createElement(
       "input",
       {
         id: "entry-nl",
         className: "field-input flex-grow-220",
-        placeholder: "hydro $180 every second Tuesday",
+        placeholder: "e.g. hydro $180 every second Tuesday",
         value: nlText,
         disabled: nlBusy,
         onChange: (e) => setNlText(e.target.value),
@@ -11086,7 +11132,7 @@ ${text2}` }],
         type: "button",
         onClick: fillFromText,
         disabled: nlBusy || !nlText.trim() || isOffline || !aiCanRun(apiKey),
-        title: isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0,
+        title: isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0,
         className: "cf-btn cf-btn--secondary"
       },
       nlBusy ? "Reading…" : "✦ Fill in"
@@ -11175,13 +11221,13 @@ ${text2}` }],
           }
         }
       }
-    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.amount })), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-desc" }, "Description", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.amount })), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-desc" }, "Name", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
       "input",
       {
         id: "ef-desc",
         className: inpCls(errors.desc),
         value: f.desc,
-        placeholder: "e.g. Mortgage payment",
+        placeholder: "e.g. Rent",
         onChange: (e) => {
           const desc = e.target.value;
           const remembered = !catTouched.current ? categoryForDescription(desc, categories) : "";
@@ -13184,7 +13230,7 @@ ${list}` }],
       {
         onClick: autoCategorize,
         disabled: catBusy || isOffline || !aiCanRun(apiKey) || !parsedRows.some((r) => r.valid),
-        title: isOffline ? "You're offline — categorising needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0,
+        title: isOffline ? "You're offline — categorising needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0,
         className: "cf-btn cf-btn--secondary"
       },
       catBusy ? "Categorising…" : "✦ Suggest categories"
@@ -13487,13 +13533,7 @@ ${list}` }],
         case "schedule":
           return /* @__PURE__ */ React.createElement("td", { key: col, className: "entries-col-sched", style: arcMeta, title: scheduleSentence(e) }, recurLabel(e));
         case "until":
-          return /* @__PURE__ */ React.createElement("td", { key: col, className: "entries-col-until", style: arcMeta }, e.repeats ? e.recurEnd ? /* @__PURE__ */ React.createElement("span", { ...arcMeta }, fmtDate(e.recurEnd, null)) : /* @__PURE__ */ React.createElement(
-            "span",
-            {
-              style: { color: archived ? "var(--textLt)" : "var(--greenDk)", textDecoration: archived ? "line-through" : "none" }
-            },
-            "ongoing"
-          ) : "—");
+          return /* @__PURE__ */ React.createElement("td", { key: col, className: "entries-col-until", style: arcMeta }, e.repeats ? e.recurEnd ? /* @__PURE__ */ React.createElement("span", { ...arcMeta }, fmtDate(e.recurEnd, null)) : /* @__PURE__ */ React.createElement("span", { className: "c-textLt" + (archived ? " line-through" : "") }, "No end") : "—");
         case "category":
           return /* @__PURE__ */ React.createElement("td", { key: col, className: "entries-col-cat", style: { opacity: archived ? 0.5 : 1 } }, /* @__PURE__ */ React.createElement(CatChip, { category: e.category, categories, categoryColors }));
         case "notes":
@@ -13549,6 +13589,7 @@ ${list}` }],
         DateField,
         {
           "aria-label": "From",
+          placeholder: "Earliest",
           value: dateFrom,
           onChange: (e) => setDateFrom(e.target.value),
           className: "entries-date-input"
@@ -13557,6 +13598,7 @@ ${list}` }],
         DateField,
         {
           "aria-label": "To",
+          placeholder: "Latest",
           value: dateTo,
           onChange: (e) => setDateTo(e.target.value),
           className: "entries-date-input"
@@ -14593,7 +14635,9 @@ ${list}` }],
                 }
               ),
               /* @__PURE__ */ React.createElement("span", { className: "cal-ev-desc" }, ev.desc),
-              /* @__PURE__ */ React.createElement("span", { className: "cal-ev-amt mno" }, fmt(signedAmount(ev), true))
+              // With one event the day net above already says the amount;
+              // repeating it only squeezes the name ("Gym memb…").
+              cell.events.length > 1 && /* @__PURE__ */ React.createElement("span", { className: "cal-ev-amt mno" }, fmt(signedAmount(ev), true))
             )), cell.events.length > 3 && /* @__PURE__ */ React.createElement("span", { className: "cal-ev-more" }, "+", cell.events.length - 3, " more")),
             // The phone cell has no room for the lines above; it gets a dot per
             // event (capped) and the same tint, and opens the day below on tap.
@@ -15357,7 +15401,7 @@ ${list}` }],
           const target = roundMoney(baseTarget + carry);
           const diff = roundMoney(actual - target);
           const over = target > 0 && diff > 0;
-          const color = over ? "var(--red)" : target > 0 && diff === 0 ? "var(--green)" : target > 0 && actual >= target * 0.9 ? "var(--amberInk)" : "color-mix(in srgb, var(--primary) 45%, transparent)";
+          const color = over ? "var(--red)" : target > 0 && diff === 0 ? "var(--primary)" : target > 0 && actual >= target * 0.9 ? "var(--amberInk)" : "color-mix(in srgb, var(--primary) 45%, transparent)";
           const pct = target > 0 ? Math.min(actual / target * 100, 100) : 0;
           const spentPct = target > 0 ? Math.min(spent / target * 100, pct) : 0;
           return /* @__PURE__ */ React.createElement(
@@ -16622,7 +16666,7 @@ Fill every field of the response schema. Rules:
     ), lastRun && /* @__PURE__ */ React.createElement("div", { className: "ai-lastrun" }, "Last run: ", lastRun.toLocaleTimeString())), blockedReason && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm", "data-tone": "warn", role: "status" }, /* @__PURE__ */ React.createElement("span", { className: "notice-icon", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement(Icon, { name: isOffline ? "alert-triangle" : "key", size: 16 })), /* @__PURE__ */ React.createElement("div", { className: "txm notice-msg" }, blockedReason, !canRun && !isOffline && /* @__PURE__ */ React.createElement("ul", { className: "ai-setup-options" }, /* @__PURE__ */ React.createElement("li", null, /* @__PURE__ */ React.createElement("strong", null, "Your own key:"), " add an Anthropic API key in ", /* @__PURE__ */ React.createElement("button", { onClick: () => {
       setTab("you");
       window.location.hash = "#/you/ai";
-    }, className: "ai-settings-link" }, "Settings → AI key"), " — it stays on this device and bills your account."), /* @__PURE__ */ React.createElement("li", null, /* @__PURE__ */ React.createElement("strong", null, "A shared key:"), " deploy the ai-proxy Edge Function, and everyone in the household uses one server-side key.")))), canRun && /* @__PURE__ */ React.createElement("div", { className: "ai-disclaimer-row" }, /* @__PURE__ */ React.createElement("span", { className: "ai-disclaimer-icon" }, /* @__PURE__ */ React.createElement(Icon, { name: "key", size: 12 })), /* @__PURE__ */ React.createElement("span", null, proxyReady ? "Running this sends your budget data to Claude through your project's ai-proxy function. Your API key stays on the server." : "Running this sends your budget data and API key straight to Anthropic from this browser.")), /* @__PURE__ */ React.createElement("div", { className: "ai-actionrow" }, /* @__PURE__ */ React.createElement(
+    }, className: "ai-settings-link" }, "Settings → AI key"), " — it stays on this device and bills your account."), /* @__PURE__ */ React.createElement("li", null, /* @__PURE__ */ React.createElement("strong", null, "A shared key:"), " ask whoever set up CashFlow to turn on shared AI, and everyone in the household can use it without a key of their own (Help → AI explains how).")))), canRun && /* @__PURE__ */ React.createElement("div", { className: "ai-disclaimer-row" }, /* @__PURE__ */ React.createElement("span", { className: "ai-disclaimer-icon" }, /* @__PURE__ */ React.createElement(Icon, { name: "key", size: 12 })), /* @__PURE__ */ React.createElement("span", null, proxyReady ? "Running this sends your budget data to Claude through your household's shared AI. No key is kept in this browser." : "Running this sends your budget data and API key straight to Anthropic from this browser.")), /* @__PURE__ */ React.createElement("div", { className: "ai-actionrow" }, /* @__PURE__ */ React.createElement(
       "button",
       {
         onClick: runAssessment,
@@ -16972,7 +17016,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       {
         onClick: run,
         disabled: busy || isOffline || !aiCanRun(apiKey),
-        title: isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0,
+        title: isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0,
         className: "cf-btn cf-btn--secondary cf-btn--tiny"
       },
       busy ? "Thinking…" : brief ? "Refresh" : "✦ Summarise"
@@ -17335,10 +17379,13 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         const hi = days.reduce((m, d) => Math.max(m, d.balance), -Infinity);
         const lo = low.balance;
         const span = hi - lo;
+        const heightOf = (b) => span > 0 ? Math.round((12 + 88 * ((b - lo) / span)) * 10) / 10 : 100;
         days.forEach((d) => {
-          d.height = span > 0 ? Math.round((12 + 88 * ((d.balance - lo) / span)) * 10) / 10 : 100;
+          d.height = heightOf(d.balance);
         });
-        return { days, under, negative, low, start, end: days[days.length - 1].date, projectedYear: projectedFrom === null ? null : days[projectedFrom].date.getFullYear() };
+        const lowIndex = days.indexOf(low);
+        const threshHeight = span > 0 && alertThreshold > lo && alertThreshold < hi ? heightOf(alertThreshold) : null;
+        return { days, under, negative, low, lowIndex, threshHeight, start, end: days[days.length - 1].date, projectedYear: projectedFrom === null ? null : days[projectedFrom].date.getFullYear() };
       } catch (err) {
         console.error("dashboard runway computation failed, hiding the strip", err);
         return null;
@@ -17403,7 +17450,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         },
         "Edit"
       )))), subAudit.items.length > 8 && /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact subs-more", onClick: () => setSubsAll((v) => !v) }, subsAll ? "Show fewer" : `Show all ${subAudit.items.length}`))),
-      runway: () => runway && /* @__PURE__ */ React.createElement(Card, { className: "runway-card" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-6" }, "Next 90 days"), /* @__PURE__ */ React.createElement(
+      runway: () => runway && /* @__PURE__ */ React.createElement(Card, { className: "runway-card" }, /* @__PURE__ */ React.createElement("div", { className: "runway-head" }, /* @__PURE__ */ React.createElement("span", { className: "lbl" }, "Next 90 days"), /* @__PURE__ */ React.createElement("span", { className: "runway-figs", "aria-hidden": "true" }, "Low ", /* @__PURE__ */ React.createElement("strong", { className: "mno " + (runway.low.balance < 0 ? "c-red" : runway.low.balance < alertThreshold ? "c-amberInk" : "") }, fmt(runway.low.balance)), " " + MONTHS[runway.low.date.getMonth()] + " " + runway.low.date.getDate(), /* @__PURE__ */ React.createElement("span", { className: "runway-figs-sep" }, "·"), MONTHS[runway.end.getMonth()] + " " + runway.end.getDate() + " ", /* @__PURE__ */ React.createElement("strong", { className: "mno" }, fmt(runway.days[runway.days.length - 1].balance)))), /* @__PURE__ */ React.createElement(
         "div",
         {
           className: "runway-bar",
@@ -17417,7 +17464,23 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             className: "runway-seg",
             style: { background: railTone(d.balance, alertThreshold), height: d.height + "%" }
           }
-        ))
+        )),
+        runway.threshHeight !== null && /* @__PURE__ */ React.createElement(
+          "span",
+          {
+            className: "runway-thresh",
+            style: { bottom: runway.threshHeight + "%" },
+            title: "Alert threshold " + fmt(alertThreshold)
+          }
+        ),
+        /* @__PURE__ */ React.createElement(
+          "span",
+          {
+            className: "runway-low",
+            style: { left: (runway.lowIndex + 0.5) / runway.days.length * 100 + "%", bottom: runway.days[runway.lowIndex].height + "%" },
+            title: "Low point " + fmt(runway.low.balance)
+          }
+        )
       ), /* @__PURE__ */ React.createElement("div", { className: "runway-scale" }, /* @__PURE__ */ React.createElement("span", null, "Today"), /* @__PURE__ */ React.createElement("span", null, MONTHS[runway.days[45].date.getMonth()], " ", runway.days[45].date.getDate()), /* @__PURE__ */ React.createElement("span", null, MONTHS[runway.end.getMonth()], " ", runway.end.getDate())), /* @__PURE__ */ React.createElement("div", { className: "runway-note" }, runway.negative > 0 ? /* @__PURE__ */ React.createElement("span", { className: "runway-note-bad" }, "Projected overdrawn on ", runway.negative, runway.negative === 1 ? " day" : " days") : runway.under > 0 ? /* @__PURE__ */ React.createElement("span", { className: "runway-note-warn" }, runway.under, runway.under === 1 ? " day" : " days", " below your ", fmt(alertThreshold), " threshold") : /* @__PURE__ */ React.createElement("span", null, "Above your ", fmt(alertThreshold), " threshold the whole way")), runway.projectedYear !== null && /* @__PURE__ */ React.createElement("div", { className: "runway-note runway-note-projected" }, /* @__PURE__ */ React.createElement("span", null, `From Jan 1 this is projected from your repeating entries — ${runway.projectedYear} isn't set up yet.`), onAddNextYear && /* @__PURE__ */ React.createElement("button", { className: "glance-action", onClick: () => onAddNextYear() }, `Add ${runway.projectedYear}`))),
       // The hero (review §2.2): the one number people open a budget app for,
       // at display size, with what this month nets on the plan beneath it.
@@ -17606,11 +17669,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
               title: isPaid ? "Mark as not paid" : "Mark as paid",
               "aria-label": (isPaid ? "Mark as not paid: " : "Mark as paid: ") + ev.desc,
               "aria-pressed": isPaid,
-              className: "cf-checkbtn paid-btn",
-              style: {
-                border: isPaid ? "1.5px solid var(--greenDk)" : "1.5px solid var(--border)",
-                background: isPaid ? "var(--greenLt)" : "transparent"
-              }
+              className: "cf-checkbtn paid-btn"
             },
             isPaid ? "✓" : ""
           );
@@ -19359,7 +19418,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       case "working":
         return "Registering this device…";
       case "unavailable":
-        if (detail === "no-vapid-key") return "Background delivery isn't set up for this deployment, so alerts only appear while the app is open. (Add a VAPID public key — see the README.)";
+        if (detail === "no-vapid-key") return "Background alerts aren't turned on for this copy of CashFlow, so alerts only appear while the app is open. Whoever set it up can turn them on (Help explains how).";
         if (detail === "bad-vapid-key") return "The configured VAPID public key isn't valid — it must be the 87-character key printed by scripts/gen-vapid-keys.js. Alerts will only appear while the app is open until it's fixed.";
         if (detail === "unsupported" || detail === "no-service-worker") return "This browser can't do background delivery, so alerts only appear while the app is open.";
         if (detail === "no-supabase") return "Background delivery needs the cloud sync connection, so alerts only appear while the app is open.";
@@ -20815,7 +20874,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             }
           },
           /* @__PURE__ */ React.createElement("div", { className: "sync-icon" }, houseStatus === "error" ? "✗" : houseStatus === "syncing" ? "⟳" : "☁"),
-          /* @__PURE__ */ React.createElement("div", { className: "flex-1" }, /* @__PURE__ */ React.createElement("div", { className: "tx-sb" }, "Auto-sync active"), /* @__PURE__ */ React.createElement("div", { className: "hint mt-2" }, "Changes save automatically to your household's Supabase project")),
+          /* @__PURE__ */ React.createElement("div", { className: "flex-1" }, /* @__PURE__ */ React.createElement("div", { className: "tx-sb" }, "Auto-sync active"), /* @__PURE__ */ React.createElement("div", { className: "hint mt-2" }, "Changes save automatically and reach every device in your household")),
           houseMsg && /* @__PURE__ */ React.createElement(
             "div",
             {
@@ -21397,7 +21456,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         }
       },
       loading ? mode === "signin" ? "Signing in…" : mode === "signup" ? "Creating account…" : "Sending reset link…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"
-    ), mode === "forgot" && /* @__PURE__ */ React.createElement("div", { className: "mt-14 text-center" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: backToSignIn, className: "ai-settings-link" }, "← Back to sign in"))), mode !== "forgot" && /* @__PURE__ */ React.createElement("div", { className: "login-footer-note" }, "Your data is stored in your own Supabase project.", /* @__PURE__ */ React.createElement("br", null), "Family members can join your household with an invite code after signing in.")));
+    ), mode === "forgot" && /* @__PURE__ */ React.createElement("div", { className: "mt-14 text-center" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: backToSignIn, className: "ai-settings-link" }, "← Back to sign in"))), mode !== "forgot" && /* @__PURE__ */ React.createElement("div", { className: "login-footer-note" }, "Your data is private to your household.", /* @__PURE__ */ React.createElement("br", null), "Family members can join your household with an invite code after signing in.")));
   }
   function LockScreen({ sessionUser, onUnlock, onSignOut }) {
     const [hasBiometric] = useState(() => !!getBiometricCredId(sessionUser.id));
@@ -22120,9 +22179,28 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       " checks passed"
     ), allResults.map((r, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "selftest-row" }, /* @__PURE__ */ React.createElement("span", { className: "selftest-mark", style: { color: r.ok ? "var(--greenDk)" : "var(--red)" } }, r.ok ? "✓" : "✗"), /* @__PURE__ */ React.createElement("span", { className: "c-text flex-1" }, r.name), r.detail && !r.ok && /* @__PURE__ */ React.createElement("span", { className: "selftest-detail" }, r.detail))), /* @__PURE__ */ React.createElement("a", { href: location.pathname, className: "selftest-back-link" }, "← Back to app"));
   }
+  function useScrollEdges(ref) {
+    useEffect(() => {
+      const el = ref.current;
+      if (!el) return;
+      const update = () => {
+        const max = el.scrollWidth - el.clientWidth;
+        el.setAttribute("data-more-start", String(max > 2 && el.scrollLeft > 2));
+        el.setAttribute("data-more-end", String(max > 2 && el.scrollLeft < max - 2));
+      };
+      update();
+      el.addEventListener("scroll", update, { passive: true });
+      window.addEventListener("resize", update);
+      return () => {
+        el.removeEventListener("scroll", update);
+        window.removeEventListener("resize", update);
+      };
+    }, []);
+  }
   function BudgetSubTabs({ value, onChange }) {
     const ref = useRef(null);
     const roving = useRovingTabs();
+    useScrollEdges(ref);
     useEffect(() => {
       const el = ref.current;
       if (!el || el.scrollWidth <= el.clientWidth) return;
@@ -22176,6 +22254,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   function PlanSubTabs({ value, onChange }) {
     const ref = useRef(null);
     const roving = useRovingTabs();
+    useScrollEdges(ref);
     useEffect(() => {
       const el = ref.current;
       if (!el || el.scrollWidth <= el.clientWidth) return;
@@ -23478,7 +23557,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { p: "Marking a row paid is a tick-off; it does not change any amount. Recording a different figure is a separate step, and it deliberately does not touch next month's plan." },
         { steps: [
           ["Open the occurrence", "Click the row in the List grid — or right-click it (long-press on a phone, or the ⋮ button) and choose Edit this occurrence."],
-          ["Fill in Actual Amount Paid", "Leave it blank and the occurrence counts as paid exactly as scheduled. Fill it in and your running balance and Envelopes use the real figure."],
+          ["Fill in Amount paid", "Leave it blank and the occurrence counts as paid exactly as scheduled. Fill it in and your running balance and Envelopes use the real figure."],
           ["Save", "Only that date changes. The entry still says what you expect to pay, so next month is unaffected."]
         ] },
         { p: "You → Audit lists the twenty most recent overrides, each with a one-click revert, if you want to check or undo what has been changed. In a household with more than one member each one names who made it, and the occurrence editor says so too — so “who moved the rent to the 3rd?” has an answer. Entries carry their author the same way; open one and the form says who added it. Changes made before this existed have no author recorded and simply show nothing." },
@@ -23562,7 +23641,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { sub: "Reconciling to your bank" },
         { p: "Every balance in the app is projected: the year's opening balance, plus everything scheduled since. Reality drifts from that — cash spent, a rounding, a purchase nobody entered — so Today's “Balance today” tile has a Reconcile link. Enter what your account actually shows and the difference is recorded as a dated adjustment on today." },
         { p: "The adjustment is a transfer, not an expense, so it moves the balance without counting as spending: it stays out of your income and expense totals, out of Envelopes and out of the category charts. It sits in the ledger on the day you made it and can be deleted like any other entry. Reconciling this way is why you never have to go back and edit January's opening balance, which would rewrite every month behind it." },
-        { p: "To record that a bill actually cost something different, open Edit this occurrence and fill in Actual Amount Paid. Leaving it blank means “paid as scheduled”. An actual updates your running balance and Envelopes totals without editing the plan, so next month still shows the amount you expect to pay." },
+        { p: "To record that a bill actually cost something different, open Edit this occurrence and fill in Amount paid. Leaving it blank means “paid as scheduled”. An actual updates your running balance and Envelopes totals without editing the plan, so next month still shows the amount you expect to pay." },
         { sub: "Getting entries in faster" },
         { defs: [
           ["Templates", "Save a filled-in entry form as a template from the form's ⋯ menu, then reuse it. Settings → Templates lists what you have saved."],
@@ -25492,7 +25571,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         disabled: busy,
         onChange: (e) => setQ(e.target.value)
       }
-    ), /* @__PURE__ */ React.createElement("button", { type: "submit", className: "cf-btn cf-btn--primary cf-btn--md", disabled: busy || !q.trim() || !canRun || isOffline }, "Ask")), turns.length === 0 && /* @__PURE__ */ React.createElement("div", { className: "ask-chips" }, EXAMPLES.map((ex) => /* @__PURE__ */ React.createElement("button", { key: ex, className: "ask-chip", disabled: busy || !canRun || isOffline, onClick: () => ask(ex) }, ex))), /* @__PURE__ */ React.createElement("div", { className: "hint ask-foot" }, isOffline ? "You're offline — asking needs a connection." : !canRun ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Asking needs AI access. ", /* @__PURE__ */ React.createElement("button", { className: "link-btn-sm", onClick: onOpenSettings }, "Add an API key")) : proxyReady ? "Your question and a summary of your budget go to Claude through your project's ai-proxy." : "Your question and a summary of your budget go straight to Anthropic with your API key.", turns.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", " ", /* @__PURE__ */ React.createElement("button", { className: "link-btn-sm", onClick: () => {
+    ), /* @__PURE__ */ React.createElement("button", { type: "submit", className: "cf-btn cf-btn--primary cf-btn--md", disabled: busy || !q.trim() || !canRun || isOffline }, "Ask")), turns.length === 0 && /* @__PURE__ */ React.createElement("div", { className: "ask-chips" }, EXAMPLES.map((ex) => /* @__PURE__ */ React.createElement("button", { key: ex, className: "ask-chip", disabled: busy || !canRun || isOffline, onClick: () => ask(ex) }, ex))), /* @__PURE__ */ React.createElement("div", { className: "hint ask-foot" }, isOffline ? "You're offline — asking needs a connection." : !canRun ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Asking needs AI access. ", /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--xs", onClick: onOpenSettings }, "Add an API key")) : proxyReady ? "Your question and a summary of your budget go to Claude through your household's shared AI." : "Your question and a summary of your budget go straight to Anthropic with your API key.", turns.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", " ", /* @__PURE__ */ React.createElement("button", { className: "link-btn-sm", onClick: () => {
       setTurns([]);
       setErr("");
     } }, "Start over"))));
@@ -26889,7 +26968,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const tabs = [
       { id: "today", label: "Today", icon: "home" },
       { id: "flow", label: "Flow", icon: "trending-up" },
-      { id: "envelopes", label: "Envelopes", icon: "scale" },
+      { id: "envelopes", label: "Envelopes", icon: "envelope" },
       { id: "plan", label: "Plan", icon: "target" },
       { id: "reports", label: "Reports", icon: "chart-grouped" }
     ];

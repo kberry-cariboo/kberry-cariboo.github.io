@@ -184,8 +184,8 @@ const pickCategory = async (page, name) => {
 await page.goto(BASE + '#/budget/entries', { waitUntil: 'load' });
 await page.waitForTimeout(2500);
 await page.getByRole('button', { name: '+ Add Entry' }).first().click();
-await page.getByPlaceholder('e.g. Mortgage payment').waitFor();
-await page.getByPlaceholder('e.g. Mortgage payment').fill('SQL Recurring Entry');
+await page.getByPlaceholder('e.g. Rent').waitFor();
+await page.getByPlaceholder('e.g. Rent').fill('SQL Recurring Entry');
 await page.getByPlaceholder('0.00').first().fill('321.00');
 await pickCategory(page);
 await page.getByRole('radio', { name: 'Monthly', exact: true }).click();
@@ -213,8 +213,8 @@ else pass('it is still there after a refresh');
 // subtracting from the balance instead of adding to it — the same money, the
 // wrong sign, silently, one reload later.
 await page.getByRole('button', { name: '+ Add Entry' }).first().click();
-await page.getByPlaceholder('e.g. Mortgage payment').waitFor();
-await page.getByPlaceholder('e.g. Mortgage payment').fill('SQL Transfer In');
+await page.getByPlaceholder('e.g. Rent').waitFor();
+await page.getByPlaceholder('e.g. Rent').fill('SQL Transfer In');
 await page.getByRole('radio', { name: 'Transfer', exact: true }).click();
 await page.getByLabel('Transfer direction').selectOption({ value: 'in' });
 await page.getByPlaceholder('0.00').first().fill('50.00');
@@ -339,8 +339,8 @@ await page.waitForTimeout(2500);
 otherDevice('Other Device Entry');
 rpcLog.length = 0;
 await page.getByRole('button', { name: '+ Add Entry' }).first().click();
-await page.getByPlaceholder('e.g. Mortgage payment').waitFor();
-await page.getByPlaceholder('e.g. Mortgage payment').fill('Local Concurrent Entry');
+await page.getByPlaceholder('e.g. Rent').waitFor();
+await page.getByPlaceholder('e.g. Rent').fill('Local Concurrent Entry');
 await page.getByPlaceholder('0.00').first().fill('12.00');
 await pickCategory(page);
 await page.getByRole('button', { name: 'Save Entry' }).scrollIntoViewIfNeeded();

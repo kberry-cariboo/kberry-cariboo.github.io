@@ -602,8 +602,8 @@ if (sharedUnit()) { // these tests share one page: a shard runs them all or none
     await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
     await page.waitForTimeout(800);
     await page.getByRole('button', { name: '+ Add Entry' }).first().click();
-    await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
-    await page.getByPlaceholder('e.g. Mortgage payment').fill('QA Regression Entry');
+    await page.getByPlaceholder('e.g. Rent').waitFor(V);
+    await page.getByPlaceholder('e.g. Rent').fill('QA Regression Entry');
     await page.getByPlaceholder('0.00').first().fill('123.45');
     await pickCategory(page, 'Housing');
     const nudge = page.getByRole('button', { name: 'Remind me later' });
@@ -713,8 +713,8 @@ if (sharedUnit()) { // these tests share one page: a shard runs them all or none
     await page.waitForTimeout(800);
     await page.locator('#global-search').fill('');
     await page.getByRole('button', { name: '+ Add Entry' }).first().click();
-    await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
-    await page.getByPlaceholder('e.g. Mortgage payment').fill('QA Transfer In');
+    await page.getByPlaceholder('e.g. Rent').waitFor(V);
+    await page.getByPlaceholder('e.g. Rent').fill('QA Transfer In');
     await page.getByRole('radio', { name: 'Transfer', exact: true }).click();
     await page.getByLabel('Transfer direction').selectOption({ value: 'in' });
     await page.getByPlaceholder('0.00').first().fill('50.00');
@@ -1153,9 +1153,9 @@ if (sharedUnit()) { // these tests share one page: a shard runs them all or none
     await dismissBackupNudge();
     await page.getByText('Rent', { exact: true }).first().click();
     await page.locator('.modal-card').waitFor(V);
-    // exact: the field's help icon is named "Help: Actual Amount Paid", which a
+    // exact: the field's help icon is named "Help: Amount paid", which a
     // substring match picks up alongside the input itself.
-    await page.getByLabel('Actual Amount Paid', { exact: true }).fill('1700.00');
+    await page.getByLabel('Amount paid', { exact: true }).fill('1700.00');
     await page.getByRole('button', { name: 'Save' }).click();
     await page.waitForTimeout(400);
 
@@ -1269,21 +1269,21 @@ if (sharedUnit()) { // these tests share one page: a shard runs them all or none
     await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
     await page.waitForTimeout(800);
     await page.getByRole('button', { name: '+ Add Entry' }).first().click();
-    await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
-    await page.getByPlaceholder('e.g. Mortgage payment').fill('QA Backdrop Click Test');
+    await page.getByPlaceholder('e.g. Rent').waitFor(V);
+    await page.getByPlaceholder('e.g. Rent').fill('QA Backdrop Click Test');
 
     // Click the backdrop itself, well clear of the centered modal-card.
     await page.locator('.modal-overlay').first().click({ position: { x: 5, y: 5 } });
     await page.waitForTimeout(300);
-    if (await page.getByPlaceholder('e.g. Mortgage payment').count() === 0) {
+    if (await page.getByPlaceholder('e.g. Rent').count() === 0) {
       throw new Error('modal closed on backdrop click — should only close via X/Cancel');
     }
-    const stillThere = await page.getByPlaceholder('e.g. Mortgage payment').inputValue();
+    const stillThere = await page.getByPlaceholder('e.g. Rent').inputValue();
     if (stillThere !== 'QA Backdrop Click Test') throw new Error('form contents were lost: ' + stillThere);
 
     await page.getByRole('button', { name: 'Cancel' }).click();
     await page.waitForTimeout(300);
-    if (await page.getByPlaceholder('e.g. Mortgage payment').count() > 0) {
+    if (await page.getByPlaceholder('e.g. Rent').count() > 0) {
       throw new Error('modal did not close via Cancel button');
     }
   });
@@ -1509,7 +1509,7 @@ if (sharedUnit()) { // these tests share one page: a shard runs them all or none
     await page.locator('.cf-bottomnav').getByRole('button', { name: 'Flow' }).tap({ force: true });
     await page.waitForTimeout(400);
     await page.locator('button[title="Add Entry"]').first().tap({ force: true });
-    await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
+    await page.getByPlaceholder('e.g. Rent').waitFor(V);
     await page.getByRole('button', { name: 'Cancel' }).first().tap({ force: true });
     await page.waitForTimeout(300);
     if (await page.locator('.modal-overlay').count() > 0) throw new Error('add-entry modal did not close');
@@ -1602,7 +1602,7 @@ if (sharedUnit()) { // these tests share one page: a shard runs them all or none
       await page.waitForTimeout(700);
       await page.evaluate(() => window.dispatchEvent(new CustomEvent('cf:quickadd')));
       await page.waitForTimeout(500);
-      await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
+      await page.getByPlaceholder('e.g. Rent').waitFor(V);
       const at = await page.evaluate(() => location.hash);
       if (at !== hash) throw new Error(label + ': compose navigated to ' + at);
       await page.keyboard.press('Escape');
@@ -3170,10 +3170,12 @@ await test('every notice comes through one stack, collapsed when there is more t
   // began to matter when the card became the next seven outstanding rather
   // than a seven-day window — it now routinely reaches the dip. Counting raw
   // occurrences of the figure would make this test fail every time the card
-  // reaches further ahead, which is not what it is protecting.
+  // reaches further ahead, which is not what it is protecting. The 90-day
+  // strip's low-point label is discounted for the same reason: it labels a
+  // chart, the way an axis does, rather than announcing anything.
   const outside = await page.evaluate(() => {
     const m = document.querySelector('main').cloneNode(true);
-    m.querySelectorAll('.notice-stack,.upcoming-list').forEach((n) => n.remove());
+    m.querySelectorAll('.notice-stack,.upcoming-list,.runway-figs').forEach((n) => n.remove());
     return ((m.innerText || '').match(/[-\u2212]\$14,155\.00/g) || []).length;
   });
   if (outside !== 1) {
@@ -3609,7 +3611,7 @@ await test('envelopes: adding an expense leaves the budget targets alone', async
   const targets = () => page.evaluate(() => localStorage.getItem('cf_budgtargets'));
   const before = await targets();
   await page.getByRole('button', { name: '+ Add Entry' }).first().click();
-  await page.getByPlaceholder('e.g. Mortgage payment').fill('Target check');
+  await page.getByPlaceholder('e.g. Rent').fill('Target check');
   await page.getByPlaceholder('0.00').first().fill('77.00');
   await pickCategory(page, 'Housing');
   const nudge = page.getByRole('button', { name: 'Remind me later' });
@@ -3922,7 +3924,7 @@ await test('help tips: a field explains itself on hover instead of in permanent 
   await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
   await page.waitForTimeout(1000);
   await page.getByRole('button', { name: '+ Add Entry' }).first().click();
-  await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
+  await page.getByPlaceholder('e.g. Rent').waitFor(V);
   await page.getByRole('radio', { name: 'Monthly', exact: true }).click();
   await page.waitForTimeout(300);
 
@@ -3954,7 +3956,7 @@ await test('help tips: a field explains itself on hover instead of in permanent 
   await page.keyboard.press('Escape');
   await page.waitForTimeout(250);
   if (await bubble.isVisible()) throw new Error('Escape did not close the bubble');
-  if (await page.getByPlaceholder('e.g. Mortgage payment').count() === 0) {
+  if (await page.getByPlaceholder('e.g. Rent').count() === 0) {
     throw new Error('Escape closed the whole entry form, losing what was typed');
   }
   await page.getByRole('button', { name: 'Cancel' }).first().click();
@@ -4346,8 +4348,8 @@ const syncFixture = (saveDelay = 0) => {
 
 const addEntryVia = async (page, desc, amount) => {
   await page.getByRole('button', { name: '+ Add Entry' }).first().click();
-  await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
-  await page.getByPlaceholder('e.g. Mortgage payment').fill(desc);
+  await page.getByPlaceholder('e.g. Rent').waitFor(V);
+  await page.getByPlaceholder('e.g. Rent').fill(desc);
   await page.getByPlaceholder('0.00').first().fill(amount);
   await pickCategory(page, 'Housing');
   const nudge = page.getByRole('button', { name: 'Remind me later' });
@@ -5567,7 +5569,7 @@ await test('deposit dates: an entry can opt in or out of the banking-day rule', 
     if (await nudge.count() > 0) await nudge.click().catch(() => {});
     await page.locator('tbody tr', { hasText: 'Acme deposit' }).first().locator('.row-menu-btn').click();
     await page.getByText('Edit entry').first().click();
-    await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
+    await page.getByPlaceholder('e.g. Rent').waitFor(V);
     const sel = page.locator('#ef-banking-day');
     if (await sel.count() !== 1) throw new Error('repeating income has no deposit-date control');
     const opts = await sel.locator('option').allTextContents();
@@ -5610,8 +5612,8 @@ await test('activity: what changed, who changed it, across every kind of change'
   const nudge = page.getByRole('button', { name: 'Remind me later' });
   if (await nudge.count() > 0) await nudge.click().catch(() => {});
   await page.getByRole('button', { name: '+ Add Entry' }).first().click();
-  await page.getByPlaceholder('e.g. Mortgage payment').waitFor(V);
-  await page.getByPlaceholder('e.g. Mortgage payment').fill('Window cleaner');
+  await page.getByPlaceholder('e.g. Rent').waitFor(V);
+  await page.getByPlaceholder('e.g. Rent').fill('Window cleaner');
   await page.getByPlaceholder('0.00').first().fill('45');
   await pickCategory(page, 'Housing');
   await page.getByRole('button', { name: 'Save Entry' }).scrollIntoViewIfNeeded();
@@ -7272,8 +7274,8 @@ await test('budget: an occurrence can be moved to another month', async () => {
   if (!/Rent/.test(await page.locator('main').innerText())) throw new Error('no Rent in March to move');
   await page.locator('tr.budget-event-tr').filter({ hasText: 'Rent' }).first().click();
   await page.locator('.modal-card').waitFor(V);
-  await page.locator('#oem-month').selectOption('9');
-  await page.locator('#oem-day').fill('17');
+  await page.locator('#oem-date').fill(FIXTURE_YEAR + '-10-17');
+  await page.locator('#oem-date').blur();
   await page.locator('.modal-card').getByRole('button', { name: /^Save$/ }).last().click();
   await page.waitForTimeout(1000);
   if (/Rent/.test(await page.locator('main').innerText())) throw new Error('the moved occurrence is still in March');
@@ -7655,11 +7657,11 @@ await test('dates: the date field follows the household\'s number format, and sa
   await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
   await settled(page);
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('cf:quickadd')));
-  await page.getByPlaceholder('e.g. Mortgage payment').waitFor();
+  await page.getByPlaceholder('e.g. Rent').waitFor();
   const date = page.getByRole('textbox', { name: /^Date/ });
   if ((await date.getAttribute('placeholder')) !== 'dd.mm.yyyy') throw new Error('placeholder: ' + await date.getAttribute('placeholder'));
   if (!/^\d{2}\.\d{2}\.\d{4}$/.test(await date.inputValue())) throw new Error('shown as: ' + await date.inputValue());
-  await page.getByPlaceholder('e.g. Mortgage payment').fill('Date format check');
+  await page.getByPlaceholder('e.g. Rent').fill('Date format check');
   await page.getByPlaceholder('0.00').first().fill('10');
   await pickCategory(page, 'Housing');
   await date.fill('15.10.' + FIXTURE_YEAR);

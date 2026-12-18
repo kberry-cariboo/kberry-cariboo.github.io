@@ -367,7 +367,7 @@ import type { Entry } from "../types.js";
           </div>}
         </div>
         {mode !== "forgot" && <div className="login-footer-note">
-          Your data is stored in your own Supabase project.
+          Your data is private to your household.
           <br />
           Family members can join your household with an invite code after signing in.
         </div>}
@@ -1193,6 +1193,27 @@ import type { Entry } from "../types.js";
       <a href={location.pathname} className="selftest-back-link">← Back to app</a>
     </div>;
   }
+  // A strip that scrolls sideways gives no hint that it does: the last pill
+  // just stops at the screen edge ("ots" for Goals). This marks which ends
+  // have more behind them, and the stylesheet fades those ends.
+  function useScrollEdges(ref: { current: HTMLElement | null }) {
+    useEffect(() => {
+      const el = ref.current;
+      if (!el) return;
+      const update = () => {
+        const max = el.scrollWidth - el.clientWidth;
+        el.setAttribute("data-more-start", String(max > 2 && el.scrollLeft > 2));
+        el.setAttribute("data-more-end", String(max > 2 && el.scrollLeft < max - 2));
+      };
+      update();
+      el.addEventListener("scroll", update, { passive: true });
+      window.addEventListener("resize", update);
+      return () => {
+        el.removeEventListener("scroll", update);
+        window.removeEventListener("resize", update);
+      };
+    }, []);
+  }
   export interface BudgetSubTabsProps {
     value: any;
     onChange: (...args: any[]) => any;
@@ -1200,6 +1221,7 @@ import type { Entry } from "../types.js";
   export function BudgetSubTabs({ value, onChange }: BudgetSubTabsProps) {
     const ref = useRef(null);
     const roving = useRovingTabs();
+    useScrollEdges(ref);
     useEffect(() => {
       const el = ref.current;
       if (!el || el.scrollWidth <= el.clientWidth) return;
@@ -1256,6 +1278,7 @@ import type { Entry } from "../types.js";
   export function PlanSubTabs({ value, onChange }: PlanSubTabsProps) {
     const ref = useRef(null);
     const roving = useRovingTabs();
+    useScrollEdges(ref);
     useEffect(() => {
       const el = ref.current;
       if (!el || el.scrollWidth <= el.clientWidth) return;

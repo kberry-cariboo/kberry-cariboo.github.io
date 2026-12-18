@@ -771,7 +771,9 @@ import type { Cents, Entry, FlowRow } from "../types.js";
                 style={{ background: getCatColor(ev.category, categories, categoryColors) }}
               />
               <span className="cal-ev-desc">{ev.desc}</span>
-              <span className="cal-ev-amt mno">{fmt(signedAmount(ev), true)}</span>
+              {// With one event the day net above already says the amount;
+              // repeating it only squeezes the name ("Gym memb…").
+              cell.events.length > 1 && <span className="cal-ev-amt mno">{fmt(signedAmount(ev), true)}</span>}
             </span>)}
             {cell.events.length > 3 && <span className="cal-ev-more">+{cell.events.length - 3}{" more"}</span>}
           </span>
@@ -1667,10 +1669,13 @@ import type { Cents, Entry, FlowRow } from "../types.js";
           const diff = roundMoney((actual - target));
           const over = target > 0 && diff > 0;
           // Review §2.4: the bar says how the envelope is doing before the
-          // numbers do. Green when the plan lands exactly on the target, amber
-          // inside the last 10%, coral once it is over; neutral otherwise.
+          // numbers do. Red once it is over; amber inside the last 10%; full
+          // primary when the plan lands exactly on the target; neutral
+          // otherwise. Not green for "fully spent": in a money app green
+          // means money left, and an envelope used to its last dollar is
+          // done, not a windfall.
           const color = over ? "var(--red)"
-            : target > 0 && diff === 0 ? "var(--green)"
+            : target > 0 && diff === 0 ? "var(--primary)"
             : target > 0 && actual >= target * 0.9 ? "var(--amberInk)"
             : "color-mix(in srgb, var(--primary) 45%, transparent)";
           const pct = target > 0 ? Math.min(actual / target * 100, 100) : 0;

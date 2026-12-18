@@ -151,7 +151,7 @@ import { DateField } from "./date-field.js";
       case "working":
         return "Registering this device…";
       case "unavailable":
-        if (detail === "no-vapid-key") return "Background delivery isn't set up for this deployment, so alerts only appear while the app is open. (Add a VAPID public key — see the README.)";
+        if (detail === "no-vapid-key") return "Background alerts aren't turned on for this copy of CashFlow, so alerts only appear while the app is open. Whoever set it up can turn them on (Help explains how).";
         if (detail === "bad-vapid-key") return "The configured VAPID public key isn't valid — it must be the 87-character key printed by scripts/gen-vapid-keys.js. Alerts will only appear while the app is open until it's fixed.";
         if (detail === "unsupported" || detail === "no-service-worker") return "This browser can't do background delivery, so alerts only appear while the app is open.";
         if (detail === "no-supabase") return "Background delivery needs the cloud sync connection, so alerts only appear while the app is open.";
@@ -1922,7 +1922,7 @@ import { DateField } from "./date-field.js";
           </div>
           <div className="flex-1">
             <div className="tx-sb">Auto-sync active</div>
-            <div className="hint mt-2">Changes save automatically to your household's Supabase project</div>
+            <div className="hint mt-2">Changes save automatically and reach every device in your household</div>
           </div>
           {houseMsg && <div
             className="sync-msg"

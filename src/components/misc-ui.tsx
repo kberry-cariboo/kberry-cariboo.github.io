@@ -5,6 +5,7 @@ import { fmt, memberName } from "../lib/format.js";
 import { HouseholdContext, LOGO_SRC, MONTHS, autoFocusOnDesktop, compressReceiptImage, haptic, prefersReducedMotion } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, aiExtractReceipt } from "../lib/ai.js";
 import { FieldError, FieldLabel, HelpTip, SheetHandle } from "./primitives.js";
+import { DateField } from "./date-field.js";
 import type { Account } from "../types.js";
   export interface SyncDivergenceModalProps {
     /** From useHouseholdData; `names` lists the rows both sides changed, when known. */
@@ -217,11 +218,12 @@ import type { Account } from "../types.js";
           <line x1={4} y1={9.5} x2={20} y2={9.5} />
           <circle cx={12} cy={15} r={1.6} fill="currentColor" stroke="none" />
         </svg>;
-      case "scale":
+      // Envelopes: a sealed envelope, so it no longer shares a bar-chart
+      // glyph with Reports.
+      case "envelope":
         return <svg {...common}>
-          <line x1={6} y1={20} x2={6} y2={10} />
-          <line x1={12} y1={20} x2={12} y2={4} />
-          <line x1={18} y1={20} x2={18} y2={14} />
+          <rect x={3} y={5} width={18} height={14} rx={2} />
+          <polyline points="3,7 12,13 21,7" />
         </svg>;
       case "trending-up":
         return <svg {...common}>
@@ -600,7 +602,7 @@ import type { Account } from "../types.js";
       { id: "today", icon: "home", label: "Today" },
       { id: "flow", icon: "trending-up", label: "Flow" },
       { compose: true, icon: "plus", label: "Add" },
-      { id: "envelopes", icon: "scale", label: "Envelopes" },
+      { id: "envelopes", icon: "envelope", label: "Envelopes" },
       { id: "plan", icon: "target", label: "Plan" }
     ];
     return <nav className="cf-bottomnav" aria-label="Primary" data-noprint={true}>
@@ -808,6 +810,8 @@ import type { Account } from "../types.js";
     const evYear = ev.date ? ev.date.getFullYear() : (new Date()).getFullYear();
     const monthNum = parseInt(month, 10);
     const maxDay = daysInMonth(isNaN(monthNum) ? ev.month : monthNum, evYear);
+    const pad2 = (n: number) => String(n).padStart(2, "0");
+    const occIso = `${evYear}-${pad2((isNaN(monthNum) ? ev.month : monthNum) + 1)}-${pad2(parseInt(day, 10) || ev.day)}`;
     const [notes, setNotes] = useState(ev.notes || (orig.notes || ""));
     const [attachment, setAttachment] = useState(ev.attachment || null);
     const [err, setErr] = useState("");
@@ -882,6 +886,7 @@ import type { Account } from "../types.js";
           return;
         }
       }
+      if (dayErr) return;
       const a = dollarsToCents(amount);
       const dNum = parseInt(day, 10);
       if (isNaN(dNum) || dNum < 1 || dNum > maxDay) {
@@ -956,7 +961,7 @@ import type { Account } from "../types.js";
           </div>
           <div>
             <label className={lblCls} htmlFor="oem-amount">
-              Amount $
+              Amount scheduled
               <span className="required-mark">*</span>
             </label>
             <input
@@ -980,10 +985,10 @@ import type { Account } from "../types.js";
             <FieldLabel
               className={lblCls}
               htmlFor="oem-actual-amount"
-              helpLabel="Actual Amount Paid"
+              helpLabel="Amount paid"
               help="Leave blank if you paid the scheduled amount. Filling it in records what actually left the account — the running balance and Budget vs Actual follow it, while the scheduled amount above stays as planned for every other date."
             >
-              Actual Amount Paid
+              Amount paid
             </FieldLabel>
             <input
               id="oem-actual-amount"
@@ -1004,55 +1009,38 @@ import type { Account } from "../types.js";
             {actualErr && <div className="field-error-text">{actualErr}</div>}
           </div>
           <div>
-            <div className="cf-row cf-gap-10">
-              <div className="flex-55">
-                <label className={lblCls} htmlFor="oem-month">Month</label>
-                <select
-                  id="oem-month"
-                  className="field-input"
-                  value={month}
-                  onChange={(e) => {
-              setMonth(e.target.value);
-              setDayErr("");
-            }}
-                >
-                  {MONTHS.map((mn, mi) => <option key={mn} value={String(mi)}>{mn}{" "}{evYear}</option>)}
-                </select>
-              </div>
-              <div className="flex-45">
-                <FieldLabel
-                  className={lblCls}
-                  htmlFor="oem-day"
-                  helpLabel="Day"
-                  helpAlign="end"
-                  help={`1–${maxDay} for this month. Setting a date here moves this one occurrence and nothing else — the same as dragging the row to a new date in the grid.`}
-                >
-                  Day
-                  <span className="required-mark">*</span>
-                </FieldLabel>
-                <input
-                  id="oem-day"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={maxDay}
-                  step="1"
-                  className={inpCls(!!dayErr)}
-                  value={day}
-                  onChange={(e) => {
-              setDay(e.target.value);
-              setDayErr("");
-            }}
-                  onKeyDown={(e) => {
-              if (e.key === "Enter") save();
-            }}
-                />
-              </div>
-            </div>
+            <FieldLabel
+              className={lblCls}
+              htmlFor="oem-date"
+              helpLabel="Date"
+              help={`Any day in ${evYear}. Changing it moves this one occurrence and nothing else — the same as dragging the row to a new date in the list.`}
+            >
+              Date
+              <span className="required-mark">*</span>
+            </FieldLabel>
+            <DateField
+              id="oem-date"
+              className={inpCls(!!dayErr)}
+              value={occIso}
+              min={`${evYear}-01-01`}
+              max={`${evYear}-12-31`}
+              onChange={(e) => {
+                const iso = e.target.value;
+                const mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+                if (!mm) return;
+                if (Number(mm[1]) !== evYear) {
+                  setDayErr(`Pick a date in ${evYear}. To move it to another year, edit the recurring entry.`);
+                  return;
+                }
+                setMonth(String(Number(mm[2]) - 1));
+                setDay(String(Number(mm[3])));
+                setDayErr("");
+              }}
+            />
             {dayErr ? <div className="field-error-text">{dayErr}</div> : monthNum !== ev.month ? (
-          // Kept inline rather than moved into the help tip: this isn't help,
-          // it's the consequence of the change the user just made to the month
-          // dropdown, and it has to be seen without going looking for it.
+          // Kept inline rather than moved into the help tip: it is the
+          // consequence of the change the user just made, and has to be seen
+          // without going looking for it.
           <div className="field-hint-text">
             {`Moves this occurrence to ${MONTHS[isNaN(monthNum) ? ev.month : monthNum]}`}
           </div>
@@ -1084,7 +1072,7 @@ import type { Account } from "../types.js";
                   type="button"
                   onClick={readReceipt}
                   disabled={scanBusy || isOffline || !aiCanRun(apiKey)}
-                  title={isOffline ? "You're offline — reading a receipt needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0}
+                  title={isOffline ? "You're offline — reading a receipt needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0}
                   className="cf-btn cf-btn--secondary cf-btn--tiny"
                 >
                   {scanBusy ? "Reading…" : "✦ Read receipt"}
@@ -1126,40 +1114,28 @@ import type { Account } from "../types.js";
         </div>}
           </div>
         </div>
-        {(() => {
-          // Whichever of Delete/Reset/Skip renders last gets marginRight:auto
-          // (the flexbox trick .oem-footer-row's justify-content:flex-end
-          // relies on to pin this leading cluster left while Cancel/Save
-          // pack right) — the others get 0 so only one button ever splits
-          // the row.
-          const hasReset = ev.isOverride && onReset;
-          const lastLeading = onSkip ? "skip" : hasReset ? "reset" : onDelete ? "delete" : null;
-          return <div className="oem-footer-row">
-            {onDelete && <button
-              onClick={onDelete}
-              className="cf-btn cf-btn--danger"
-              style={{ marginRight: lastLeading === "delete" ? "auto" : 0 }}
-            >
-              Delete…
-            </button>}
-            {hasReset && <button
-              onClick={onReset}
-              className="oem-reset-btn"
-              style={{ marginRight: lastLeading === "reset" ? "auto" : 0 }}
-            >
-              ↺ Reset entry
-            </button>}
-            {onSkip && <button
-              onClick={onSkip}
-              className="cf-btn cf-btn--secondary mr-auto"
-              title="Remove just this date — the recurring entry keeps going"
-            >
-              ⏭ Skip this date
-            </button>}
-            <button onClick={onCancel} className="cf-btn cf-btn--secondary">Cancel</button>
-            <button onClick={save} className="cf-btn cf-btn--primary oem-save-btn">Save</button>
-          </div>;
-        })()}
+        {// The actions on this one date sit in their own row above the
+        // footer. Sharing the footer with Cancel and Save wrapped it onto two
+        // rows on a phone, which left Save alone on the second.
+        (onSkip || onDelete || ev.isOverride) && <div className="oem-more-row" role="group" aria-label="This date">
+          {onSkip && <button
+            onClick={onSkip}
+            className="cf-btn cf-btn--secondary"
+            title="Remove just this date — the recurring entry keeps going"
+          >
+            ⏭ Skip this date
+          </button>}
+          {ev.isOverride && <button onClick={onReset} className="oem-reset-btn">
+            ↺ Reset entry
+          </button>}
+          {onDelete && <button onClick={onDelete} className="cf-btn cf-btn--danger">
+            Delete…
+          </button>}
+        </div>}
+        <div className="oem-footer-row">
+          <button onClick={onCancel} className="cf-btn cf-btn--secondary">Cancel</button>
+          <button onClick={save} className="cf-btn cf-btn--primary oem-save-btn">Save</button>
+        </div>
       </div>
     </div>;
   }

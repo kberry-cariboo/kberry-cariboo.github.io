@@ -83,7 +83,7 @@ import { supabaseClient } from "./supabase-config.js";
   export function aiErrorMessage(e) {
     const msg = (e && e.message) || "Unknown error";
     if (e && e.code === "no_transport") {
-      return "No AI access configured. Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function.";
+      return "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI.";
     }
     if (e && e.code === "refusal") {
       return "Claude declined to answer this one. Try again, or adjust the data you're sending.";

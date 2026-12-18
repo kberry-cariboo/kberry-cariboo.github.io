@@ -183,7 +183,7 @@ console.log('\n── 5. The load fails ──');
   // An edit made while autosave is disabled must be remembered.
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('cf:quickadd')));
   await page.waitForTimeout(500);
-  await page.getByPlaceholder('e.g. Mortgage payment').fill('Made while offline');
+  await page.getByPlaceholder('e.g. Rent').fill('Made while offline');
   await page.locator('input[inputmode="decimal"]').first().fill('12.34');
   // The category is a searchable combobox; Enter takes the first one listed.
   await page.locator('#ef-category').click().catch(()=>{});

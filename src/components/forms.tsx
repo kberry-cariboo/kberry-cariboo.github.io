@@ -197,7 +197,7 @@ import { AmountKeypad } from "./keypad.js";
     const amountDollars = amountCents == null ? NaN : amountCents / 100;
     const validate = () => {
       const errs: Record<string, string> = {};
-      if (!f.desc.trim()) errs.desc = "Description is required.";
+      if (!f.desc.trim()) errs.desc = "Give it a name.";
       if (!f.category) errs.category = "Please select a category.";
       const amt = amountDollars;
       if (isNaN(amt) || amt < 0) errs.amount = /\d\s*[-+*/\u00D7\u00F7\u2212]/.test(f.amount) ? "That sum doesn't work out \u2014 check the numbers and signs." : "Enter a valid amount ($0.00 or more).";
@@ -264,12 +264,16 @@ import { AmountKeypad } from "./keypad.js";
     return <>
       {addedBy && addedBy !== "you" && <div className="entry-addedby">{"Added by "}{addedBy}</div>}
       {!initial && <div className="mb-12">
-        <label className="field-label" htmlFor="entry-nl">Describe it (optional)</label>
+        {// Two fields called "Describe it" and "Description" read as one, so
+        // people typed the name here and then couldn't save. This one is the
+        // shortcut; the form below is the entry.
+        }
+        <label className="field-label" htmlFor="entry-nl">Quick add <span className="field-label-note">— type it in words, optional</span></label>
         <div className="cf-row cf-gap-8 cf-wrap">
           <input
             id="entry-nl"
             className="field-input flex-grow-220"
-            placeholder="hydro $180 every second Tuesday"
+            placeholder="e.g. hydro $180 every second Tuesday"
             value={nlText}
             disabled={nlBusy}
             onChange={(e) => setNlText(e.target.value)}
@@ -286,7 +290,7 @@ import { AmountKeypad } from "./keypad.js";
             type="button"
             onClick={fillFromText}
             disabled={nlBusy || !nlText.trim() || isOffline || !aiCanRun(apiKey)}
-            title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "Add an Anthropic API key in Settings → AI key, or deploy the ai-proxy Edge Function." : void 0}
+            title={isOffline ? "You're offline — this needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0}
             className="cf-btn cf-btn--secondary"
           >
             {nlBusy ? "Reading…" : "✦ Fill in"}
@@ -382,14 +386,14 @@ import { AmountKeypad } from "./keypad.js";
       </div>
       <div className="mb-12">
         <label className={lblCls} htmlFor="ef-desc">
-          Description
+          Name
           <span className="required-mark">*</span>
         </label>
         <input
           id="ef-desc"
           className={inpCls(errors.desc)}
           value={f.desc}
-          placeholder="e.g. Mortgage payment"
+          placeholder="e.g. Rent"
           onChange={(e) => {
           const desc = e.target.value;
           // The category this description had last time, until the user
