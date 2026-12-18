@@ -6,7 +6,7 @@ import { downloadBlob, fmtDate } from "../lib/format.js";
 import { localDateStr } from "../lib/dates.js";
 import { readQuarantine, writeQuarantine } from "../lib/quarantine.js";
 import { Card, ConfirmDialog, SectionTitle } from "./primitives.js";
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 
 export function QuarantinePanel() {
   const [list, setList] = useState(readQuarantine);

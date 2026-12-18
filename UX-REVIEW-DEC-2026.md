@@ -240,10 +240,10 @@ All ten are done (see Part D). The rest of Part B is done too, including the lar
 
 | What | Why | Size |
 |---|---|---|
-| Split the four very large views (Dashboard ~2,475 lines, Settings ~1,770, Budget ~1,750, Plan ~1,500) into sections with their own files | Review, testing and render cost all scale with file size | L |
-| Break up `auth-misc.tsx` (MoneyInput, LoginView, LockScreen, SelfTestView, sub-tabs) and `misc-ui.tsx` (Icon, modals, nav) | Grab-bag files hide ownership and resist the layering test | M |
-| Split `tests/regression.mjs` (8,900 lines) by feature, with shared fixtures | Faster failure triage and parallel runs | M |
-| Keep ratcheting strict-mode errors (2,320 left) | The ratchet only stops growth. Pick one file a week | ongoing |
+| ✅ Split the four very large views (Dashboard ~2,475 lines, Settings ~1,770, Budget ~1,750, Plan ~1,500) into sections with their own files. Each view is now a `use…Model` hook (its state and derived figures) plus section files that take the model: `dashboard-today`/`dashboard-reports`, `settings-money`/`-display`/`-sharing`/`-advanced`, `budget-list`/`budget-envelopes`, `plan-goals`/`plan-debts` | Review, testing and render cost all scale with file size | L |
+| ✅ Break up `auth-misc.tsx` (MoneyInput, LoginView, LockScreen, SelfTestView, sub-tabs) and `misc-ui.tsx` (Icon, modals, nav). Now eleven files, one job each: `auth`, `money-input`, `toasts`, `self-test`, `sub-tabs`, `icon`, `nav`, `notices`, `modals`, `reconcile`, `occurrence-editor` | Grab-bag files hide ownership and resist the layering test | M |
+| ✅ Split `tests/regression.mjs` (8,900 lines) by feature, with shared fixtures. 22 area files under `tests/regression/` plus `harness.mjs`; `regression.mjs` runs them in a fixed order, so shards and the name filter work as before | Faster failure triage and parallel runs | M |
+| Keep ratcheting strict-mode errors (2,264 left; the splits fixed the small files outright) | The ratchet only stops growth. Pick one file a week | ongoing |
 | ✅ Unit-test `send-notifications` with Deno's test runner in CI | The bug fixed in §A.1 would have been caught | S |
 | Move hosting off GitHub Pages | Real security headers (see §A.1) | M |
 | ✅ Date formatting in the Edge Function uses a hard-coded `en-CA` locale | Use the household's locale setting | S |

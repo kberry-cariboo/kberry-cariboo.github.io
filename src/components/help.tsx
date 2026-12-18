@@ -1,7 +1,7 @@
 import { HELP_SHOTS } from "../lib/help-shots.js";
 import { prefersReducedMotion } from "../lib/app-data.js";
 import { Card, SectionTitle } from "./primitives.js";
-import { SectionNav } from "./misc-ui.js";
+import { SectionNav } from "./nav.js";
   // The app's user documentation. It replaces the explanatory paragraphs that
   // used to sit inside the UI — a control's label says what it is, this page
   // says how the feature works — and it is where the keyboard shortcuts live

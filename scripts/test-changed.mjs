@@ -26,13 +26,31 @@ const base = args.find((a) => !a.startsWith('--')) || 'origin/main';
 // tests that drive it. Keep the prefixes as they are written in the tests.
 export const AREAS = {
   'src/components/plan.tsx': ['plan', 'goals', 'plan goals', 'net worth', 'insights', 'ai insights'],
+  'src/components/plan-model.tsx': ['plan', 'goals', 'plan goals', 'net worth'],
+  'src/components/plan-goals.tsx': ['goals', 'plan goals'],
+  'src/components/plan-debts.tsx': ['plan', 'debts', 'payoff'],
   'src/components/dashboard.tsx': ['dashboard', 'today', 'reports', 'stat tiles', 'monthly summary', 'budget vs actual'],
+  'src/components/dashboard-model.tsx': ['dashboard', 'today', 'reports', 'stat tiles', 'monthly summary'],
+  'src/components/dashboard-today.tsx': ['dashboard', 'today'],
+  'src/components/dashboard-reports.tsx': ['dashboard', 'reports', 'monthly summary', 'budget vs actual'],
+  'src/components/monthly-brief.tsx': ['today', 'dashboard'],
   'src/components/budget.tsx': ['budget', 'budget monthly', 'flow', 'ledger', 'calendar', 'envelopes', 'mobile', 'reconcile', 'deposit dates'],
+  'src/components/budget-model.tsx': ['budget', 'budget monthly', 'flow', 'ledger', 'calendar', 'mobile', 'reconcile'],
+  'src/components/budget-list.tsx': ['budget', 'ledger', 'flow'],
+  'src/components/budget-envelopes.tsx': ['envelopes', 'budget vs actual'],
+  'src/components/today-line.tsx': ['budget', 'ledger'],
   'src/components/entries.tsx': ['entries', 'entries on a phone', 'search', 'templates', 'transfers', 'undo'],
   'src/components/forms.tsx': ['entry form', 'entries', 'transfers', 'templates'],
   'src/components/entry-form-parts.tsx': ['entry form', 'entries'],
   'src/components/csv-import.tsx': ['import', 'csv import'],
   'src/components/settings.tsx': ['settings', 'preferences', 'accounts', 'household', 'backup', 'backups', 'danger zone', 'activity', 'notices', 'holidays', 'payroll'],
+  'src/components/settings-model.tsx': ['settings', 'preferences', 'accounts', 'household', 'backup', 'activity'],
+  'src/components/settings-money.tsx': ['settings', 'accounts', 'holidays', 'years'],
+  'src/components/settings-display.tsx': ['settings', 'preferences', 'notifications'],
+  'src/components/settings-sharing.tsx': ['settings', 'household', 'backup', 'backups', 'activity', 'templates'],
+  'src/components/settings-advanced.tsx': ['settings', 'danger zone'],
+  'src/components/holiday-settings.tsx': ['holidays', 'settings'],
+  'src/components/alerts-panel.tsx': ['alerts', 'notices'],
   'src/components/server-backups.tsx': ['backups'],
   'src/lib/server-backups.ts': ['backups'],
   'src/lib/ai-entry.ts': ['entries', 'entry form'],
@@ -96,7 +114,7 @@ const titles = new Set();
 const unmapped = [];
 for (const f of files) {
   if (AREAS[f]) { AREAS[f].forEach((a) => areas.add(a)); continue; }
-  if (f === 'tests/regression.mjs') {
+  if (f === 'tests/regression.mjs' || /^tests\/regression\/[^/]+\.mjs$/.test(f)) {
     const diff = sh('git', ['diff', '-U0', mergeBase, '--', f]).stdout;
     for (const m of diff.matchAll(/^\+.*\btest\((['"`])((?:\\.|(?!\1).)+)\1/gm)) titles.add(m[2].replace(/\\'/g, "'").replace(/\$\{[^}]*\}/g, ''));
     continue;

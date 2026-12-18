@@ -118,14 +118,9 @@ if (missingFromClient.length) {
   } else {
     const labelled = new Set([...labelsBlock[1].matchAll(/^\s*(\w+)\s*:/gm)].map((m) => m[1]));
     const logged = new Set();
-    // App.js and every hook it is composed from: a logActivity call can live in any of them.
-    for (const f of ['src/App.tsx', ...readdirSync(join(ROOT, 'src/app')).filter((n) => /\.tsx?$/.test(n)).map((n) => 'src/app/' + n), 'src/components/settings.tsx', 'src/components/plan.tsx',
-                     'src/components/budget.tsx', 'src/components/entries.tsx',
-                     'src/components/forms.tsx', 'src/components/dashboard.tsx',
-                     'src/components/misc-ui.tsx', 'src/components/forecast-plan.tsx',
-                     'src/components/csv-import.tsx', 'src/components/auth-misc.tsx',
-                     'src/components/plan-dashboard-shared.ts', 'src/components/primitives.tsx',
-                     'src/components/help.tsx', 'src/lib/year-copy.ts']) {
+    // App, its hooks and every component: a logActivity call can live in any of them.
+    const tsIn = (dir) => readdirSync(join(ROOT, dir)).filter((n) => /\.tsx?$/.test(n)).map((n) => dir + '/' + n);
+    for (const f of ['src/App.tsx', ...tsIn('src/app'), ...tsIn('src/components'), 'src/lib/year-copy.ts']) {
       for (const m of read(f).matchAll(/logActivity\(\s*["'](\w+)["']/g)) logged.add(m[1]);
     }
     const unnamed = [...logged].filter((k) => !labelled.has(k)).sort();

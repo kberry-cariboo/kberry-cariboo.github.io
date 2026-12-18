@@ -809,7 +809,7 @@
         .footer-sep{margin:0 var(--space-10);}
         .justify-center{justify-content:center;}
         .field-input--spaced{letter-spacing:0.05em;}
-        /* ── misc-ui.js ── */
+        /* ── icon, nav, notices, modals ── */
         .receipt-lightbox{position:fixed;inset:0;z-index:9500;background:var(--scrim-strong);
           display:flex;align-items:center;justify-content:center;padding:var(--space-20);
           touch-action:pinch-zoom;cursor:zoom-out;}

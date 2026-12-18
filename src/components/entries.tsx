@@ -5,7 +5,7 @@ import { DEFAULT_ENTRIES_COLS, ENTRIES_COL_LABELS, WEEKDAYS, eventMatchesSearch,
 import { Card, CatChip, ConfirmDialog, EmptyState, RepeatingDeleteDialog, GridPagination, PillToggle, SheetHandle, cumulativeRows, paginateRows, useInfiniteScroll } from "./primitives.js";
 import { ContextMenu, EntryForm, FilterPill } from "./forms.js";
 import { CsvImportModal } from "./csv-import.js";
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 import type { Entry } from "../types.js";
 import { DateField, friendlyDate } from "./date-field.js";
   export interface EntriesViewProps {

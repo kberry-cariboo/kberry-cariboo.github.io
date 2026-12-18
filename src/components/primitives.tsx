@@ -3,7 +3,7 @@ import { depositShiftNote, isInflowEvent, signedAmount } from "../lib/dates.js";
 import { MINUS, fmt, fmtDate } from "../lib/format.js";
 import { CAT_PALETTE, CategoriesContext, DEFAULT_ALERT_THRESHOLD, MONTHS, chipDot, haptic, prefersReducedMotion, railTone, useIsCoarsePointer, useRovingTabs, varianceTitle } from "../lib/app-data.js";
 import { ContextMenu } from "./forms.js";
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 import { DateField } from "./date-field.js";
   export function getCatColor(category, categories, categoryColors = {}) {
     if (categoryColors && categoryColors[category]) return categoryColors[category];

@@ -274,6 +274,14 @@ in its own name what it is protecting. When adding a feature, add a test that
 drives it the way a person would — through the controls, not through the state
 behind them.
 
+The tests themselves live in `tests/regression/`, one file per area (`mobile`,
+`sync`, `backup-restore`, `edge-cases` and so on), with what they share — the
+server, the browser, the fixture household and `test()` — in
+`tests/regression/harness.mjs`. `tests/regression.mjs` runs the area files in
+a fixed order and prints the report. Add a test to the file for its area; a new
+area file goes in the list in `regression.mjs`, at the end, because shards take
+every n-th test counted across the whole run.
+
 The list of what to cover is not a matter of taste: the Help page in
 `src/components/help.tsx` *is* the app's statement of what it does, and a feature
 described there with no test behind it is a gap. That is how ten of them were
@@ -507,7 +515,7 @@ replaces `window.supabase` with a stub, so nothing else would notice).
 # src/vendor/react-bundle.js — React + ReactDOM, minified into window.React /
 # window.ReactDOM. The entry pulls react-dom/client (not react-dom): that's why
 # ReactDOM.createRoot exists but ReactDOM.flushSync is absent, which the
-# self-test harness in src/components/auth-misc.tsx feature-detects around.
+# self-test harness in src/components/self-test.tsx feature-detects around.
 npm install react@<version> react-dom@<version> esbuild
 printf 'import React from "react";\nimport ReactDOM from "react-dom/client";\nwindow.React = React;\nwindow.ReactDOM = ReactDOM;\n' > entry.js
 npx esbuild entry.js --bundle --minify --format=iife --legal-comments=eof \

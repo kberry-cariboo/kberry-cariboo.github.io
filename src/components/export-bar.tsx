@@ -1,4 +1,4 @@
-import { Icon } from "./misc-ui.js";
+import { Icon } from "./icon.js";
 
 export interface ExportBarProps {
   onAdd?: (...args: any[]) => any;
