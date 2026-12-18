@@ -837,6 +837,9 @@
         .reconcile-diff{font-size:var(--fs-xs);color:var(--textMid);margin-top:var(--space-10);line-height:1.5;}
         .entry-addedby{font-size:var(--fs-2xs);color:var(--textLt);margin-bottom:var(--space-10);}
         .oem-editedby{font-size:var(--fs-2xs);color:var(--textLt);margin-bottom:var(--space-12);}
+        /* Reconciliation: statement rows that match scheduled bills. */
+        .csvimport-reconcile{padding:var(--space-10) var(--space-12);border:1px solid var(--border);border-radius:var(--radius-8);background:var(--bg);font-size:var(--fs-sm);}
+        .csvimport-reconcile-list{margin:var(--space-4) 0 0 var(--space-24);font-size:var(--fs-xs);}
         .csvimport-dup-reason{font-size:var(--fs-2xs);color:var(--textLt);margin-top:var(--space-2);}
         /* Legend for the Forecast's "vs Target" column. The rule it states
            used to live only in a title tooltip, which never fires on touch. */
@@ -1252,6 +1255,8 @@
         .yoy-tag{font-size:var(--fs-3xs);font-weight:700;text-transform:uppercase;letter-spacing:0.06em;padding:1px var(--space-6);border-radius:var(--radius-4);margin-left:var(--space-6);vertical-align:1px;}
         .yoy-tag--new{background:var(--tint-green);color:var(--greenDk);}
         .yoy-tag--gone{background:var(--redLt);color:var(--red);}
+        /* A statement row that matches a planned bill: not a warning, a match. */
+        .csvimport-tag-scheduled{background:var(--tint-green);color:var(--greenDk);}
         .yoy-foot td{font-weight:700;border-top:2px solid var(--border);border-bottom:none;color:var(--text);}
         .forecast-th{font-size:var(--fs-2xs);font-weight:700;color:var(--ink-on-accent);padding:var(--space-10) var(--space-14);letter-spacing:0.08em;text-transform:uppercase;}
         .forecast-tr{border-bottom:1px solid var(--border);}

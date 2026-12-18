@@ -95,7 +95,7 @@ every inline script by hash. `npm audit` reports no vulnerabilities.
 
 ### B.0 The ten to do first
 
-All ten are done (see Part D). The rest of Part B is done too, except three of the larger items in §B.6. Part E says what each became; ✅ marks done, ➖ marks a change that was reconsidered.
+All ten are done (see Part D). The rest of Part B is done too, including the larger items in §B.6; only a notification Snooze is left, for the reason in Part E. Part E says what each became; ✅ marks done, ➖ marks a change that was reconsidered.
 
 | # | What | Why | Size |
 |---|---|---|---|
@@ -225,12 +225,12 @@ All ten are done (see Part D). The rest of Part B is done too, except three of t
 - ✅ **"Can I afford it?"** Add one input on Today, an amount and a date, that
   shows the effect on the lowest balance in the next 90 days. Every piece of
   the math exists already.
-- **Bank-feed-style reconciliation.** After a CSV import, show a matching
+- ✅ **Bank-feed-style reconciliation.** After a CSV import, show a matching
   screen: "These 12 look like your scheduled bills — mark them paid?"
-- **Bill reminders with actions.** Push notifications could carry
+- ✅ **Bill reminders with actions.** Push notifications could carry
   "Mark paid" and "Snooze" actions. The service worker supports
   `notificationclick` actions.
-- **Accessibility pass on charts.** Every chart should have a table alternative
+- ✅ **Accessibility pass on charts.** Every chart should have a table alternative
   and a text summary ("Lowest point $2,140 on Oct 3"). Several do today. Make
   it a rule and check it in tests.
 
@@ -290,9 +290,16 @@ All ten are done (see Part D). The rest of Part B is done too, except three of t
 | §B.5.5 scrollbar gutter | ➖ Left as is: the gutter takes the page background, and no single colour suits both the dark header and the light content. `scrollbar-gutter` on an inner container would mean moving page scrolling off the document, which costs more than the strip |
 | §B.6 Can I afford it? | The 90-day card on Today has a **"Can I afford something?"** link. Enter an amount and a day and it answers *Yes* (with the lowest balance and the room left above the threshold), *Tight* (under the threshold, not overdrawn) or *Not by then* (overdrawn by how much, and when). The math is `src/lib/afford.ts`, with 12 unit checks in `tests/afford.mjs` |
 
-### Still open
+### The larger items (§B.6)
 
-- **Reconciliation after a CSV import** (§B.6): a matching screen for imported rows against scheduled bills.
-- **Actions on bill reminders** (§B.6): "Mark paid" and "Snooze" buttons on push notifications. This needs the Edge Function and the service worker changed together.
-- **A rule for chart accessibility** (§B.6): a table alternative and a text summary on every chart, checked by a test.
+| Item | Change |
+|---|---|
+| Reconciliation after an import | Statement rows that match a scheduled bill (same amount, within three days) are tagged **Scheduled bill** and not added again. A box above the preview offers **"Mark 2 scheduled bills paid"** and names them, and the button reads "Import 1 entry · mark 2 paid". Each bill matches at most one row; an unpaid bill and the nearest date win. Ticking a row back on imports it and leaves its bill alone. Marking comes with an undo |
+| Bill reminders with actions | A bill reminder has a **Mark paid** button (**Mark all paid** when it lists several). The service worker has no session to write with, so it hands the bills' ids to the app: by message when the app is open, as `?paid=<ids>` when it isn't. The app accepts only ids shaped like an occurrence id (30 at most), marks only real, unpaid ones, and says "Rent marked paid". `tests/sw-push.mjs` runs the built worker against a stand-in; a regression test covers both routes into the app |
+| Snooze | ➖ Not done. A service worker can't schedule a notification for later: timers die when the browser stops the worker, and the Notification Triggers API never shipped. A snooze has to be a server-side row that `send-notifications` honours, which is a schema change of its own |
+| The chart rule | Every chart is given a sentence that states its figures (they all had one; two pie summaries now say where the full list is). `tests/chart-a11y.mjs` fails the build if a chart or a `role="img"` picture has no label, and a regression test checks four views in a browser: every drawn chart is labelled or hidden, every label states a dollar figure, and a label that points to "the table below" has a table there |
 
+### Deploy notes for this batch
+
+- `send-notifications` now puts the outstanding bills' ids in the push payload, so **redeploy it** for the Mark paid button to appear. Older payloads still show as before, without the button.
+- No database change.

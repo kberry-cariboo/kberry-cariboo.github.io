@@ -176,7 +176,7 @@ self.addEventListener('fetch', (e) => {
 
 // Web Push. The payload is the JSON object the send-notifications Edge
 // Function encrypts (see supabase/functions/send-notifications/index.ts):
-// { title, body, tag, url }. Android renders this as an ordinary system
+// { title, body, tag, url, occurrences? }. Android renders this as an ordinary system
 // notification in the shade, with the app closed and the browser not running.
 //
 // userVisibleOnly:true is a hard condition of the subscription — a push that
@@ -201,13 +201,50 @@ self.addEventListener('push', (e) => {
     // copy; renotify makes that replacement buzz again instead of updating
     // silently, which is what you want for "this is today's alert".
     renotify: true,
-    data: { url: data.url || './' }
+    data: { url: data.url || './', occurrences: paidIds(data.occurrences) }
   };
+  // A bill reminder carries the occurrence ids it is about, and gets a
+  // "Mark paid" button. Tapping the notification itself still just opens the
+  // app. (No "Snooze": a service worker can't schedule a notification for
+  // later — timers die with the worker — so a snooze would have to live on
+  // the server.)
+  if (opts.data.occurrences.length) {
+    opts.actions = [{ action: 'paid', title: opts.data.occurrences.length === 1 ? 'Mark paid' : 'Mark all paid' }];
+  }
   e.waitUntil(self.registration.showNotification(title, opts));
 });
 
+// The shape an occurrence id has; anything else in a payload is dropped. The
+// app checks again, against its own data, before it marks anything.
+function paidIds(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const v of raw) {
+    if (typeof v === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test(v) && !out.includes(v)) out.push(v);
+    if (out.length >= 30) break;
+  }
+  return out;
+}
+
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  // "Mark paid": the worker has no session to write with, so the app does it.
+  // An open window gets a message; otherwise the app opens with ?paid=<ids>.
+  const ids = e.action === 'paid' ? paidIds(e.notification.data && e.notification.data.occurrences) : [];
+  if (ids.length) {
+    const scope = self.registration.scope;
+    e.waitUntil(
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+        const c = cs.find((w) => new URL(w.url).origin === new URL(scope).origin);
+        if (c) {
+          c.postMessage({ type: 'cf-mark-paid', ids });
+          return 'focus' in c ? c.focus() : undefined;
+        }
+        return self.clients.openWindow ? self.clients.openWindow(scope + '?paid=' + ids.join(',') + '#/today') : undefined;
+      })
+    );
+    return;
+  }
   // The URL comes from a row any editor in the household can write, so it is
   // held to this app's own scope: a notification that looks like the app's
   // must not open someone else's page (a lookalike sign-in, say).

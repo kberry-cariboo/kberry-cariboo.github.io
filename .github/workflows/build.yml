@@ -268,6 +268,15 @@ jobs:
       - name: Check the affordability answer
         run: node tests/afford.mjs
 
+      # Browser-free: the service worker's bill reminders and their
+      # "Mark paid" button, run against a stand-in for the worker's globals.
+      - name: Check the notification buttons
+        run: node tests/sw-push.mjs
+
+      # Browser-free: every chart is given a written summary (the chart rule).
+      - name: Check every chart has a text summary
+        run: node tests/chart-a11y.mjs
+
       # Property-based (fast-check): expansion, editing from this month on,
       # ending a repeating entry, copying a year forward and the sync merge,
       # checked against generated entries rather than a few hand-picked ones.

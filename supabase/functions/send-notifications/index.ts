@@ -182,12 +182,15 @@ async function run(): Promise<Record<string, number>> {
         let title = row.title;
         let body = row.body;
         const items = itemsOf(row as Row);
+        // The bills this notification is about, for its "Mark paid" button.
+        let occurrences: string[] = [];
         if (items.length) {
           const outstanding = items.filter((i) => !completed.has(i.id));
           if (!outstanding.length) {
             stats.skipped++;
             continue;
           }
+          occurrences = outstanding.map((i) => i.id).filter(Boolean);
           if (outstanding.length !== items.length) {
             const rebuilt = billDigest(outstanding);
             if (rebuilt) {
@@ -227,6 +230,9 @@ async function run(): Promise<Record<string, number>> {
           // earlier notification rather than adding a second one.
           tag: `cf-${row.kind}-${row.for_date}`,
           url: row.url || "./",
+          // Only for bill digests; the service worker turns these into a
+          // "Mark paid" action and the app checks each id before marking it.
+          ...(occurrences.length ? { occurrences: occurrences.slice(0, 30) } : {}),
         });
 
         try {
