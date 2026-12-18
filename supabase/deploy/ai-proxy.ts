@@ -30,6 +30,28 @@ function jsonWith(cors) {
     headers: { ...cors, "Content-Type": "application/json" }
   });
 }
+var EFFORTS = /* @__PURE__ */ new Set(["low", "medium", "high", "xhigh", "max"]);
+var isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+function cleanThinking(v) {
+  if (!isObj(v) || v.type !== "adaptive") return { error: 'thinking must be { type: "adaptive" }' };
+  const out = { type: "adaptive" };
+  if (v.display === "summarized" || v.display === "omitted") out.display = v.display;
+  return out;
+}
+function cleanOutputConfig(v) {
+  if (!isObj(v)) return { error: "output_config must be an object" };
+  const out = {};
+  if (v.effort !== void 0) {
+    if (typeof v.effort !== "string" || !EFFORTS.has(v.effort)) return { error: "output_config.effort is not a known level" };
+    out.effort = v.effort;
+  }
+  if (v.format !== void 0) {
+    const f = v.format;
+    if (!isObj(f) || f.type !== "json_schema" || !isObj(f.schema)) return { error: "output_config.format must be a json_schema" };
+    out.format = { type: "json_schema", schema: f.schema };
+  }
+  return out;
+}
 function sanitize(request) {
   const model = String(request.model ?? "");
   if (!ALLOWED_MODELS.has(model)) return { error: `Model not allowed: ${model || "(none)"}` };
@@ -43,8 +65,16 @@ function sanitize(request) {
     messages
   };
   if (typeof request.system === "string" && request.system) out.system = request.system;
-  if (request.thinking && typeof request.thinking === "object") out.thinking = request.thinking;
-  if (request.output_config && typeof request.output_config === "object") out.output_config = request.output_config;
+  if (request.thinking !== void 0) {
+    const thinking = cleanThinking(request.thinking);
+    if ("error" in thinking) return thinking;
+    out.thinking = thinking;
+  }
+  if (request.output_config !== void 0) {
+    const config = cleanOutputConfig(request.output_config);
+    if ("error" in config) return config;
+    out.output_config = config;
+  }
   if (request.fallbacks === "default") out.fallbacks = "default";
   return out;
 }

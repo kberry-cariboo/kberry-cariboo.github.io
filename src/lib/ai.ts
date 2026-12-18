@@ -26,8 +26,8 @@ import { supabaseClient } from "./supabase-config.js";
   // Probed once per page load and remembered here: null = not yet asked,
   // true/false = the answer. A missing function is a 404 on every call, so
   // there's no point re-probing it per feature.
-  export let _aiProxyAvailable = null;
-  export let _aiProxyProbe = null;
+  export let _aiProxyAvailable: boolean | null = null;
+  export let _aiProxyProbe: Promise<boolean> | null = null;
 
   export function aiSignedIn() {
     return !!(supabaseClient && supabaseClient.auth);
@@ -37,7 +37,7 @@ import { supabaseClient } from "./supabase-config.js";
   // spending any Anthropic tokens — the function answers `{ping:true}` from
   // its own process. Resolves false (never throws) so callers can treat it as
   // a plain capability flag.
-  export async function aiProbeProxy() {
+  export async function aiProbeProxy(): Promise<boolean> {
     if (_aiProxyAvailable !== null) return _aiProxyAvailable;
     if (_aiProxyProbe) return _aiProxyProbe;
     // Not signed in is not an answer about the function — it's an answer about

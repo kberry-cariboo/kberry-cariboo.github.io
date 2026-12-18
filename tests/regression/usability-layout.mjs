@@ -306,3 +306,39 @@ await test('wide screens: cards size to their content, and card lists use the wi
   if (narrowRows !== 4) throw new Error(`four goal cards fill ${narrowRows} rows on a phone, expected one each`);
   await narrow.ctx.close();
 });
+
+// On a long grid the column headings stay in view, and nothing else does. At
+// 1200px and up the app header is pinned, and the headings used to pin at the
+// top of the window, underneath it, while the month summary floated over the
+// ledger in their place. Checked partway down each long grid, at a width where
+// the header is pinned and one where it scrolls away.
+await test('tables: column headings stay visible below the header while a long grid scrolls', async () => {
+  for (const width of [1440, 1000]) {
+    const { ctx, page } = await ctxPage({ viewport: { width, height: 900 } });
+    for (const route of ['flow/list', 'flow/curve', 'flow/entries']) {
+      await page.goto(BASE + '#/' + route, { waitUntil: 'load' });
+      await page.locator('main table thead th').first().waitFor(V);
+      await page.waitForTimeout(400);
+      const r = await page.evaluate(async () => {
+        const t = [...document.querySelectorAll('main table')].find((x) => x.querySelector('thead th') && x.getBoundingClientRect().height > 600);
+        if (!t) return { err: 'no long table' };
+        const top = t.getBoundingClientRect().top + scrollY;
+        scrollTo(0, top + t.getBoundingClientRect().height * 0.6 - 300);
+        await new Promise((res) => setTimeout(res, 200));
+        const th = t.querySelector('thead th:last-child');
+        const b = th.getBoundingClientRect();
+        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        const bar = document.querySelector('.tab-bar-outer');
+        const barBottom = bar && getComputedStyle(bar).position === 'sticky' ? bar.getBoundingClientRect().bottom : 0;
+        const floating = [...document.querySelectorAll('.month-summary')].some((e) => getComputedStyle(e).position === 'sticky');
+        return { thTop: Math.round(b.top), barBottom: Math.round(barBottom), onTop: !!hit && (hit === th || th.contains(hit)), floating };
+      });
+      const where = `${route} at ${width}px`;
+      if (r.err) throw new Error(`${where}: ${r.err}`);
+      if (!r.onTop) throw new Error(`${where}: the headings are covered or scrolled away (top ${r.thTop}, header ends at ${r.barBottom})`);
+      if (r.thTop < r.barBottom - 1 || r.thTop > r.barBottom + 2) throw new Error(`${where}: headings at ${r.thTop}px, expected just under the header at ${r.barBottom}px`);
+      if (r.floating) throw new Error(`${where}: the month summary still floats over the grid`);
+    }
+    await ctx.close();
+  }
+});

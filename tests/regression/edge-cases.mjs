@@ -975,6 +975,33 @@ await test('insights: the no-key notice opens Settings → AI key', async () => 
   await ctx.close();
 });
 
+// The personal key is the less safe transport (any script on the page can
+// read it), so it sits behind "Advanced": closed with no key saved, open when
+// one is, and the page says in words which kind of AI is in use.
+await test('settings: the personal AI key is behind Advanced, open only when one is saved', async () => {
+  for (const key of ['', 'sk-ant-test']) {
+    const { ctx, page } = await ctxPage();
+    if (key) await page.addInitScript(`try{localStorage.setItem('cf_ai_key', JSON.stringify('${key}'))}catch(e){}`);
+    await page.goto(BASE + '#/you/ai', { waitUntil: 'load' });
+    await settled(page);
+    const open = await page.locator('details.ai-advanced').evaluate((d) => d.open);
+    if (open !== !!key) throw new Error(`with${key ? '' : 'out'} a key, Advanced is ${open ? 'open' : 'closed'}`);
+    const status = (await page.locator('.ai-status-line').innerText()).trim();
+    if (!/^Shared AI /.test(status)) throw new Error('status line: ' + status);
+    if (!key && await page.getByLabel('Anthropic API Key').isVisible()) throw new Error('the key field shows without opening Advanced');
+    if (!key) {
+      await page.getByText('Advanced: use your own Anthropic key on this device').click();
+      await page.getByLabel('Anthropic API Key').waitFor({ state: 'visible', timeout: 3000 });
+      // Typing a key and clearing it again must not snap the section shut.
+      await page.getByLabel('Anthropic API Key').fill('sk-ant-x');
+      await page.getByLabel('Anthropic API Key').fill('');
+      await page.waitForTimeout(200);
+      if (!await page.locator('details.ai-advanced').evaluate((d) => d.open)) throw new Error('clearing the key closed Advanced');
+    }
+    await ctx.close();
+  }
+});
+
 // The schedule engine honours several weekdays only on a weekly repeat, and
 // the form's weekday picker enforces that. The "Describe it" fill didn't:
 // "every 2 weeks on Monday and Thursday" saved both days and produced Mondays

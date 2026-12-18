@@ -103,6 +103,13 @@ const ALL = [...PAGES, ...OTHER];
 const routes = only ? ALL.filter((p) => only.split(',').includes(p)) : ALL;
 
 // What is on the page, and what each control is called. Runs in the page.
+// Controls behind a disclosure (<details>, such as the AI page's Advanced
+// section) are part of the page too: open every one before surveying, so the
+// sweep types into them like any other field.
+const openDisclosures = (page) => page.evaluate(() => {
+  document.querySelectorAll('details:not([open])').forEach((d) => { d.open = true; });
+}).catch(() => {});
+
 const SURVEY = (SEL) => {
   // The page's own container, not all of <main>. Scoped to main, a page that
   // rendered nothing at all still read as full of text and controls, because
@@ -224,6 +231,7 @@ for (const route of routes) {
   try {
     await page.goto(BASE + hrefFor(route), { waitUntil: 'load' });
     await page.waitForTimeout(900);
+    await openDisclosures(page);
     const nudge = page.getByRole('button', { name: 'Remind me later' });
     if (await nudge.count() > 0) await nudge.first().click().catch(() => {});
     await page.waitForTimeout(250);
@@ -274,6 +282,7 @@ for (const route of routes) {
       // Saved, not merely rendered.
       await page.reload({ waitUntil: 'load' });
       await page.waitForTimeout(900);
+      await openDisclosures(page);
       const kept = await page.locator(SCOPE() + ' [role="switch"]').nth(sw.i).getAttribute('aria-checked').catch(() => null);
       if (kept !== after) {
         note(route, 'switch forgets', `"${sw.name}" was set to ${after} and came back ${kept}`);
@@ -295,6 +304,7 @@ for (const route of routes) {
       moved++;
       await page.reload({ waitUntil: 'load' });
       await page.waitForTimeout(900);
+      await openDisclosures(page);
       const kept = await page.locator(SCOPE() + ' select').nth(sel.i).inputValue().catch(() => null);
       if (kept !== other) note(route, 'select forgets', `"${sel.name}" was set to ${other} and came back ${kept}`);
       await page.locator(SCOPE() + ' select').nth(sel.i).selectOption(sel.value).catch(() => {});

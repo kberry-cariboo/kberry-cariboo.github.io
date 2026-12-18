@@ -74,6 +74,35 @@ function jsonWith(cors: Record<string, string>) {
   });
 }
 
+// The two objects the app sends inside the request are rebuilt key by key,
+// like the request itself: an unknown key (a budget, a tool, a beta-only
+// setting) never reaches Anthropic, and a bad value is refused rather than
+// forwarded for Anthropic to bill an error on.
+export const EFFORTS = new Set(["low", "medium", "high", "xhigh", "max"]);
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+export function cleanThinking(v: unknown): Record<string, unknown> | { error: string } {
+  if (!isObj(v) || v.type !== "adaptive") return { error: 'thinking must be { type: "adaptive" }' };
+  const out: Record<string, unknown> = { type: "adaptive" };
+  if (v.display === "summarized" || v.display === "omitted") out.display = v.display;
+  return out;
+}
+
+export function cleanOutputConfig(v: unknown): Record<string, unknown> | { error: string } {
+  if (!isObj(v)) return { error: "output_config must be an object" };
+  const out: Record<string, unknown> = {};
+  if (v.effort !== undefined) {
+    if (typeof v.effort !== "string" || !EFFORTS.has(v.effort)) return { error: "output_config.effort is not a known level" };
+    out.effort = v.effort;
+  }
+  if (v.format !== undefined) {
+    const f = v.format;
+    if (!isObj(f) || f.type !== "json_schema" || !isObj(f.schema)) return { error: "output_config.format must be a json_schema" };
+    out.format = { type: "json_schema", schema: f.schema };
+  }
+  return out;
+}
+
 // Rebuilds the request from validated fields instead of forwarding what the
 // caller sent. Passing the body through verbatim would let a client set any
 // Messages API parameter it liked — a different model, a huge max_tokens, or
@@ -95,8 +124,16 @@ export function sanitize(request: Record<string, unknown>): Record<string, unkno
     messages,
   };
   if (typeof request.system === "string" && request.system) out.system = request.system;
-  if (request.thinking && typeof request.thinking === "object") out.thinking = request.thinking;
-  if (request.output_config && typeof request.output_config === "object") out.output_config = request.output_config;
+  if (request.thinking !== undefined) {
+    const thinking = cleanThinking(request.thinking);
+    if ("error" in thinking) return thinking;
+    out.thinking = thinking;
+  }
+  if (request.output_config !== undefined) {
+    const config = cleanOutputConfig(request.output_config);
+    if ("error" in config) return config;
+    out.output_config = config;
+  }
   // Only the "default" form: the array form names models, which would be a
   // way around the allowlist above.
   if (request.fallbacks === "default") out.fallbacks = "default";

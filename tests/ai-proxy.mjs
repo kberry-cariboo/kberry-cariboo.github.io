@@ -151,6 +151,37 @@ const call = { request: { model: 'claude-opus-5-5', max_tokens: 100, messages: [
   check('a database without the counter lets the call through (and logs it)', r.status === 200, `status ${r.status}`);
 }
 
+// ── The objects inside the request ───────────────────────────────────────────
+{
+  // What the app actually sends (src/lib/ai.ts aiBuildRequest) must pass whole.
+  const schema = { type: 'object', properties: { a: { type: 'string' } }, required: ['a'], additionalProperties: false };
+  const r = await run({ body: { request: { ...call.request, thinking: { type: 'adaptive' }, output_config: { effort: 'low', format: { type: 'json_schema', schema } } } } });
+  const b = r.sent[0] && r.sent[0].body;
+  check("the app's own thinking and output_config pass through unchanged",
+    r.status === 200 && JSON.stringify(b.thinking) === '{"type":"adaptive"}'
+      && JSON.stringify(b.output_config) === JSON.stringify({ effort: 'low', format: { type: 'json_schema', schema } }),
+    JSON.stringify(b));
+}
+{
+  const r = await run({ body: { request: { ...call.request,
+    thinking: { type: 'adaptive', budget_tokens: 99999, display: 'summarized' },
+    output_config: { effort: 'high', task_budget: 1e6, format: { type: 'json_schema', schema: { type: 'object' }, extra: 1 } } } } });
+  const b = r.sent[0] && r.sent[0].body;
+  check('unknown keys inside thinking and output_config never reach Anthropic',
+    r.status === 200 && JSON.stringify(b.thinking) === '{"type":"adaptive","display":"summarized"}'
+      && JSON.stringify(b.output_config) === '{"effort":"high","format":{"type":"json_schema","schema":{"type":"object"}}}',
+    JSON.stringify(b));
+}
+for (const [what, extra] of [
+  ['thinking that is not adaptive', { thinking: { type: 'enabled', budget_tokens: 5000 } }],
+  ['an unknown effort level', { output_config: { effort: 'ultra' } }],
+  ['a format that is not a JSON schema', { output_config: { format: { type: 'regex', pattern: '.*' } } }],
+  ['output_config that is not an object', { output_config: ['effort', 'high'] }],
+]) {
+  const r = await run({ body: { request: { ...call.request, ...extra } } });
+  check(`${what} is refused before any upstream call`, r.status === 400 && r.sent.length === 0, `status ${r.status}`);
+}
+
 // ── From where ───────────────────────────────────────────────────────────────
 {
   const allowed = await run({ body: call, origins: ['https://me.github.io'], origin: 'https://me.github.io' });

@@ -43,16 +43,16 @@ and `enforce_member_self_update`, which are safe as written. The CSP pins
 every inline script by hash. `npm audit` reports no vulnerabilities.
 
 **Known limits, not changed:**
-- **The browser-held Anthropic key.** When the AI proxy isn't deployed, the key
+- ✅ **The browser-held Anthropic key.** When the AI proxy isn't deployed, the key
   sits in `localStorage`. The CSP limits where it can be sent, but the
   proxy is the right default. Consider hiding the direct-key option behind
   "Advanced".
 - **No clickjacking header.** GitHub Pages can't send `frame-ancestors`, and a
   meta tag can't set it. Moving hosting to Cloudflare Pages or Netlify would
   allow real headers (`frame-ancestors`, HSTS, `Permissions-Policy`).
-- **Unvalidated AI objects.** The AI proxy passes the `thinking` and
+- ✅ **Unvalidated AI objects.** The AI proxy passes the `thinking` and
   `output_config` objects through as sent. Allow-list their keys.
-- **Untested Deno code.** `send-notifications` has no unit test of its own. Its
+- ✅ **Untested Deno code.** `send-notifications` has no unit test of its own. Its
   item mapping is covered only through the SQL test.
 
 ### A.2 Dependencies and models
@@ -319,4 +319,17 @@ All ten are done (see Part D). The rest of Part B is done too, including the lar
 
 - **Database:** re-run `supabase/schema.sql` (adds `notification_snoozes`, with RLS and no client policy).
 - **Functions:** deploy `send-notifications` and the new `notification-snooze` (both `--no-verify-jwt`), and set `NOTIFY_ACTION_SECRET` (see the README's push section).
+
+---
+
+## Part G — Known limits closed, and sticky table headings
+
+| Item | What changed |
+|---|---|
+| Browser-held key | Settings → AI key now leads with whether shared AI (the household's server) is on. Your own key is under **Advanced: use your own Anthropic key on this device**, open on arrival only if a key is already saved |
+| AI request objects | The proxy rebuilds `thinking` and `output_config` key by key: `thinking` must be adaptive (with an optional `display`), `effort` must be a known level, and `format` must be a JSON schema. Unknown keys are dropped; bad values are refused with a 400 before anything is sent. Six new checks in `tests/ai-proxy.mjs`, one of them holding the app's own request unchanged |
+| Deploying from the dashboard | Each function also comes as one self-contained file in `supabase/deploy/`, for the dashboard's editor, which cannot add `../_shared/`. A test fails if a bundle falls behind its source |
+| Floating widgets over grids | From 1200px wide the app header stays pinned. Table headings pinned at the very top of the window, underneath it, and the month summary on Flow → List floated over the ledger. The month summary now scrolls with the page, and the headings of the ledger, Curve table and Entries stop just under the header (`--sticky-top`). Below 1200px the header scrolls away and the headings pin at the top, as before. A regression test checks all three grids at 1440px and 1000px, and fails on the old CSS |
+
+**Still open:** moving hosting off GitHub Pages (real security headers), and continuing the strict-mode ratchet (2,256 left).
 
