@@ -154,6 +154,8 @@ import type { DebtFigures, HouseholdData, HouseholdPayload, MemberPrefs, Overrid
     // each category is for tax purposes — src/lib/tax.ts, Plan → Tax.
     { key: "taxRooms", storage: "cf_tax_rooms", initial: () => [], kind: "array", backup: true },
     { key: "categoryTaxTags", storage: "cf_category_tax_tags", initial: () => ({}), kind: "object", backup: true },
+    // Shared costs and settlements between people — src/lib/split.ts, Plan → Shared.
+    { key: "sharedItems", storage: "cf_shared_items", initial: () => [], kind: "array", backup: true },
     // The two inputs to the payoff simulation. Not reading preferences: they
     // change the debt-free date, the total interest and the payoff order the
     // Payoff screen reports, so with them on the device two people looking at

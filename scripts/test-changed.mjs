@@ -43,6 +43,8 @@ export const AREAS = {
   'src/lib/tax.ts': ['tax'],
   'src/components/ask.tsx': ['ask'],
   'src/lib/ask.ts': ['ask'],
+  'src/components/shared.tsx': ['shared'],
+  'src/lib/split.ts': ['shared'],
   'src/lib/ics.ts': ['settings'],
   'src/lib/ofx.ts': ['import'],
   'src/lib/subscriptions.ts': ['reports'],

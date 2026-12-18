@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-18iUBvTtirep4THa7+zAJOXJOy2CrLbaGQm3jV/6/PQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-hnLZc9XtygX7T/B2Dp+BowQkokacH5dS0xnLfEig/TI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -2156,6 +2156,39 @@
         .nw-asset-name{font-weight:600;font-size:var(--fs-md);margin-bottom:var(--space-2);
           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .nw-asset-amt{font-family:var(--font-mono);font-weight:600;font-size:var(--fs-md);flex-shrink:0;}
+        /* Plan → Shared */
+        .shared-head{flex-wrap:wrap;gap:var(--space-8);}
+        .shared-square{margin-top:var(--space-12);color:var(--textLt);}
+        .shared-owes{margin-top:var(--space-12);display:flex;flex-direction:column;}
+        .shared-owe-row{display:flex;align-items:center;gap:var(--space-12);padding:var(--space-10) 0;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+        .shared-owe-row:last-child{border-bottom:none;}
+        .shared-owe-text{flex:1;min-width:10rem;font-size:var(--fs-md);}
+        .shared-owe-amt{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-md);}
+        .shared-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:var(--space-12);margin-top:var(--space-16);padding-top:var(--space-12);border-top:1px solid var(--border);}
+        .shared-person-name{font-weight:700;}
+        .shared-person-net{font-weight:600;font-size:var(--fs-sm);margin-top:var(--space-2);color:var(--textLt);}
+        .shared-person-net[data-tone="good"]{color:var(--green);}
+        .shared-person-net[data-tone="bad"]{color:var(--red);}
+        .shared-list{margin-top:var(--space-8);}
+        .shared-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4) var(--space-12);padding:var(--space-10) 0;border-bottom:1px solid var(--border);}
+        .shared-row:last-child{border-bottom:none;}
+        .shared-row-main{flex:1;min-width:12rem;}
+        .shared-row-desc{font-weight:600;}
+        .shared-row[data-kind="settle"] .shared-row-desc{font-weight:500;color:var(--textLt);}
+        .shared-row-amt{font-family:var(--font-mono);font-weight:600;}
+        .shared-row-btns{display:flex;gap:var(--space-4);margin-left:auto;}
+        .shared-modes{display:inline-flex;gap:var(--space-4);}
+        .shared-mode{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:999px;padding:var(--space-4) var(--space-10);font:inherit;font-size:var(--fs-xs);cursor:pointer;}
+        .shared-mode[data-active="true"]{background:var(--primary);border-color:var(--primary);color:var(--ink-on-accent);}
+        .shared-split{margin-top:var(--space-8);display:flex;flex-direction:column;gap:var(--space-6);}
+        .shared-split-row{display:flex;align-items:center;gap:var(--space-8);min-height:36px;}
+        .shared-split-who{display:flex;align-items:center;gap:var(--space-8);flex:1;min-width:0;}
+        .shared-split-input{width:7rem;flex-shrink:0;text-align:right;}
+        .shared-split-amt{width:6rem;text-align:right;font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--textLt);}
+        .shared-split-add{display:flex;gap:var(--space-8);margin-top:var(--space-4);}
+        .shared-split-add > .field-input{flex:1;min-width:0;}
+        .shared-split-add > button{flex-shrink:0;white-space:nowrap;}
+        @media (pointer:coarse){ .shared-mode{min-height:44px;} .shared-split-row{min-height:44px;} }
         /* Ask your budget */
         .ask-thread{display:flex;flex-direction:column;gap:var(--space-16);margin-bottom:var(--space-16);}
         .ask-q{align-self:flex-end;max-width:85%;margin-left:auto;width:fit-content;padding:var(--space-8) var(--space-12);border-radius:var(--radius-12) var(--radius-12) var(--radius-4) var(--radius-12);background:var(--inputBg);font-weight:600;font-size:var(--fs-sm);}
@@ -4807,7 +4840,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v202';
+const CF_VERSION='v203';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -4907,27 +4940,27 @@ document.addEventListener('DOMContentLoaded',function(){
         return null;
       }
     },
-    get(key, which) {
+    get(key2, which) {
       try {
         const a = safeStorage.area(which);
-        return a ? a.getItem(key) : null;
+        return a ? a.getItem(key2) : null;
       } catch (e) {
         return null;
       }
     },
-    set(key, value, which) {
+    set(key2, value, which) {
       try {
         const a = safeStorage.area(which);
-        if (a) a.setItem(key, value);
+        if (a) a.setItem(key2, value);
         return true;
       } catch (e) {
         return false;
       }
     },
-    remove(key, which) {
+    remove(key2, which) {
       try {
         const a = safeStorage.area(which);
-        if (a) a.removeItem(key);
+        if (a) a.removeItem(key2);
       } catch (e) {
       }
     }
@@ -5265,8 +5298,8 @@ document.addEventListener('DOMContentLoaded',function(){
       }
     });
   }
-  var receiptStorePut = (key, rec) => receiptTx("readwrite", (s) => s.put(rec, key));
-  var receiptStoreDelete = (key) => receiptTx("readwrite", (s) => s.delete(key));
+  var receiptStorePut = (key2, rec) => receiptTx("readwrite", (s) => s.put(rec, key2));
+  var receiptStoreDelete = (key2) => receiptTx("readwrite", (s) => s.delete(key2));
   var receiptStoreClear = () => receiptTx("readwrite", (s) => s.clear());
   async function receiptSig(dataUrl) {
     try {
@@ -5290,6 +5323,7 @@ document.addEventListener('DOMContentLoaded',function(){
     goals: { kind: "rows", key: byId },
     assets: { kind: "rows", key: byId },
     taxRooms: { kind: "rows", key: byId },
+    sharedItems: { kind: "rows", key: byId },
     accounts: { kind: "rows", key: byId },
     templates: { kind: "rows", key: (t) => String(t && t.desc) },
     yearConfigs: { kind: "rows", key: (y) => String(y && y.year) },
@@ -5333,11 +5367,11 @@ document.addEventListener('DOMContentLoaded',function(){
     return v;
   }
   var sameRow = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
-  function mergeRow(key, b, l, r, clashes, onClash) {
+  function mergeRow(key2, b, l, r, clashes, onClash) {
     if (sameRow(l, b)) return r;
     if (sameRow(r, b)) return l;
     if (sameRow(l, r)) return l;
-    clashes.push(key);
+    clashes.push(key2);
     return onClash === "remote" ? r : l;
   }
   function mergeRows(shape, base, local, remote, onClash) {
@@ -5437,7 +5471,8 @@ document.addEventListener('DOMContentLoaded',function(){
     holidayRegion: "Holiday region",
     activity: "Activity",
     taxRooms: "Contribution room",
-    categoryTaxTags: "Category tax tag"
+    categoryTaxTags: "Category tax tag",
+    sharedItems: "Shared cost"
   };
   function describeClashes(clashes, data, months, other = {}) {
     const find = (field, id) => (data[field] || []).find((x) => String(x.id) === id) || (other[field] || []).find((x) => String(x.id) === id);
@@ -5448,16 +5483,16 @@ document.addEventListener('DOMContentLoaded',function(){
     const out = [];
     for (const field of Object.keys(clashes)) {
       const label = FIELD_NAMES[field] || String(field);
-      for (const key of clashes[field] || []) {
+      for (const key2 of clashes[field] || []) {
         if (FIELD_SHAPES[field] && FIELD_SHAPES[field].kind === "value") out.push(label);
-        else if (field === "entries") out.push(find("entries", key) ? "Entry " + entryName(key) : "An entry");
+        else if (field === "entries") out.push(find("entries", key2) ? "Entry " + entryName(key2) : "An entry");
         else if (field === "goals" || field === "assets" || field === "accounts") {
-          const row = find(field, key);
+          const row = find(field, key2);
           out.push(label + (row && row.name ? " “" + row.name + "”" : ""));
         } else if (field === "overridesByYr") {
-          const m = /^(\d+)\/(.*)-(\d{4})-(\d{1,2})-(\d{1,2})(-in)?$/.exec(key);
+          const m = /^(\d+)\/(.*)-(\d{4})-(\d{1,2})-(\d{1,2})(-in)?$/.exec(key2);
           out.push(m ? entryName(m[2]) + " on " + (months[+m[4]] || "?") + " " + m[5] + ", " + m[3] : label);
-        } else out.push(label + " “" + key.split("/").pop() + "”");
+        } else out.push(label + " “" + key2.split("/").pop() + "”");
       }
     }
     return out;
@@ -5581,6 +5616,8 @@ document.addEventListener('DOMContentLoaded',function(){
     // each category is for tax purposes — src/lib/tax.ts, Plan → Tax.
     { key: "taxRooms", storage: "cf_tax_rooms", initial: () => [], kind: "array", backup: true },
     { key: "categoryTaxTags", storage: "cf_category_tax_tags", initial: () => ({}), kind: "object", backup: true },
+    // Shared costs and settlements between people — src/lib/split.ts, Plan → Shared.
+    { key: "sharedItems", storage: "cf_shared_items", initial: () => [], kind: "array", backup: true },
     // The two inputs to the payoff simulation. Not reading preferences: they
     // change the debt-free date, the total interest and the payoff order the
     // Payoff screen reports, so with them on the device two people looking at
@@ -5901,9 +5938,9 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   function attachReceiptImages(byYr, images) {
     let out = byYr;
-    Object.keys(images || {}).forEach((key) => {
-      const m = /^override:(\d+):(.+)$/.exec(key);
-      const img = images[key] && (typeof images[key] === "string" ? images[key] : images[key].dataUrl);
+    Object.keys(images || {}).forEach((key2) => {
+      const m = /^override:(\d+):(.+)$/.exec(key2);
+      const img = images[key2] && (typeof images[key2] === "string" ? images[key2] : images[key2].dataUrl);
       if (!m || !img) return;
       const yOvs = (out || {})[m[1]];
       const ov = yOvs && yOvs[m[2]];
@@ -5950,9 +5987,9 @@ document.addEventListener('DOMContentLoaded',function(){
       if (!d) return {};
       const data = migrateHouseholdPayload(d, d.schemaVersion || 0);
       const applied = {};
-      HOUSEHOLD_SYNCED_FIELDS.forEach(({ key, apply }) => apply(data[key], (v) => {
-        applied[key] = v;
-        setters[key](v);
+      HOUSEHOLD_SYNCED_FIELDS.forEach(({ key: key2, apply }) => apply(data[key2], (v) => {
+        applied[key2] = v;
+        setters[key2](v);
       }));
       return applied;
     }, [setters]);
@@ -5996,19 +6033,19 @@ document.addEventListener('DOMContentLoaded',function(){
       if (!idbLoaded.current) return;
       const current = collectAttachments();
       const known = idbReceipts.current;
-      Object.keys(current).forEach((key) => {
-        if (known[key] && known[key].dataUrl === current[key]) return;
-        const rec = { dataUrl: current[key], sig: null };
-        known[key] = rec;
+      Object.keys(current).forEach((key2) => {
+        if (known[key2] && known[key2].dataUrl === current[key2]) return;
+        const rec = { dataUrl: current[key2], sig: null };
+        known[key2] = rec;
         receiptSig(rec.dataUrl).then((sig) => {
           rec.sig = sig;
-          receiptStorePut(key, rec);
+          receiptStorePut(key2, rec);
         });
       });
-      Object.keys(known).forEach((key) => {
-        if (current[key] || pendingReceipts.current.has(key)) return;
-        delete known[key];
-        receiptStoreDelete(key);
+      Object.keys(known).forEach((key2) => {
+        if (current[key2] || pendingReceipts.current.has(key2)) return;
+        delete known[key2];
+        receiptStoreDelete(key2);
       });
     }, [collectAttachments]);
     const receiptsDirty = () => {
@@ -6018,8 +6055,8 @@ document.addEventListener('DOMContentLoaded',function(){
     };
     const normaliseFields = (src) => {
       const out = {};
-      HOUSEHOLD_SYNCED_FIELDS.forEach(({ key }) => {
-        out[key] = src[key];
+      HOUSEHOLD_SYNCED_FIELDS.forEach(({ key: key2 }) => {
+        out[key2] = src[key2];
       });
       out.entries = stripAttachments(out.entries);
       out.overridesByYr = stripOverrideAttachments(out.overridesByYr);
@@ -6047,21 +6084,21 @@ document.addEventListener('DOMContentLoaded',function(){
     const fetchPendingReceipts = useCallback(async () => {
       if (!supabaseClient) return;
       const batch = pendingReceipts.current;
-      for (const key of Array.from(batch)) {
+      for (const key2 of Array.from(batch)) {
         let got;
         try {
-          const { data, error } = await supabaseClient.rpc("get_receipt", { p_owner_key: key });
+          const { data, error } = await supabaseClient.rpc("get_receipt", { p_owner_key: key2 });
           if (error) continue;
           got = data;
         } catch (e) {
           continue;
         }
         if (pendingReceipts.current !== batch) return;
-        batch.delete(key);
+        batch.delete(key2);
         if (!got || !got.b64) continue;
         const url = "data:" + (got.mime || "image/jpeg") + ";base64," + got.b64;
-        receiptCache.current[key] = url;
-        setters.overridesByYr((prev) => attachReceiptImages(prev, { [key]: url }));
+        receiptCache.current[key2] = url;
+        setters.overridesByYr((prev) => attachReceiptImages(prev, { [key2]: url }));
       }
     }, [setters]);
     const fetchServer = async () => {
@@ -6107,9 +6144,9 @@ document.addEventListener('DOMContentLoaded',function(){
       const keys = HOUSEHOLD_SYNCED_FIELDS.map((f) => f.key);
       const changed = keys.filter((k) => String(srv.versions[k] ?? "") !== String(base.versions[k] ?? ""));
       const captured = {};
-      HOUSEHOLD_SYNCED_FIELDS.forEach(({ key, apply }) => {
-        if (changed.includes(key)) apply(data[key], (v) => {
-          captured[key] = v;
+      HOUSEHOLD_SYNCED_FIELDS.forEach(({ key: key2, apply }) => {
+        if (changed.includes(key2)) apply(data[key2], (v) => {
+          captured[key2] = v;
         });
       });
       const remote = normaliseFields(Object.assign({}, valuesRef.current, captured));
@@ -6235,19 +6272,19 @@ document.addEventListener('DOMContentLoaded',function(){
         const m = /^data:([^;,]+);base64,(.+)$/.exec(dataUrl || "");
         return m ? { mime: m[1], b64: m[2] } : null;
       };
-      for (const key of Object.keys(current)) {
-        if (cached[key] === current[key]) continue;
-        const img = parse(current[key]);
+      for (const key2 of Object.keys(current)) {
+        if (cached[key2] === current[key2]) continue;
+        const img = parse(current[key2]);
         if (!img) continue;
-        const { error } = await supabaseClient.rpc("put_receipt", { p_owner_key: key, p_mime: img.mime, p_b64: img.b64 });
+        const { error } = await supabaseClient.rpc("put_receipt", { p_owner_key: key2, p_mime: img.mime, p_b64: img.b64 });
         if (error) throw error;
-        cached[key] = current[key];
+        cached[key2] = current[key2];
       }
-      for (const key of Object.keys(cached)) {
-        if (current[key]) continue;
-        const { error } = await supabaseClient.rpc("delete_receipt", { p_owner_key: key });
+      for (const key2 of Object.keys(cached)) {
+        if (current[key2]) continue;
+        const { error } = await supabaseClient.rpc("delete_receipt", { p_owner_key: key2 });
         if (error) throw error;
-        delete cached[key];
+        delete cached[key2];
       }
     }, [collectAttachments]);
     const saveFields = async (payload) => {
@@ -6397,8 +6434,8 @@ document.addEventListener('DOMContentLoaded',function(){
       if (divergence.versions && household) {
         const captured = {};
         const data = migrateHouseholdPayload(divergence.payload, divergence.payload.schemaVersion || 0);
-        HOUSEHOLD_SYNCED_FIELDS.forEach(({ key, apply }) => apply(data[key], (v) => {
-          captured[key] = v;
+        HOUSEHOLD_SYNCED_FIELDS.forEach(({ key: key2, apply }) => apply(data[key2], (v) => {
+          captured[key2] = v;
         }));
         setBase({ householdId: household.id, data: normaliseFields(Object.assign({}, valuesRef.current, captured)), versions: divergence.versions });
       }
@@ -6624,11 +6661,11 @@ document.addEventListener('DOMContentLoaded',function(){
     for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
     return out;
   }
-  function vapidKeyLooksValid(key) {
-    if (!key) return false;
-    if (!/^[A-Za-z0-9\-_]+=*$/.test(key)) return false;
+  function vapidKeyLooksValid(key2) {
+    if (!key2) return false;
+    if (!/^[A-Za-z0-9\-_]+=*$/.test(key2)) return false;
     try {
-      return urlBase64ToUint8Array(key).length === 65;
+      return urlBase64ToUint8Array(key2).length === 65;
     } catch (e) {
       return false;
     }
@@ -6763,8 +6800,8 @@ document.addEventListener('DOMContentLoaded',function(){
     inWindow.forEach(({ ev, date }) => {
       if (ev.type !== "expense") return;
       if (completed[ev.id]) return;
-      const key = ymd(date);
-      (byDate[key] = byDate[key] || []).push(ev);
+      const key2 = ymd(date);
+      (byDate[key2] = byDate[key2] || []).push(ev);
     });
     Object.keys(byDate).sort().forEach((dateKey) => {
       const items = byDate[dateKey].map((e) => ({ id: e.id, desc: e.desc, cents: e.amount }));
@@ -7014,13 +7051,13 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
         throw aiFail("proxy_error", detail || error.message || "The AI service rejected the request.");
       }
     }
-    const key = (apiKey || "").trim();
-    if (!key) throw aiFail("no_transport", "No AI transport available.");
+    const key2 = (apiKey || "").trim();
+    if (!key2) throw aiFail("no_transport", "No AI transport available.");
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-api-key": key,
+        "x-api-key": key2,
         "anthropic-version": "2023-06-01",
         "anthropic-dangerous-direct-browser-access": "true"
       },
@@ -7037,9 +7074,9 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
   var RECENT_CATS_KEY = "cf_recent_cats";
   var CAT_BY_DESC_KEY = "cf_cat_by_desc";
   var MAX_DESC_MEMORY = 300;
-  var readJson = (key, fallback) => {
+  var readJson = (key2, fallback) => {
     try {
-      const v = JSON.parse(localStorage.getItem(key) || "null");
+      const v = JSON.parse(localStorage.getItem(key2) || "null");
       return v == null ? fallback : v;
     } catch {
       return fallback;
@@ -10365,11 +10402,11 @@ ${list}` }],
     );
     const groups = /* @__PURE__ */ new Map();
     events.forEach((e) => {
-      const key = e.entryId || "desc:" + (e.desc || "");
-      let g = groups.get(key);
+      const key2 = e.entryId || "desc:" + (e.desc || "");
+      let g = groups.get(key2);
       if (!g) {
-        g = { key, desc: e.desc || "(no description)", total: 0, count: 0, occurrences: [] };
-        groups.set(key, g);
+        g = { key: key2, desc: e.desc || "(no description)", total: 0, count: 0, occurrences: [] };
+        groups.set(key2, g);
       }
       g.total += e.amount || 0;
       g.count++;
@@ -10570,19 +10607,19 @@ ${list}` }],
     };
     const yoyRows = useMemo(() => {
       if (!yoyActive) return [];
-      const norm2 = (str) => (str || "").toLowerCase().trim();
+      const norm3 = (str) => (str || "").toLowerCase().trim();
       const r2 = (n) => roundMoney(n);
       const map = /* @__PURE__ */ new Map();
-      const add = (ev, key) => {
-        const k = ev.type + "|" + norm2(ev.desc);
+      const add = (ev, key2) => {
+        const k = ev.type + "|" + norm3(ev.desc);
         const signed = signedAmount(ev);
         let row = map.get(k);
         if (!row) {
           row = { desc: ev.desc, category: ev.category, type: ev.type, cur: 0, prev: 0, day: ev.day };
           map.set(k, row);
         }
-        row[key] += signed;
-        if (key === "cur" || row.day == null) row.day = ev.day;
+        row[key2] += signed;
+        if (key2 === "cur" || row.day == null) row.day = ev.day;
       };
       flow.filter((ev) => ev.month === monthIdx).forEach((ev) => add(ev, "cur"));
       prevYearFlow.filter((ev) => ev.month === monthIdx).forEach((ev) => add(ev, "prev"));
@@ -11563,7 +11600,7 @@ ${list}` }],
         {
           detail: bvaDetail,
           openRows: bvaOpenRows,
-          onToggleRow: (key) => setBvaOpenRows((prev) => ({ ...prev, [key]: !prev[key] })),
+          onToggleRow: (key2) => setBvaOpenRows((prev) => ({ ...prev, [key2]: !prev[key2] })),
           onClose: closeBvaDetail,
           scope: `${MONTHS[monthIdx]} ${activeYear || (/* @__PURE__ */ new Date()).getFullYear()}`,
           year: activeYear
@@ -11750,11 +11787,11 @@ ${list}` }],
                 setBudgetTargets((prev) => {
                   const next = { ...prev };
                   for (let mi = 0; mi < 12; mi++) {
-                    const key = `${yr}:${mi}`;
-                    if (next[key] && Object.keys(next[key]).length) continue;
+                    const key2 = `${yr}:${mi}`;
+                    if (next[key2] && Object.keys(next[key2]).length) continue;
                     const plan = monthCatExpense[mi];
                     if (!Object.keys(plan).length) continue;
-                    next[key] = Object.keys(plan).reduce((o, c) => {
+                    next[key2] = Object.keys(plan).reduce((o, c) => {
                       o[c] = roundMoney(plan[c]);
                       return o;
                     }, {});
@@ -12050,9 +12087,9 @@ ${list}` }],
         const running = {};
         (yearFlows[yc.year] || []).forEach((ev) => {
           if (ev.type !== "expense") return;
-          const key = `${ev.month}:${ev.category}`;
-          running[key] = (running[key] || 0) + ev.amount;
-          out[ev.id] = running[key];
+          const key2 = `${ev.month}:${ev.category}`;
+          running[key2] = (running[key2] || 0) + ev.amount;
+          out[ev.id] = running[key2];
         });
       });
       return out;
@@ -13143,8 +13180,8 @@ Fill every field of the response schema. Rules:
     return (Array.isArray(assets) ? assets : []).reduce((s, a) => s + assetValueOf(a), 0);
   }
   function debtsTotal(debtData) {
-    return Object.keys(debtData || {}).reduce((s, key) => {
-      const d = debtData[key] || {};
+    return Object.keys(debtData || {}).reduce((s, key2) => {
+      const d = debtData[key2] || {};
       if (d.hidden) return s;
       const bal = parseFloat(d.balance);
       return Number.isFinite(bal) && bal > 0 ? s + bal : s;
@@ -13837,9 +13874,9 @@ Fill every field of the response schema. Rules:
         setDebtFormData({ label: "", balance: "", rate: "", payment: "", editKey: null });
         setShowDebtForm(true);
       };
-      const editDebtRow = (key, autoLabel = "") => {
-        const v = debtData[key] || {};
-        setDebtFormData({ label: v.label || (autoLabel || key.replace(/_/g, " ")), balance: v.balance ? String(centsToDollars(Number(v.balance))) : "", rate: v.rate || "", payment: v.payment ? String(centsToDollars(Number(v.payment))) : "", editKey: key });
+      const editDebtRow = (key2, autoLabel = "") => {
+        const v = debtData[key2] || {};
+        setDebtFormData({ label: v.label || (autoLabel || key2.replace(/_/g, " ")), balance: v.balance ? String(centsToDollars(Number(v.balance))) : "", rate: v.rate || "", payment: v.payment ? String(centsToDollars(Number(v.payment))) : "", editKey: key2 });
         setShowDebtForm(true);
       };
       const saveDebtForm = () => {
@@ -13869,13 +13906,13 @@ Fill every field of the response schema. Rules:
         setShowDebtForm(false);
         setDebtFormData({ label: "", balance: "", rate: "", payment: "", editKey: null });
       };
-      const removeRow = (key, isAuto) => {
+      const removeRow = (key2, isAuto) => {
         if (isAuto) {
-          setDebtData((p) => ({ ...p, [key]: { ...p[key], hidden: true } }));
+          setDebtData((p) => ({ ...p, [key2]: { ...p[key2], hidden: true } }));
         } else {
           setDebtData((p) => {
             const n = { ...p };
-            delete n[key];
+            delete n[key2];
             return n;
           });
         }
@@ -14026,8 +14063,8 @@ Fill every field of the response schema. Rules:
             onAction: () => setPlanSub("debt")
           }
         )));
-        const toggleSimDebt = (key) => {
-          setDebtSimExcluded((prev) => prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]);
+        const toggleSimDebt = (key2) => {
+          setDebtSimExcluded((prev) => prev.includes(key2) ? prev.filter((k) => k !== key2) : [...prev, key2]);
         };
         const includedCount = simDebtsAll.length - simDebtsAll.filter((d) => debtSimExcluded.includes(d.key)).length;
         const checklist = simDebtsAll.length > 1 && /* @__PURE__ */ React.createElement("div", { className: "strat-include-row" }, /* @__PURE__ */ React.createElement("span", { className: "strat-include-text" }, includedCount === simDebtsAll.length ? `All ${simDebtsAll.length} debts included` : `${includedCount} of ${simDebtsAll.length} debts included`), /* @__PURE__ */ React.createElement(
@@ -14314,10 +14351,10 @@ Fill every field of the response schema. Rules:
         {
           onCSV: () => downloadCSV(
             "CashFlow_Debts.csv",
-            allRows.map(({ key, label, monthlyPmt, isAuto }) => {
-              const bal = parseFloat(debtData[key]?.balance) || 0;
-              const rate = parseFloat(debtData[key]?.rate) || 0;
-              const pmt = isAuto ? monthlyPmt : parseFloat(debtData[key]?.payment) || 0;
+            allRows.map(({ key: key2, label, monthlyPmt, isAuto }) => {
+              const bal = parseFloat(debtData[key2]?.balance) || 0;
+              const rate = parseFloat(debtData[key2]?.rate) || 0;
+              const pmt = isAuto ? monthlyPmt : parseFloat(debtData[key2]?.payment) || 0;
               const { totalInterest, payoffDate } = calcPayoff(bal, rate, pmt);
               return [label, centsToDollars(bal), rate, centsToDollars(pmt), payoffDate || "", totalInterest != null ? centsToDollars(totalInterest) : ""];
             }),
@@ -14338,10 +14375,10 @@ Fill every field of the response schema. Rules:
         {
           className: "debt-list"
         },
-        allRowsFiltered.map(({ key, label, monthlyPmt, isAuto, perOccurrence, recurDesc, timesPerYear }) => {
-          const bal = parseFloat(debtData[key]?.balance) || 0;
-          const rate = parseFloat(debtData[key]?.rate) || 0;
-          const pmt = isAuto ? monthlyPmt : parseFloat(debtData[key]?.payment) || 0;
+        allRowsFiltered.map(({ key: key2, label, monthlyPmt, isAuto, perOccurrence, recurDesc, timesPerYear }) => {
+          const bal = parseFloat(debtData[key2]?.balance) || 0;
+          const rate = parseFloat(debtData[key2]?.rate) || 0;
+          const pmt = isAuto ? monthlyPmt : parseFloat(debtData[key2]?.payment) || 0;
           const { monthsLeft, totalInterest, payoffDate } = calcPayoff(bal, rate, pmt);
           const payoffTrend = monthsLeft > 1 ? projectPayoffBalances(bal, rate, pmt, monthsLeft) : null;
           const facts = [
@@ -14353,10 +14390,10 @@ Fill every field of the response schema. Rules:
           return /* @__PURE__ */ React.createElement(
             "div",
             {
-              key,
+              key: key2,
               onContextMenu: (e) => {
                 e.preventDefault();
-                setDebtCtx({ x: e.clientX, y: e.clientY, key, label, isAuto });
+                setDebtCtx({ x: e.clientX, y: e.clientY, key: key2, label, isAuto });
               },
               className: "debt-item"
             },
@@ -14365,7 +14402,7 @@ Fill every field of the response schema. Rules:
               {
                 onClick: (e) => {
                   e.stopPropagation();
-                  setDebtCtx({ x: e.clientX, y: e.clientY, key, label, isAuto });
+                  setDebtCtx({ x: e.clientX, y: e.clientY, key: key2, label, isAuto });
                 },
                 className: "cf-checkbtn row-menu-btn debt-item-menu",
                 "aria-label": label + " actions",
@@ -14404,11 +14441,11 @@ Fill every field of the response schema. Rules:
     const prefix = entry.id + "-";
     Object.keys(overridesByYr || {}).forEach((year) => {
       const ovs = overridesByYr[year] || {};
-      Object.keys(ovs).forEach((key) => {
-        if (key.indexOf(prefix) !== 0) return;
-        const m = DRIFT_KEY_TAIL.exec(key.slice(prefix.length));
+      Object.keys(ovs).forEach((key2) => {
+        if (key2.indexOf(prefix) !== 0) return;
+        const m = DRIFT_KEY_TAIL.exec(key2.slice(prefix.length));
         if (!m) return;
-        const actual = driftActualOf(ovs[key]);
+        const actual = driftActualOf(ovs[key2]);
         if (actual === void 0 || !Number.isFinite(actual)) return;
         out.push({ year: +m[1], month: +m[2], day: +m[3], actual });
       });
@@ -14847,8 +14884,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const incTotals = useMemo(() => {
       const map = {};
       effectiveFlow.filter((e) => e.type === "income").forEach((e) => {
-        const key = e.desc || e.category || "Income";
-        map[key] = (map[key] || 0) + e.amount;
+        const key2 = e.desc || e.category || "Income";
+        map[key2] = (map[key2] || 0) + e.amount;
       });
       return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 8);
     }, [effectiveFlow]);
@@ -15856,11 +15893,11 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           actualByCat[e.category] = (actualByCat[e.category] || 0) + e.amount;
         });
         const targetByCat = {};
-        Object.keys(budgetTargets).forEach((key) => {
-          if (!key.startsWith(activeYear + ":")) return;
-          const mIdx = parseInt(key.split(":")[1]);
+        Object.keys(budgetTargets).forEach((key2) => {
+          if (!key2.startsWith(activeYear + ":")) return;
+          const mIdx = parseInt(key2.split(":")[1]);
           if (isNaN(mIdx) || mIdx > lastMonth2) return;
-          const monthTargets = budgetTargets[key] || {};
+          const monthTargets = budgetTargets[key2] || {};
           Object.keys(monthTargets).forEach((cat) => {
             targetByCat[cat] = (targetByCat[cat] || 0) + (Number(monthTargets[cat]) || 0);
           });
@@ -15955,8 +15992,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           const k = ev.desc.replace(/[^a-zA-Z0-9]/g, "_");
           (autoAllEvs[k] || (autoAllEvs[k] = [])).push(ev);
         });
-        const autoMonthly = (key) => {
-          const evs = autoAllEvs[key] || [];
+        const autoMonthly = (key2) => {
+          const evs = autoAllEvs[key2] || [];
           if (!evs.length) return 0;
           const byEntry = {};
           evs.forEach((ev) => {
@@ -15977,12 +16014,12 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         const configuredDebts = Object.entries(dData).filter(([, v]) => !v.hidden && parseFloat(v.balance) > 0);
         if (configuredDebts.length === 0) return null;
         const totalBalance = configuredDebts.reduce((s, [, v]) => s + parseFloat(v.balance || 0), 0);
-        return /* @__PURE__ */ React.createElement(Card, { className: "mb-16" }, /* @__PURE__ */ React.createElement("div", { className: "debtsnap-header-row" }, /* @__PURE__ */ React.createElement(SectionTitle, null, "Debt Snapshot"), /* @__PURE__ */ React.createElement("div", { className: "cf-text-mono-13 debt-item-bal" }, "Total: ", fmt(totalBalance))), /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-10" }, configuredDebts.map(([key, v]) => {
+        return /* @__PURE__ */ React.createElement(Card, { className: "mb-16" }, /* @__PURE__ */ React.createElement("div", { className: "debtsnap-header-row" }, /* @__PURE__ */ React.createElement(SectionTitle, null, "Debt Snapshot"), /* @__PURE__ */ React.createElement("div", { className: "cf-text-mono-13 debt-item-bal" }, "Total: ", fmt(totalBalance))), /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-10" }, configuredDebts.map(([key2, v]) => {
           const bal = parseFloat(v.balance) || 0;
           const rate = parseFloat(v.rate) || 0;
-          const isManual = key.startsWith("manual_");
-          const label = isManual ? v.label || "Unnamed debt" : key.replace(/_/g, " ");
-          const pmt = !isManual ? autoMonthly(key) : parseFloat(v.payment) || 0;
+          const isManual = key2.startsWith("manual_");
+          const label = isManual ? v.label || "Unnamed debt" : key2.replace(/_/g, " ");
+          const pmt = !isManual ? autoMonthly(key2) : parseFloat(v.payment) || 0;
           const r = rate / 100 / 12;
           const monthsLeft = bal > 0 && pmt > 0 && !(r > 0 && pmt <= bal * r) ? r > 0 ? Math.ceil(Math.log(pmt / (pmt - bal * r)) / Math.log(1 + r)) : Math.ceil(bal / pmt) : null;
           const totalInterest = monthsLeft && r > 0 ? roundMoney(pmt * monthsLeft - bal) : null;
@@ -15993,7 +16030,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           })() : null;
           const pct = totalBalance > 0 ? Math.round(bal / totalBalance * 100) : 0;
           const payoffTrend = monthsLeft > 1 ? projectPayoffBalances(bal, rate, pmt, monthsLeft) : null;
-          return /* @__PURE__ */ React.createElement("div", { key }, /* @__PURE__ */ React.createElement("div", { className: "debtsnap-row-top" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8" }, /* @__PURE__ */ React.createElement("span", { className: "tx" }, label), rate > 0 && /* @__PURE__ */ React.createElement("span", { className: "debtsnap-apr-badge" }, rate, "% APR")), /* @__PURE__ */ React.createElement("div", { className: "debtsnap-amounts" }, payoffTrend && /* @__PURE__ */ React.createElement(
+          return /* @__PURE__ */ React.createElement("div", { key: key2 }, /* @__PURE__ */ React.createElement("div", { className: "debtsnap-row-top" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8" }, /* @__PURE__ */ React.createElement("span", { className: "tx" }, label), rate > 0 && /* @__PURE__ */ React.createElement("span", { className: "debtsnap-apr-badge" }, rate, "% APR")), /* @__PURE__ */ React.createElement("div", { className: "debtsnap-amounts" }, payoffTrend && /* @__PURE__ */ React.createElement(
             "span",
             {
               title: "Projected balance decline to payoff",
@@ -16010,7 +16047,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
               }
             }
           )), pmt > 0 && (() => {
-            const evs = autoAllEvs[key] || [];
+            const evs = autoAllEvs[key2] || [];
             const perOcc = evs[0]?.amount || 0;
             const timesYr = evs.length;
             const label2 = timesYr === 26 ? "bi-weekly" : timesYr === 24 ? "2×/mo" : timesYr === 12 ? "monthly" : timesYr > 0 ? `${timesYr}×/yr` : "";
@@ -16311,7 +16348,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         {
           detail: catDetail,
           openRows: catOpenRows,
-          onToggleRow: (key) => setCatOpenRows((prev) => ({ ...prev, [key]: !prev[key] })),
+          onToggleRow: (key2) => setCatOpenRows((prev) => ({ ...prev, [key2]: !prev[key2] })),
           onClose: closeCatDetail,
           scope: activeYear,
           year: activeYear
@@ -16693,8 +16730,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   function copyOccurrenceOverridesToYear(entries, fromOvs, fromYear, toYear, existingToOvs = {}) {
     const valid = new Set(expandEntries(entries, toYear, {}).map((ev) => ev.id));
     const added = {};
-    Object.keys(fromOvs || {}).forEach((key) => {
-      const m = key.match(new RegExp(`^(.+)-${fromYear}-(\\d+)-(\\d+)$`));
+    Object.keys(fromOvs || {}).forEach((key2) => {
+      const m = key2.match(new RegExp(`^(.+)-${fromYear}-(\\d+)-(\\d+)$`));
       if (!m) return;
       const newKey = `${m[1]}-${toYear}-${m[2]}-${m[3]}`;
       if (!valid.has(newKey)) return;
@@ -16703,8 +16740,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       const copy = {};
       let changed = false;
       ["desc", "amount", "notes", "month", "day"].forEach((f) => {
-        if (fromOvs[key][f] === void 0) return;
-        copy[f] = fromOvs[key][f];
+        if (fromOvs[key2][f] === void 0) return;
+        copy[f] = fromOvs[key2][f];
         if (!existing || existing[f] !== copy[f]) changed = true;
       });
       if (!Object.keys(copy).length || !changed) return;
@@ -16743,8 +16780,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     expandEntries(recurring, toYear, {}).forEach((ev) => {
       const byMonth = srcByMonth[ev.entryId];
       if (!byMonth) return;
-      const key = `${ev.entryId}:${ev.month}`;
-      const i = idxByEntryMonth[key] = (idxByEntryMonth[key] || 0) + 1;
+      const key2 = `${ev.entryId}:${ev.month}`;
+      const i = idxByEntryMonth[key2] = (idxByEntryMonth[key2] || 0) + 1;
       const srcAmt = srcAmountFor(byMonth, ev.month, i - 1);
       if (srcAmt === void 0) return;
       if (plannedAdds[ev.id]) return;
@@ -18287,21 +18324,21 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
               const prevTargets = budgetTargets;
               const byMonthCat = {};
               (activeFlow || []).filter((ev) => ev.type === "expense").forEach((ev) => {
-                const key = `${activeYear}:${ev.month}`;
-                if (!byMonthCat[key]) byMonthCat[key] = {};
-                byMonthCat[key][ev.category] = (byMonthCat[key][ev.category] || 0) + ev.amount;
+                const key2 = `${activeYear}:${ev.month}`;
+                if (!byMonthCat[key2]) byMonthCat[key2] = {};
+                byMonthCat[key2][ev.category] = (byMonthCat[key2][ev.category] || 0) + ev.amount;
               });
               setBudgetTargets((prev) => {
                 const next = { ...prev };
                 Object.keys(next).forEach((k) => {
                   if (k.startsWith(activeYear + ":")) delete next[k];
                 });
-                Object.keys(byMonthCat).forEach((key) => {
+                Object.keys(byMonthCat).forEach((key2) => {
                   const cats = {};
-                  Object.keys(byMonthCat[key]).forEach((c) => {
-                    cats[c] = roundMoney(byMonthCat[key][c]);
+                  Object.keys(byMonthCat[key2]).forEach((c) => {
+                    cats[c] = roundMoney(byMonthCat[key2][c]);
                   });
-                  next[key] = cats;
+                  next[key2] = cats;
                 });
                 return next;
               });
@@ -19693,7 +19730,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       t("a field's guard rejects the wrong shape and accepts the right one", () => {
         const got = [];
         const set = (v) => got.push(v);
-        const guard = (key) => houseApply(HOUSEHOLD_FIELDS.find((f) => f.key === key));
+        const guard = (key2) => houseApply(HOUSEHOLD_FIELDS.find((f) => f.key === key2));
         guard("entries")("not an array", set);
         guard("entries")([{ id: 1 }], set);
         guard("holidays")(null, set);
@@ -20025,6 +20062,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       { id: "strategy", label: "Payoff", icon: "mountain" },
       { id: "networth", label: "Net worth", icon: "banknote" },
       { id: "tax", label: "Tax", icon: "file-list" },
+      { id: "shared", label: "Shared", icon: "users" },
       { id: "insights", label: "Insights", icon: "sparkle" }
     ];
     return /* @__PURE__ */ React.createElement(
@@ -20085,10 +20123,10 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       "error"
     );
   }
-  function useLS(key, init, toStorage) {
+  function useLS(key2, init, toStorage) {
     const [val, setVal] = useState(() => {
       try {
-        const s = localStorage.getItem(key);
+        const s = localStorage.getItem(key2);
         return s ? JSON.parse(s) : typeof init === "function" ? init() : init;
       } catch (e) {
         return typeof init === "function" ? init() : init;
@@ -20098,13 +20136,13 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       setVal((prev) => {
         const next = typeof v === "function" ? v(prev) : v;
         try {
-          localStorage.setItem(key, JSON.stringify(toStorage ? toStorage(next) : next));
+          localStorage.setItem(key2, JSON.stringify(toStorage ? toStorage(next) : next));
         } catch (err) {
           notifyStorageWriteFailure(err);
         }
         return next;
       });
-    }, [key]);
+    }, [key2]);
     return [val, set];
   }
   function useMediaQuery(query) {
@@ -20268,11 +20306,11 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   var _chipDotCache = /* @__PURE__ */ new Map();
   function chipDot(hue, surface) {
     const surf = surface || "#FFFFFF";
-    const key = hue + "|" + surf;
-    let v = _chipDotCache.get(key);
+    const key2 = hue + "|" + surf;
+    let v = _chipDotCache.get(key2);
     if (v === void 0) {
       v = readableInk(hue, surf, 3);
-      _chipDotCache.set(key, v);
+      _chipDotCache.set(key2, v);
     }
     return v;
   }
@@ -20551,7 +20589,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   };
   var ROUTE_TABS = ["today", "flow", "envelopes", "plan", "reports", "you", "alerts", "help"];
   var ROUTE_FLOW_SUBS = ["list", "calendar", "curve", "entries"];
-  var ROUTE_PLAN_SUBS = ["goals", "strategy", "debt", "networth", "tax", "insights"];
+  var ROUTE_PLAN_SUBS = ["goals", "strategy", "debt", "networth", "tax", "shared", "insights"];
   var ROUTE_YOU_SUBS = [
     "accounts",
     "years",
@@ -20601,6 +20639,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     "plan/goals": "Plan · Goals",
     "plan/networth": "Plan · Net worth",
     "plan/tax": "Plan · Tax",
+    "plan/shared": "Plan · Shared",
     "plan/insights": "Plan · Insights"
   };
   function viewName(tab, flowSub, planSub) {
@@ -20645,6 +20684,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     account: "Account",
     category: "Category",
     tax: "Tax",
+    shared: "Shared",
     data: "Data check"
   };
   function parseTabHash() {
@@ -22229,13 +22269,13 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       }
       if (out.budgetTargets && typeof out.budgetTargets === "object") {
         const nextTargets = {};
-        Object.keys(out.budgetTargets).forEach((key) => {
-          const cats = out.budgetTargets[key] || {};
+        Object.keys(out.budgetTargets).forEach((key2) => {
+          const cats = out.budgetTargets[key2] || {};
           const nextCats = {};
           Object.keys(cats).forEach((cat) => {
             nextCats[cat] = toCents(cats[cat]);
           });
-          nextTargets[key] = nextCats;
+          nextTargets[key2] = nextCats;
         });
         out.budgetTargets = nextTargets;
       }
@@ -22262,9 +22302,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         return isFinite(n) ? String(dollarsToCents(n)) : s;
       };
       const nextDebt = {};
-      Object.keys(out.debtData).forEach((key) => {
-        const d2 = out.debtData[key] || {};
-        nextDebt[key] = {
+      Object.keys(out.debtData).forEach((key2) => {
+        const d2 = out.debtData[key2] || {};
+        nextDebt[key2] = {
           ...d2,
           balance: d2.balance ? toCentsStr(d2.balance) : d2.balance,
           payment: d2.payment ? toCentsStr(d2.payment) : d2.payment
@@ -22298,20 +22338,20 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       }
       return;
     }
-    const readJSON = (key, fallback) => {
+    const readJSON = (key2, fallback) => {
       try {
-        const s = localStorage.getItem(key);
+        const s = localStorage.getItem(key2);
         return s ? JSON.parse(s) : fallback;
       } catch (e) {
-        console.error(`migrateData: couldn't read/parse ${key}, using fallback`, e);
+        console.error(`migrateData: couldn't read/parse ${key2}, using fallback`, e);
         return fallback;
       }
     };
-    const write = (key, val) => {
+    const write = (key2, val) => {
       try {
-        localStorage.setItem(key, JSON.stringify(val));
+        localStorage.setItem(key2, JSON.stringify(val));
       } catch (e) {
-        console.error(`migrateData: failed writing ${key} — migration incomplete`, e);
+        console.error(`migrateData: failed writing ${key2} — migration incomplete`, e);
         migrationFailed = true;
       }
     };
@@ -22438,13 +22478,13 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       const targets = readJSON("cf_budgtargets", null);
       if (targets && typeof targets === "object") {
         const nextTargets = {};
-        Object.keys(targets).forEach((key) => {
-          const cats = targets[key] || {};
+        Object.keys(targets).forEach((key2) => {
+          const cats = targets[key2] || {};
           const nextCats = {};
           Object.keys(cats).forEach((cat) => {
             nextCats[cat] = toCents(cats[cat]);
           });
-          nextTargets[key] = nextCats;
+          nextTargets[key2] = nextCats;
         });
         write("cf_budgtargets", nextTargets);
       }
@@ -22476,9 +22516,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       const debt = readJSON("cf_debt_data", null);
       if (debt && typeof debt === "object") {
         const next = {};
-        Object.keys(debt).forEach((key) => {
-          const d = debt[key] || {};
-          next[key] = {
+        Object.keys(debt).forEach((key2) => {
+          const d = debt[key2] || {};
+          next[key2] = {
             ...d,
             balance: d.balance ? toCentsStr(d.balance) : d.balance,
             payment: d.payment ? toCentsStr(d.payment) : d.payment
@@ -22951,6 +22991,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { p: "Contribution room for each person's RRSP, TFSA and FHSA, by year. Type in the room CRA reports — in My Account, or on the Notice of Assessment for an RRSP — and anything already put in outside the budget. Link the room to the category you budget contributions under, and every scheduled payment there counts against it: the bar fills as the year goes, and you are warned before a contribution takes you over, with what CRA would charge a month on the excess (an RRSP gets a $2,000 allowance; a TFSA or FHSA none). For an RRSP, payments in the first 60 days of the next year are shown too, since they can count toward this year." },
         { p: "Not sure of the figure? The form estimates it: TFSA room from your year of birth if you have never contributed, RRSP room from last year's earned income, FHSA room from what you have put in before. CRA's number is the one that counts." },
         { p: "Tag categories with what they are for tax purposes — donations, medical, child care, union dues, business expenses — and the Tax summary adds up the year's spending in each, with the line of the return it belongs on, the categories behind it and every payment. Print it or download it as CSV at tax time. Refunds booked back into a tagged category are listed apart rather than netted. It is a record for your taxes, not advice." },
+        { sub: "Shared" },
+        { p: "Costs one person paid and split with others — groceries for the house, a weekend away with friends, the internet bill with a roommate. Add one with who paid, the amount and who shares it: equally, by amount, or by percent. Start from a budget payment to fill in what, how much and when. Anyone can be in a split, not just members of the household; type a name under Add someone." },
+        { p: "Who owes whom adds up every cost and payment and reduces it to the fewest payments that would square everyone: if Sam owes Dev and Dev owes Alex, Sam pays Alex directly. Settle up records a payment between two people, and when nothing is left owing the card says everyone’s square. Shared costs are a record between people; they don’t change your budget or balance." },
         { sub: "Savings goals" },
         { shot: ["plan-goals", "A savings goal: progress, the date it is reached at the current monthly figure, and whether that clears a target date you set."] },
         { p: "A goal is a target amount, what you have saved so far, and what you put aside each month. The app works out the date you reach it, says whether you are on track for a target date you set, and tells you the monthly figure that would get you there if you aren't. A goal can also add its payout to the budget as a one-time expense on the target date, so a planned purchase shows up in the forecast." },
@@ -23045,7 +23088,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       if (block.sub) return /* @__PURE__ */ React.createElement("h3", { key: i, className: "help-sub" }, block.sub);
       if (block.steps) return /* @__PURE__ */ React.createElement("ol", { key: i, className: "help-steps" }, block.steps.map(([term, desc]) => /* @__PURE__ */ React.createElement("li", { key: term, className: "help-step" }, /* @__PURE__ */ React.createElement("span", { className: "help-term" }, term), /* @__PURE__ */ React.createElement("span", { className: "help-desc" }, desc))));
       if (block.defs) return /* @__PURE__ */ React.createElement("dl", { key: i, className: "help-defs" }, block.defs.map(([term, desc]) => /* @__PURE__ */ React.createElement(React.Fragment, { key: term }, /* @__PURE__ */ React.createElement("dt", { className: "help-term" }, term), /* @__PURE__ */ React.createElement("dd", { className: "help-desc" }, desc))));
-      if (block.keys) return /* @__PURE__ */ React.createElement("div", { key: i, className: "help-keys" }, block.keys.map(([key, desc]) => /* @__PURE__ */ React.createElement("div", { key, className: "shortcut-row" }, /* @__PURE__ */ React.createElement("span", { className: "txm" }, desc), /* @__PURE__ */ React.createElement("kbd", { className: "cf-text-mono-13 shortcut-kbd" }, key))));
+      if (block.keys) return /* @__PURE__ */ React.createElement("div", { key: i, className: "help-keys" }, block.keys.map(([key2, desc]) => /* @__PURE__ */ React.createElement("div", { key: key2, className: "shortcut-row" }, /* @__PURE__ */ React.createElement("span", { className: "txm" }, desc), /* @__PURE__ */ React.createElement("kbd", { className: "cf-text-mono-13 shortcut-kbd" }, key2))));
       if (block.shot) {
         const [name, caption] = block.shot;
         const size = HELP_SHOTS[name];
@@ -24022,8 +24065,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   // src/app/use-app-notices.tsx
   function useAppNotices({ activeFlow, activeYear, debtData, debtExtra, canWrite, showLowBanner, tab, navLowInfo, alertThresh, lowBannerKey, setLowBannerDismissed, setTab, showBackupNudge, dismissBackup, entries, setEntries, yearConfigs, setActiveYear, setYouSub }) {
     const appFindings = useMemo(() => {
-      const simDebts = Object.entries(debtData || {}).map(([key, v]) => ({
-        key,
+      const simDebts = Object.entries(debtData || {}).map(([key2, v]) => ({
+        key: key2,
         bal: parseFloat(String(v?.balance)) || 0,
         rate: parseFloat(String(v?.rate)) || 0,
         pmt: parseFloat(String(v?.payment)) || 0
@@ -24778,6 +24821,357 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     } }, "Start over"))));
   }
 
+  // src/lib/split.ts
+  var norm2 = (s) => String(s || "").trim();
+  var key = (s) => norm2(s).toLowerCase();
+  function equalShares(amount, people) {
+    const list = [...new Set((people || []).map(norm2).filter(Boolean))];
+    const total = Math.round(Number(amount) || 0);
+    if (!list.length || total <= 0) return [];
+    const base = Math.floor(total / list.length);
+    let rest = total - base * list.length;
+    return list.map((person) => ({ person, amount: base + (rest-- > 0 ? 1 : 0) }));
+  }
+  function percentShares(amount, pcts) {
+    const total = Math.round(Number(amount) || 0);
+    const entries = Object.entries(pcts || {}).map(([p, v]) => [norm2(p), Math.max(0, Number(v) || 0)]).filter(([p, v]) => p && v > 0);
+    const sum = entries.reduce((s, [, v]) => s + v, 0);
+    if (!entries.length || total <= 0 || sum <= 0) return [];
+    const out = entries.map(([person, v]) => ({ person, amount: Math.floor(total * v / sum) }));
+    let rest = total - out.reduce((s, x) => s + x.amount, 0);
+    for (let i = 0; rest > 0; i = (i + 1) % out.length, rest--) out[i].amount += 1;
+    return out;
+  }
+  function validateItem(item) {
+    if (!item) return "Nothing to save.";
+    const amount = Math.round(Number(item.amount) || 0);
+    if (!(amount > 0)) return "Enter an amount.";
+    if (!norm2(item.paidBy)) return item.kind === "settle" ? "Say who paid." : "Say who paid for it.";
+    const shares = Array.isArray(item.shares) ? item.shares.filter((s) => s && norm2(s.person)) : [];
+    if (!shares.length) return item.kind === "settle" ? "Say who it was paid to." : "Split it between at least one person.";
+    if (item.kind === "settle") {
+      if (shares.length !== 1) return "A settlement goes to one person.";
+      if (key(shares[0].person) === key(item.paidBy)) return "Someone can't settle up with themselves.";
+      return "";
+    }
+    if (shares.some((s) => !(Number(s.amount) >= 0))) return "A share can't be negative.";
+    const sum = shares.reduce((s, x) => s + Math.round(Number(x.amount) || 0), 0);
+    if (sum !== amount) return `The shares add up to ${(sum / 100).toFixed(2)}, not ${(amount / 100).toFixed(2)}.`;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.date || ""))) return "Enter a date.";
+    return "";
+  }
+  function balances(items) {
+    const map = /* @__PURE__ */ new Map();
+    const at = (p) => {
+      const k = key(p);
+      if (!map.has(k)) map.set(k, { person: norm2(p), net: 0, paid: 0, share: 0 });
+      return map.get(k);
+    };
+    (Array.isArray(items) ? items : []).forEach((it) => {
+      if (!it || validateItem(it.kind === "settle" ? { ...it } : it)) return;
+      const amount = Math.round(Number(it.amount));
+      const payer = at(it.paidBy);
+      if (it.kind === "settle") {
+        payer.net += amount;
+        at(it.shares[0].person).net -= amount;
+        return;
+      }
+      payer.net += amount;
+      payer.paid += amount;
+      it.shares.forEach((s) => {
+        const p = at(s.person);
+        p.net -= Math.round(Number(s.amount) || 0);
+        p.share += Math.round(Number(s.amount) || 0);
+      });
+    });
+    return [...map.values()].sort((a, b) => b.net - a.net || a.person.localeCompare(b.person));
+  }
+  function simplifyDebts(bal) {
+    const owed = bal.filter((b) => b.net > 0).map((b) => ({ ...b }));
+    const owing = bal.filter((b) => b.net < 0).map((b) => ({ ...b, net: -b.net }));
+    const out = [];
+    owed.sort((a, b) => b.net - a.net);
+    owing.sort((a, b) => b.net - a.net);
+    let i = 0, j = 0;
+    while (i < owed.length && j < owing.length) {
+      const amt = Math.min(owed[i].net, owing[j].net);
+      if (amt > 0) out.push({ from: owing[j].person, to: owed[i].person, amount: amt });
+      owed[i].net -= amt;
+      owing[j].net -= amt;
+      if (owed[i].net === 0) i++;
+      if (owing[j].net === 0) j++;
+    }
+    return out;
+  }
+  function peopleOf(items, seed = []) {
+    const seen = /* @__PURE__ */ new Map();
+    const add = (p) => {
+      const n = norm2(p);
+      if (n && !seen.has(key(n))) seen.set(key(n), n);
+    };
+    (seed || []).forEach(add);
+    (Array.isArray(items) ? items : []).forEach((it) => {
+      if (!it) return;
+      add(it.paidBy);
+      (it.shares || []).forEach((s) => add(s && s.person));
+    });
+    return [...seen.values()];
+  }
+  function settlement(id, from, to, amount, date) {
+    return { id, kind: "settle", date, desc: `${norm2(from)} paid ${norm2(to)}`, amount: Math.round(amount), paidBy: norm2(from), shares: [{ person: norm2(to), amount: Math.round(amount) }] };
+  }
+
+  // src/components/shared.tsx
+  var MODES = [["equal", "Equally"], ["amounts", "By amount"], ["percent", "By %"]];
+  function SharedView({ sharedItems = [], setSharedItems, yearFlows = {}, canWrite = true, pushUndo = () => {
+  } }) {
+    const { members, sessionUser, logActivity } = useContext(HouseholdContext);
+    const memberNames = useMemo(() => (members || []).map((m) => memberName(m.user_id, members, { selfId: sessionUser && sessionUser.id })).filter(Boolean).map((n) => n.replace(/ \(you\)$/, "")), [members, sessionUser]);
+    const people = useMemo(() => peopleOf(sharedItems, memberNames), [sharedItems, memberNames]);
+    const bal = useMemo(() => balances(sharedItems), [sharedItems]);
+    const pay = useMemo(() => simplifyDebts(bal), [bal]);
+    const items = useMemo(() => [...sharedItems].sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id))), [sharedItems]);
+    const recent = useMemo(() => {
+      const now = /* @__PURE__ */ new Date();
+      const from = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const out = [];
+      [from.getFullYear(), now.getFullYear()].filter((y, i, a) => a.indexOf(y) === i).forEach((y) => {
+        (yearFlows[y] || []).forEach((ev) => {
+          if (ev._leg || ev.type === "transfer" || !isOutflowEvent(ev) || ev.date < from || ev.date > now) return;
+          out.push(ev);
+        });
+      });
+      return out.sort((a, b) => b.date - a.date).slice(0, 40);
+    }, [yearFlows]);
+    const [form, setForm] = useState(null);
+    const [err, setErr] = useState("");
+    const [newPerson, setNewPerson] = useState("");
+    const blank2 = () => ({
+      id: null,
+      desc: "",
+      amount: "",
+      date: todayStr(),
+      paidBy: people[0] || "",
+      mode: "equal",
+      with: Object.fromEntries(people.map((p) => [p, true])),
+      amounts: {},
+      pcts: {},
+      occurrenceId: "",
+      note: ""
+    });
+    const openForm = (it) => {
+      setErr("");
+      setNewPerson("");
+      if (!it) {
+        setForm(blank2());
+        return;
+      }
+      const shares = it.shares || [];
+      const even = equalShares(it.amount, shares.map((s) => s.person));
+      const isEven = even.length === shares.length && even.every((s, i) => s.amount === shares[i].amount && s.person === shares[i].person);
+      setForm({
+        id: it.id,
+        desc: it.desc,
+        amount: String(centsToDollars(it.amount)),
+        date: it.date,
+        paidBy: it.paidBy,
+        mode: isEven ? "equal" : "amounts",
+        with: Object.fromEntries([...people, ...shares.map((s) => s.person)].map((p) => [p, shares.some((s) => s.person === p)])),
+        amounts: Object.fromEntries(shares.map((s) => [s.person, String(centsToDollars(s.amount))])),
+        pcts: {},
+        occurrenceId: it.occurrenceId || "",
+        note: it.note || ""
+      });
+    };
+    const formPeople = form ? [...new Set([...people, ...Object.keys(form.with || {}), form.paidBy].filter(Boolean))] : [];
+    const formShares = () => {
+      const amount = dollarsToCents(form.amount || "0");
+      const chosen = formPeople.filter((p) => form.with[p]);
+      if (form.mode === "equal") return equalShares(amount, chosen);
+      if (form.mode === "percent") return percentShares(amount, Object.fromEntries(chosen.map((p) => [p, Number(form.pcts[p]) || 0])));
+      return chosen.map((p) => ({ person: p, amount: dollarsToCents(form.amounts[p] || "0") })).filter((s) => s.amount > 0);
+    };
+    const saveForm = () => {
+      const item = {
+        id: form.id || genId(),
+        kind: "expense",
+        date: form.date,
+        desc: form.desc.trim() || "Shared cost",
+        amount: dollarsToCents(form.amount || "0"),
+        paidBy: form.paidBy.trim(),
+        shares: formShares(),
+        ...form.occurrenceId ? { occurrenceId: form.occurrenceId } : {},
+        note: form.note.trim()
+      };
+      const why = validateItem(item);
+      if (why) {
+        setErr(why);
+        return;
+      }
+      setSharedItems((p) => {
+        const list = Array.isArray(p) ? p : [];
+        return list.some((x) => x.id === item.id) ? list.map((x) => x.id === item.id ? item : x) : [...list, item];
+      });
+      logActivity("shared", `${form.id ? "Edited" : "Added"} the shared cost ${item.desc} (${fmt(item.amount)}, paid by ${item.paidBy})`);
+      setForm(null);
+      toast("Shared cost saved.");
+    };
+    const fillFrom = (evId) => {
+      const ev = recent.find((x) => x.id === evId);
+      if (!ev) return;
+      const d = ev.date;
+      setForm((f) => ({
+        ...f,
+        desc: ev.desc,
+        amount: String(centsToDollars(ev.amount)),
+        occurrenceId: ev.id,
+        date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+      }));
+    };
+    const addPerson = () => {
+      const n = newPerson.trim();
+      if (!n) return;
+      setForm((f) => ({ ...f, with: { ...f.with, [n]: true } }));
+      setNewPerson("");
+    };
+    const [settle, setSettle] = useState(null);
+    const saveSettle = () => {
+      const amt = dollarsToCents(settle.amount || "0");
+      const it = settlement(genId(), settle.from, settle.to, amt, settle.date);
+      const why = validateItem(it);
+      if (why) {
+        setErr(why);
+        return;
+      }
+      setSharedItems((p) => [...Array.isArray(p) ? p : [], it]);
+      logActivity("shared", `${settle.from} settled ${fmt(amt)} with ${settle.to}`);
+      setSettle(null);
+      toast(`Recorded: ${settle.from} paid ${settle.to} ${fmt(amt)}.`);
+    };
+    const [confirmRemove, setConfirmRemove] = useState(null);
+    const remove = (it) => {
+      const prev = sharedItems;
+      setSharedItems((p) => p.filter((x) => x.id !== it.id));
+      logActivity("shared", `Removed ${it.kind === "settle" ? "the settlement" : "the shared cost"} ${it.desc}`);
+      pushUndo(`${it.kind === "settle" ? "Settlement" : "Shared cost"} removed`, () => setSharedItems(prev));
+    };
+    const csv = () => downloadCSV(
+      "CashFlow_Shared.csv",
+      items.map((it) => [
+        it.date,
+        it.kind === "settle" ? "Settlement" : "Shared cost",
+        it.desc,
+        it.paidBy,
+        centsToDollars(it.amount),
+        (it.shares || []).map((s) => `${s.person} ${centsToDollars(s.amount)}`).join("; ")
+      ]),
+      ["Date", "Kind", "Description", "Paid by", "Amount", "Split"]
+    );
+    const owesCard = /* @__PURE__ */ React.createElement(Card, { className: "mb-20" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row-between shared-head" }, /* @__PURE__ */ React.createElement(SectionTitle, { className: "mb-0", help: "Costs one person paid and split with others, and the payments that square them up. Who owes whom is simplified to the fewest payments: if Sam owes Dev and Dev owes Alex, Sam can pay Alex directly." }, "Who owes whom"), items.length > 0 && /* @__PURE__ */ React.createElement(ExportBar, { onCSV: csv, onPrint: () => printView("CashFlow Shared costs") })), pay.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "shared-square" }, items.length ? "Everyone's square." : "Nothing shared yet. Add a cost one person paid for several — groceries, a trip, the internet bill — and this keeps track of who owes whom.") : /* @__PURE__ */ React.createElement("div", { className: "shared-owes" }, pay.map((p) => /* @__PURE__ */ React.createElement("div", { key: p.from + ">" + p.to, className: "shared-owe-row" }, /* @__PURE__ */ React.createElement("div", { className: "shared-owe-text" }, /* @__PURE__ */ React.createElement("b", null, p.from), " owes ", /* @__PURE__ */ React.createElement("b", null, p.to)), /* @__PURE__ */ React.createElement("div", { className: "shared-owe-amt" }, fmt(p.amount)), canWrite && /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        className: "cf-btn cf-btn--secondary cf-btn--compact",
+        onClick: () => {
+          setErr("");
+          setSettle({ from: p.from, to: p.to, amount: String(centsToDollars(p.amount)), date: todayStr() });
+        },
+        "aria-label": `Settle up: ${p.from} pays ${p.to}`
+      },
+      "Settle up"
+    )))), bal.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "shared-people" }, bal.map((b) => /* @__PURE__ */ React.createElement("div", { key: b.person, className: "shared-person" }, /* @__PURE__ */ React.createElement("div", { className: "shared-person-name" }, b.person), /* @__PURE__ */ React.createElement("div", { className: "hint" }, `Paid ${fmt(b.paid)} · share ${fmt(b.share)}`), /* @__PURE__ */ React.createElement("div", { className: "shared-person-net", "data-tone": b.net > 0 ? "good" : b.net < 0 ? "bad" : "" }, b.net > 0 ? `is owed ${fmt(b.net)}` : b.net < 0 ? `owes ${fmt(-b.net)}` : "square")))));
+    const listCard = /* @__PURE__ */ React.createElement(Card, { className: "mb-20" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row-between shared-head" }, /* @__PURE__ */ React.createElement(SectionTitle, { className: "mb-0" }, "Shared costs"), canWrite && /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--md cf-btn--nowrap", onClick: () => openForm(null) }, "+ Add shared cost")), items.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "hint mt-12" }, "None yet.") : /* @__PURE__ */ React.createElement("div", { className: "shared-list" }, items.map((it) => /* @__PURE__ */ React.createElement("div", { key: it.id, className: "shared-row", "data-kind": it.kind }, /* @__PURE__ */ React.createElement("div", { className: "shared-row-main" }, /* @__PURE__ */ React.createElement("div", { className: "shared-row-desc" }, it.desc), /* @__PURE__ */ React.createElement("div", { className: "hint" }, humanShortDate(it.date), it.kind === "settle" ? " · settlement" : ` · ${it.paidBy} paid · ${(it.shares || []).map((s) => `${s.person} ${fmt(s.amount)}`).join(", ")}`, it.note ? " · " + it.note : "")), /* @__PURE__ */ React.createElement("div", { className: "shared-row-amt" }, fmt(it.amount)), canWrite && /* @__PURE__ */ React.createElement("div", { className: "shared-row-btns" }, it.kind !== "settle" && /* @__PURE__ */ React.createElement("button", { className: "link-btn-sm", onClick: () => openForm(it), "aria-label": `Edit ${it.desc}` }, "Edit"), /* @__PURE__ */ React.createElement("button", { className: "link-btn-sm", onClick: () => setConfirmRemove(it), "aria-label": `Remove ${it.desc}` }, "Remove"))))));
+    const preview = form ? formShares() : [];
+    const previewSum = preview.reduce((s, x) => s + x.amount, 0);
+    const formAmount = form ? dollarsToCents(form.amount || "0") : 0;
+    const formModal = form && /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Shared cost" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card oem-card", onClick: (e) => e.stopPropagation(), onKeyDown: (e) => {
+      if (e.key === "Escape") setForm(null);
+    } }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setForm(null) }), /* @__PURE__ */ React.createElement(SectionTitle, null, form.id ? "Edit shared cost" : "Add shared cost"), !form.id && recent.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-from" }, "Start from a budget payment"), /* @__PURE__ */ React.createElement("select", { id: "sh-from", className: "field-input", value: form.occurrenceId, onChange: (e) => fillFrom(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "—"), recent.map((ev) => /* @__PURE__ */ React.createElement("option", { key: ev.id, value: ev.id }, `${ev.desc} · ${humanShortDate(`${ev.date.getFullYear()}-${String(ev.date.getMonth() + 1).padStart(2, "0")}-${String(ev.date.getDate()).padStart(2, "0")}`)} · ${fmt(ev.amount)}`)))), /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-desc" }, "What for"), /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        id: "sh-desc",
+        className: "field-input",
+        placeholder: "e.g. Groceries",
+        autoFocus: autoFocusOnDesktop(),
+        value: form.desc,
+        onChange: (e) => setForm((f) => ({ ...f, desc: e.target.value }))
+      }
+    ), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12 mt-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-amount" }, "Amount"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "sh-amount", className: "field-input", placeholder: "0", value: form.amount, onChange: (v) => setForm((f) => ({ ...f, amount: v })) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-date" }, "Date"), /* @__PURE__ */ React.createElement("input", { id: "sh-date", type: "date", className: "field-input", value: form.date, onChange: (e) => setForm((f) => ({ ...f, date: e.target.value })) }))), /* @__PURE__ */ React.createElement("div", { className: "mt-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-paid" }, "Paid by"), /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        id: "sh-paid",
+        className: "field-input",
+        list: "sh-people",
+        placeholder: "Name",
+        value: form.paidBy,
+        onChange: (e) => setForm((f) => ({ ...f, paidBy: e.target.value }))
+      }
+    ), /* @__PURE__ */ React.createElement("datalist", { id: "sh-people" }, formPeople.map((p) => /* @__PURE__ */ React.createElement("option", { key: p, value: p })))), /* @__PURE__ */ React.createElement("div", { className: "mt-12" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row-between" }, /* @__PURE__ */ React.createElement("span", { className: "field-label" }, "Split"), /* @__PURE__ */ React.createElement("div", { className: "shared-modes", role: "radiogroup", "aria-label": "How to split" }, MODES.map(([id, label]) => /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        key: id,
+        role: "radio",
+        "aria-checked": form.mode === id,
+        className: "shared-mode",
+        "data-active": form.mode === id,
+        onClick: () => setForm((f) => ({ ...f, mode: id }))
+      },
+      label
+    )))), /* @__PURE__ */ React.createElement("div", { className: "shared-split" }, formPeople.map((p) => {
+      const share = preview.find((s) => s.person === p);
+      return /* @__PURE__ */ React.createElement("div", { key: p, className: "shared-split-row" }, /* @__PURE__ */ React.createElement("label", { className: "shared-split-who" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: !!form.with[p], onChange: (e) => setForm((f) => ({ ...f, with: { ...f.with, [p]: e.target.checked } })) }), /* @__PURE__ */ React.createElement("span", null, p)), form.mode === "amounts" && form.with[p] && /* @__PURE__ */ React.createElement(
+        MoneyInput,
+        {
+          className: "field-input shared-split-input",
+          "aria-label": `Share for ${p}`,
+          placeholder: "0",
+          value: form.amounts[p] || "",
+          onChange: (v) => setForm((f) => ({ ...f, amounts: { ...f.amounts, [p]: v } }))
+        }
+      ), form.mode === "percent" && form.with[p] && /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          className: "field-input shared-split-input",
+          inputMode: "decimal",
+          "aria-label": `Percent for ${p}`,
+          placeholder: "%",
+          value: form.pcts[p] || "",
+          onChange: (e) => setForm((f) => ({ ...f, pcts: { ...f.pcts, [p]: e.target.value.replace(/[^\d.]/g, "") } }))
+        }
+      ), /* @__PURE__ */ React.createElement("span", { className: "shared-split-amt" }, share ? fmt(share.amount) : ""));
+    }), /* @__PURE__ */ React.createElement("div", { className: "shared-split-add" }, /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        className: "field-input",
+        placeholder: "Add someone",
+        "aria-label": "Add someone to the split",
+        value: newPerson,
+        onChange: (e) => setNewPerson(e.target.value),
+        onKeyDown: (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            addPerson();
+          }
+        }
+      }
+    ), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact", onClick: addPerson, disabled: !newPerson.trim() }, "Add")), formAmount > 0 && form.mode !== "equal" && previewSum !== formAmount && /* @__PURE__ */ React.createElement("div", { className: "hint", "data-tone": "warn" }, `${fmt(previewSum)} of ${fmt(formAmount)} assigned${previewSum < formAmount ? ` — ${fmt(formAmount - previewSum)} to go` : ""}.`))), /* @__PURE__ */ React.createElement("div", { className: "mt-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-note" }, "Note"), /* @__PURE__ */ React.createElement("input", { id: "sh-note", className: "field-input", placeholder: "optional", value: form.note, onChange: (e) => setForm((f) => ({ ...f, note: e.target.value })) })), err && /* @__PURE__ */ React.createElement("div", { className: "form-err-text mt-8", role: "alert" }, err), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 mt-16", style: { justifyContent: "flex-end" } }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: () => setForm(null) }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary", onClick: saveForm }, "Save"))));
+    const settleModal = settle && /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Settle up" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card modal-card-360", onClick: (e) => e.stopPropagation(), onKeyDown: (e) => {
+      if (e.key === "Escape") setSettle(null);
+    } }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setSettle(null) }), /* @__PURE__ */ React.createElement("div", { className: "fundform-title" }, "Settle up"), /* @__PURE__ */ React.createElement("div", { className: "fundform-subtitle" }, `${settle.from} pays ${settle.to}`), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "st-amount" }, "Amount"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "st-amount", className: "field-input", value: settle.amount, onChange: (v) => setSettle((s) => ({ ...s, amount: v })) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "st-date" }, "Date"), /* @__PURE__ */ React.createElement("input", { id: "st-date", type: "date", className: "field-input", value: settle.date, onChange: (e) => setSettle((s) => ({ ...s, date: e.target.value })) }))), err && /* @__PURE__ */ React.createElement("div", { className: "form-err-text mt-8", role: "alert" }, err), /* @__PURE__ */ React.createElement("div", { className: "modal-btn-row-18" }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: () => setSettle(null) }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary fw-700 btn-pad-24", onClick: saveSettle }, "Record payment"))));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, owesCard, listCard, formModal, settleModal, confirmRemove && /* @__PURE__ */ React.createElement(
+      ConfirmDialog,
+      {
+        title: confirmRemove.kind === "settle" ? "Remove this settlement?" : "Remove this shared cost?",
+        message: `"${confirmRemove.desc}" (${fmt(confirmRemove.amount)}) will be removed, and who owes whom worked out again.`,
+        confirmLabel: "Remove",
+        onConfirm: () => {
+          remove(confirmRemove);
+          setConfirmRemove(null);
+        },
+        onCancel: () => setConfirmRemove(null)
+      }
+    ));
+  }
+
   // src/components/command-palette.tsx
   var YOU_TITLES = {
     accounts: "Accounts",
@@ -24866,7 +25260,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       place("today", "Today", "today");
       ["list", "calendar", "curve", "entries"].forEach((s) => place("flow/" + s, VIEW_NAMES["flow/" + s], "flow", s));
       place("envelopes", "Envelopes", "envelopes");
-      ["goals", "strategy", "debt", "networth", "tax", "insights"].forEach((s) => place("plan/" + s, VIEW_NAMES["plan/" + s], "plan", s));
+      ["goals", "strategy", "debt", "networth", "tax", "shared", "insights"].forEach((s) => place("plan/" + s, VIEW_NAMES["plan/" + s], "plan", s));
       place("reports", "Reports", "reports");
       place("alerts", "Alerts", "alerts");
       place("you", "Settings", "you");
@@ -24972,6 +25366,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
 
   // src/lib/whats-new.ts
   var WHATS_NEW = [
+    { version: "v203", items: [
+      "Plan → Shared keeps track of costs one person paid for several — split equally, by amount or by percent — shows who owes whom in the fewest payments, and records settling up."
+    ] },
     { version: "v202", items: [
       "Ask your budget: type a question on Plan → Insights, like “Can we afford $2,000 in March?” — a purchase, a raise or a cancellation is checked against your real forecast."
     ] },
@@ -25096,6 +25493,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       goals,
       taxRooms,
       categoryTaxTags,
+      sharedItems,
       debtExtra,
       debtSimExcluded,
       budgetTargets,
@@ -25122,6 +25520,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       goals: setGoals,
       taxRooms: setTaxRooms,
       categoryTaxTags: setCategoryTaxTags,
+      sharedItems: setSharedItems,
       debtExtra: setDebtExtra,
       debtSimExcluded: setDebtSimExcluded,
       budgetTargets: setBudgetTargets,
@@ -25570,21 +25969,21 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             "aria-modal": "true",
             "aria-label": "Edit profile"
           },
-          /* @__PURE__ */ React.createElement("div", { className: "modal-card profile-modal-card" }, /* @__PURE__ */ React.createElement("div", { className: "cf-modal-title" }, "Edit Profile"), [{ label: "Full Name", key: "fullName", type: "text" }].map(({ label, key, type }) => /* @__PURE__ */ React.createElement(
+          /* @__PURE__ */ React.createElement("div", { className: "modal-card profile-modal-card" }, /* @__PURE__ */ React.createElement("div", { className: "cf-modal-title" }, "Edit Profile"), [{ label: "Full Name", key: "fullName", type: "text" }].map(({ label, key: key2, type }) => /* @__PURE__ */ React.createElement(
             "div",
             {
-              key,
+              key: key2,
               className: "mb-14"
             },
-            /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "pf-" + key }, label),
+            /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "pf-" + key2 }, label),
             /* @__PURE__ */ React.createElement(
               "input",
               {
-                id: "pf-" + key,
+                id: "pf-" + key2,
                 type,
                 className: "field-input",
-                value: pf[key],
-                onChange: (e) => setPf((p) => ({ ...p, [key]: e.target.value }))
+                value: pf[key2],
+                onChange: (e) => setPf((p) => ({ ...p, [key2]: e.target.value }))
               }
             )
           )), /* @__PURE__ */ React.createElement("div", { className: "form-note-text" }, "Email: ", sessionUser?.email, " (sign-in email can't be changed here)"), pfErr && /* @__PURE__ */ React.createElement("div", { role: "alert", className: "form-err-text" }, pfErr), pfOk && /* @__PURE__ */ React.createElement("div", { role: "status", className: "form-ok-text" }, pfOk), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 justify-end mt-6" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setProfileForm(null), className: "cf-btn cf-btn--secondary" }, "Cancel"), /* @__PURE__ */ React.createElement(
@@ -25620,15 +26019,15 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             { label: "Current password", key: "current", val: pwf.current },
             { label: "New password (min 8 chars)", key: "next", val: pwf.next },
             { label: "Confirm new password", key: "confirm", val: pwf.confirm }
-          ].map(({ label, key, val }) => /* @__PURE__ */ React.createElement("div", { key, className: "mb-14" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "pwf-" + key }, label), /* @__PURE__ */ React.createElement(
+          ].map(({ label, key: key2, val }) => /* @__PURE__ */ React.createElement("div", { key: key2, className: "mb-14" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "pwf-" + key2 }, label), /* @__PURE__ */ React.createElement(
             "input",
             {
-              id: "pwf-" + key,
+              id: "pwf-" + key2,
               type: "password",
-              autoComplete: key === "current" ? "current-password" : "new-password",
+              autoComplete: key2 === "current" ? "current-password" : "new-password",
               className: "field-input",
               value: val,
-              onChange: (e) => setPwf((p) => ({ ...p, [key]: e.target.value }))
+              onChange: (e) => setPwf((p) => ({ ...p, [key2]: e.target.value }))
             }
           ))), pfErr && /* @__PURE__ */ React.createElement("div", { role: "alert", className: "form-err-text" }, pfErr), pfOk && /* @__PURE__ */ React.createElement("div", { role: "status", className: "form-ok-text" }, pfOk), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 justify-end mt-6" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setProfileForm(null), className: "cf-btn cf-btn--secondary" }, "Cancel"), /* @__PURE__ */ React.createElement(
             "button",
@@ -25967,6 +26366,15 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           setTaxRooms,
           categoryTaxTags,
           setCategoryTaxTags,
+          canWrite,
+          pushUndo
+        }
+      ), tab === "plan" && planSub === "shared" && /* @__PURE__ */ React.createElement(
+        SharedView,
+        {
+          sharedItems,
+          setSharedItems,
+          yearFlows,
           canWrite,
           pushUndo
         }

@@ -13,6 +13,7 @@ import { AIInsightsView, ForecastView } from "./components/forecast-plan.js";
 import { PlanView } from "./components/plan.js";
 import { TaxView } from "./components/tax.js";
 import { AskPanel } from "./components/ask.js";
+import { SharedView } from "./components/shared.js";
 import { DashboardView } from "./components/dashboard.js";
 import { HelpView } from "./components/help.js";
 import { AlertsPanel, ErrorBoundary, SettingsView } from "./components/settings.js";
@@ -95,6 +96,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       goals,
       taxRooms,
       categoryTaxTags,
+      sharedItems,
       debtExtra,
       debtSimExcluded,
       budgetTargets,
@@ -121,6 +123,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       goals: setGoals,
       taxRooms: setTaxRooms,
       categoryTaxTags: setCategoryTaxTags,
+      sharedItems: setSharedItems,
       debtExtra: setDebtExtra,
       debtSimExcluded: setDebtSimExcluded,
       budgetTargets: setBudgetTargets,
@@ -1076,6 +1079,13 @@ import { YearRolloverCard } from "./components/year-rollover.js";
                 setTaxRooms={setTaxRooms}
                 categoryTaxTags={categoryTaxTags}
                 setCategoryTaxTags={setCategoryTaxTags}
+                canWrite={canWrite}
+                pushUndo={pushUndo}
+              />}
+              {tab === "plan" && planSub === "shared" && <SharedView
+                sharedItems={sharedItems}
+                setSharedItems={setSharedItems}
+                yearFlows={yearFlows}
                 canWrite={canWrite}
                 pushUndo={pushUndo}
               />}

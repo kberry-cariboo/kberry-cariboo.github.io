@@ -209,6 +209,8 @@ export interface HouseholdData {
   taxRooms: TaxRoom[];
   /** Category name -> tax tag id (TAX_TAGS). */
   categoryTaxTags: Record<string, string>;
+  /** Shared costs and settlements (src/lib/split.ts). */
+  sharedItems: any[];
   /** Extra monthly payment for the payoff simulation, as typed (dollars). */
   debtExtra: string;
   debtSimExcluded: string[];

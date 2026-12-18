@@ -237,6 +237,32 @@ create table if not exists tax_rooms (
   primary key (household_id, id)
 );
 
+-- Shared costs between people (review §4.10): what one person paid and how it
+-- splits, or a settlement from one to another. People are names, not member
+-- ids — a roommate need not be in the app. src/lib/split.ts.
+create table if not exists shared_items (
+  household_id uuid not null references households(id) on delete cascade,
+  id text not null,                         -- client-generated, opaque (see cf_id)
+  sort_order int not null default 0,
+  kind text not null default 'expense' check (kind in ('expense', 'settle')),
+  day date,
+  description text not null default '',
+  amount numeric(14,2) not null default 0,
+  paid_by text not null default '',
+  occurrence_id text,
+  note text not null default '',
+  primary key (household_id, id)
+);
+create table if not exists shared_shares (
+  household_id uuid not null,
+  item_id text not null,
+  person text not null,
+  sort_order int not null default 0,
+  amount numeric(14,2) not null default 0,
+  primary key (household_id, item_id, person),
+  foreign key (household_id, item_id) references shared_items(household_id, id) on delete cascade
+);
+
 create table if not exists goals (
   household_id uuid not null references households(id) on delete cascade,
   id text not null,                         -- client-generated, opaque (see cf_id)
@@ -744,6 +770,8 @@ alter table templates enable row level security;
 alter table completed_occurrences enable row level security;
 alter table assets enable row level security;
 alter table tax_rooms enable row level security;
+alter table shared_items enable row level security;
+alter table shared_shares enable row level security;
 alter table goals enable row level security;
 alter table debts enable row level security;
 alter table activity_log enable row level security;
@@ -896,6 +924,13 @@ create policy "member read completed_occurrences" on completed_occurrences
 
 drop policy if exists "member read assets" on assets;
 create policy "member read assets" on assets
+  for select using (is_household_member(household_id));
+
+drop policy if exists "member read shared_items" on shared_items;
+create policy "member read shared_items" on shared_items
+  for select using (is_household_member(household_id));
+drop policy if exists "member read shared_shares" on shared_shares;
+create policy "member read shared_shares" on shared_shares
   for select using (is_household_member(household_id));
 
 drop policy if exists "member read tax_rooms" on tax_rooms;
@@ -1120,7 +1155,7 @@ returns text[] language sql immutable as $$
     'completed', 'debtData', 'deletedCopyIds', 'holidays',
     'debtExtra', 'debtSimExcluded',
     'currency', 'locale', 'holidayRegion', 'activity', 'accounts', 'assets',
-    'taxRooms', 'categoryTaxTags'
+    'taxRooms', 'categoryTaxTags', 'sharedItems'
   ]::text[];
 $$;
 
@@ -1637,6 +1672,59 @@ begin
       and not exists (
         select 1 from jsonb_array_elements(d->'taxRooms') x(value)
         where cf_id(x.value->>'id') = r.id
+      );
+  end if;
+
+  -- shared items --------------------------------------------------------------
+  if jsonb_typeof(d->'sharedItems') = 'array' then
+    insert into shared_items (household_id, id, sort_order, kind, day, description, amount, paid_by, occurrence_id, note)
+    select hid,
+           cf_id(i.value->>'id'),
+           i.ord,
+           case when i.value->>'kind' = 'settle' then 'settle' else 'expense' end,
+           cf_date(i.value->>'date'),
+           coalesce(i.value->>'desc', ''),
+           coalesce(cf_num(i.value->>'amount'), 0),
+           coalesce(i.value->>'paidBy', ''),
+           nullif(i.value->>'occurrenceId', ''),
+           coalesce(i.value->>'note', '')
+    from jsonb_array_elements(d->'sharedItems') with ordinality i(value, ord)
+    where cf_id(i.value->>'id') is not null
+    on conflict (household_id, id) do update set
+      sort_order = excluded.sort_order, kind = excluded.kind, day = excluded.day,
+      description = excluded.description, amount = excluded.amount, paid_by = excluded.paid_by,
+      occurrence_id = excluded.occurrence_id, note = excluded.note
+    where (shared_items.sort_order, shared_items.kind, shared_items.day, shared_items.description,
+           shared_items.amount, shared_items.paid_by, shared_items.occurrence_id, shared_items.note)
+      is distinct from
+          (excluded.sort_order, excluded.kind, excluded.day, excluded.description,
+           excluded.amount, excluded.paid_by, excluded.occurrence_id, excluded.note);
+
+    delete from shared_items x
+    where x.household_id = hid
+      and not exists (
+        select 1 from jsonb_array_elements(d->'sharedItems') y(value)
+        where cf_id(y.value->>'id') = x.id
+      );
+
+    insert into shared_shares (household_id, item_id, person, sort_order, amount)
+    select hid, cf_id(i.value->>'id'), sh.value->>'person', sh.ord,
+           coalesce(cf_num(sh.value->>'amount'), 0)
+    from jsonb_array_elements(d->'sharedItems') i(value),
+         jsonb_array_elements(case when jsonb_typeof(i.value->'shares') = 'array'
+                                   then i.value->'shares' else '[]'::jsonb end) with ordinality sh(value, ord)
+    where cf_id(i.value->>'id') is not null and coalesce(sh.value->>'person', '') <> ''
+    on conflict (household_id, item_id, person) do update set
+      sort_order = excluded.sort_order, amount = excluded.amount
+    where (shared_shares.sort_order, shared_shares.amount) is distinct from (excluded.sort_order, excluded.amount);
+
+    delete from shared_shares x
+    where x.household_id = hid
+      and not exists (
+        select 1 from jsonb_array_elements(d->'sharedItems') i(value),
+             jsonb_array_elements(case when jsonb_typeof(i.value->'shares') = 'array'
+                                       then i.value->'shares' else '[]'::jsonb end) sh(value)
+        where cf_id(i.value->>'id') = x.item_id and sh.value->>'person' = x.person
       );
   end if;
 
@@ -2247,6 +2335,21 @@ begin
     'categoryTaxTags', coalesce((
       select jsonb_object_agg(c.name, c.tax_tag)
       from categories c where c.household_id = hid and c.tax_tag is not null), '{}'::jsonb),
+    'sharedItems', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', cf_id_json(i.id),
+        'kind', i.kind,
+        'date', coalesce(to_char(i.day, 'YYYY-MM-DD'), ''),
+        'desc', i.description,
+        'amount', i.amount,
+        'paidBy', i.paid_by,
+        'shares', coalesce((
+          select jsonb_agg(jsonb_build_object('person', sh.person, 'amount', sh.amount) order by sh.sort_order, sh.person)
+          from shared_shares sh where sh.household_id = hid and sh.item_id = i.id), '[]'::jsonb),
+        'occurrenceId', coalesce(i.occurrence_id, ''),
+        'note', i.note
+      ) order by i.sort_order, i.id)
+      from shared_items i where i.household_id = hid), '[]'::jsonb),
     'taxRooms', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', cf_id_json(r.id),

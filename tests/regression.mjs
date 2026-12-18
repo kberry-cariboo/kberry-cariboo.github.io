@@ -7169,6 +7169,51 @@ await test('tax: room counts the budget, warns when over, and the summary adds u
   await ctx.close();
 });
 
+await test('shared: a cost split equally shows who owes whom, and settling up squares it', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/plan/shared', { waitUntil: 'load' });
+  await settled(page);
+  const main = page.locator('main');
+  if (!/Nothing shared yet/.test(await main.innerText())) throw new Error('no empty state');
+  await page.getByRole('button', { name: '+ Add shared cost' }).first().click();
+  const dlg = page.getByRole('dialog', { name: 'Shared cost' });
+  await dlg.waitFor();
+  await dlg.getByLabel('What for').fill('Cabin weekend');
+  const amt = dlg.getByLabel('Amount', { exact: true });
+  await amt.click();
+  await amt.fill('300');
+  await dlg.getByLabel('Paid by').fill('Sam');
+  for (const who of ['Sam', 'Dev', 'Alex']) {
+    const box = dlg.getByRole('checkbox', { name: who, exact: true });
+    if (await box.count()) { if (!(await box.isChecked())) await box.check(); continue; }
+    await dlg.getByLabel('Add someone to the split').fill(who);
+    await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  }
+  // Only the three of them share it.
+  const boxes = dlg.getByRole('checkbox');
+  for (let i = 0; i < await boxes.count(); i++) {
+    const name = (await boxes.nth(i).evaluate((el) => el.closest('label')?.innerText || '')).trim();
+    if (!['Sam', 'Dev', 'Alex'].includes(name) && await boxes.nth(i).isChecked()) await boxes.nth(i).uncheck();
+  }
+  await dlg.getByRole('button', { name: 'Save' }).click();
+  await dlg.waitFor({ state: 'hidden' });
+  let text = (await main.innerText()).replace(/\s+/g, ' ');
+  if (!/Dev owes Sam \$100\.00/.test(text) || !/Alex owes Sam \$100\.00/.test(text)) throw new Error('who owes whom: ' + text.slice(0, 400));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_shared_items') || '[]'));
+  if (saved.length !== 1 || saved[0].amount !== 30000 || saved[0].shares.reduce((a, s) => a + s.amount, 0) !== 30000) throw new Error('saved: ' + JSON.stringify(saved));
+  for (const who of ['Dev', 'Alex']) {
+    await page.getByRole('button', { name: `Settle up: ${who} pays Sam` }).click();
+    const st = page.getByRole('dialog', { name: 'Settle up' });
+    await st.waitFor();
+    await st.getByRole('button', { name: 'Record payment' }).click();
+    await st.waitFor({ state: 'hidden' });
+  }
+  text = (await main.innerText()).replace(/\s+/g, ' ');
+  if (!/Everyone's square/.test(text)) throw new Error('not square after settling: ' + text.slice(0, 400));
+  if (!/Dev paid Sam/.test(text) || !/Alex paid Sam/.test(text)) throw new Error('the settlements are not listed');
+  await ctx.close();
+});
+
 await test('goals: milestones show, and last month\'s surplus moves into goals', async () => {
   const G = [
     { id: 'gl1', name: 'New car', target: 1000000, saved: 200000, monthly: 20000, targetDate: `${FIXTURE_YEAR + 1}-03-01` },

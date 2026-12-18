@@ -515,6 +515,11 @@ Ranked by value for effort, given what the app already computes.
 >   hypothetical comes back as structured changes, which the app runs through
 >   the same forecast as everything else (`evaluateWhatIf`) — the verdict box
 >   is the engine's, not the model's. Follow-ups carry the last three turns.
+> - **Split / shared expenses (v203)** (`src/lib/split.ts`, Plan → Shared): a
+>   cost one person paid, split equally, by amount or by percent between any
+>   names (not only members), optionally started from a budget payment.
+>   Balances are simplified to the fewest payments; *Settle up* records one.
+>   New `shared_items` and `shared_shares` tables — **run `supabase/schema.sql`**.
 > - **Entry history with restore** (`src/lib/entry-history.ts`): entry lines in
 >   Activity carry the entry's id and, for an edit, end or delete, the version
 >   before; *Open* and *Restore* sit on the line. Stored server-side in a new
@@ -532,7 +537,7 @@ Ranked by value for effort, given what the app already computes.
 | 7 | ~~**Goals v2**~~ ✅ | Auto-fund from surplus, a projected completion date on the curve, milestones | M |
 | 8 | ~~**Canadian tax helpers**~~ ✅ | RRSP/TFSA/FHSA room tracker, tax-deductible tags, a year-end PDF | M |
 | 9 | ~~**Ask your budget**~~ ✅ | Chat over the household's data through `ai-proxy`, answered with the what-if engine ("Can we afford $2k in March?") | M |
-| 10 | **Split / shared expenses** | "Who paid, who owes" between household members | M |
+| 10 | ~~**Split / shared expenses**~~ ✅ | "Who paid, who owes" between household members | M |
 | 11 | **Receipt inbox** | Android share target and email-in, read by AI into a draft occurrence | M |
 | 12 | ~~**Entry history with restore**~~ ✅ | The activity log and override history already exist; link a log line to the entry and offer "Restore this version" | S |
 

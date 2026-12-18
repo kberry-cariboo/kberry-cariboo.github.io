@@ -1276,6 +1276,7 @@ import type { Entry } from "../types.js";
       { id: "strategy", label: "Payoff", icon: "mountain" },
       { id: "networth", label: "Net worth", icon: "banknote" },
       { id: "tax", label: "Tax", icon: "file-list" },
+      { id: "shared", label: "Shared", icon: "users" },
       { id: "insights", label: "Insights", icon: "sparkle" }
     ];
     return <div

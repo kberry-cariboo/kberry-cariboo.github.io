@@ -628,7 +628,7 @@ export const RUNWAY_DAYS = 90;
   // resolves rather than silently falling back to Monthly; BudgetView forwards
   // it to calendar, the view that replaced it.
   export const ROUTE_FLOW_SUBS = ["list", "calendar", "curve", "entries"];
-  export const ROUTE_PLAN_SUBS = ["goals", "strategy", "debt", "networth", "tax", "insights"];
+  export const ROUTE_PLAN_SUBS = ["goals", "strategy", "debt", "networth", "tax", "shared", "insights"];
   // Settings is a directory of pages rather than one long scroll, so each of
   // them needs a route: the back button has to work, and a link to "where you
   // change the alert threshold" has to be a link.
@@ -680,6 +680,7 @@ export const RUNWAY_DAYS = 90;
     "plan/goals": "Plan \u00b7 Goals",
     "plan/networth": "Plan \u00b7 Net worth",
     "plan/tax": "Plan \u00b7 Tax",
+    "plan/shared": "Plan \u00b7 Shared",
     "plan/insights": "Plan \u00b7 Insights"
   };
   export function viewName(tab, flowSub, planSub) {
@@ -759,6 +760,7 @@ export const RUNWAY_DAYS = 90;
     account: "Account",
     category: "Category",
     tax: "Tax",
+    shared: "Shared",
     data: "Data check"
   };
   export function parseTabHash() {

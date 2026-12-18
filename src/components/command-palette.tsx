@@ -122,7 +122,7 @@ export function CommandPalette({ years, activeYear, entries, youTitles, go, setA
     place("today", "Today", "today");
     ["list", "calendar", "curve", "entries"].forEach((s) => place("flow/" + s, VIEW_NAMES["flow/" + s], "flow", s));
     place("envelopes", "Envelopes", "envelopes");
-    ["goals", "strategy", "debt", "networth", "tax", "insights"].forEach((s) => place("plan/" + s, VIEW_NAMES["plan/" + s], "plan", s));
+    ["goals", "strategy", "debt", "networth", "tax", "shared", "insights"].forEach((s) => place("plan/" + s, VIEW_NAMES["plan/" + s], "plan", s));
     place("reports", "Reports", "reports");
     place("alerts", "Alerts", "alerts");
     place("you", "Settings", "you");
