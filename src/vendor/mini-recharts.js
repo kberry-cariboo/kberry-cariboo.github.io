@@ -375,7 +375,12 @@ window.Recharts = (function() {
         // Use viewBox so the SVG scales with CSS — eliminates overflow
         viewBox: `0 0 ${width} ${height}`,
         width: '100%', height,
-        style:{ display:'block', overflow:'visible' },
+        // touch-action has to be on the <svg>: Chrome ignores it on shapes
+        // inside one, so on a phone the browser claimed a sideways finger
+        // drag for itself and cancelled the range pick before it began.
+        style: typeof onRange === 'function' && data.length > 1
+          ? { display:'block', overflow:'visible', touchAction:'pan-y', userSelect:'none', WebkitUserSelect:'none', WebkitTouchCallout:'none' }
+          : { display:'block', overflow:'visible' },
         ...a11y(ariaLabel)
       },
         ariaLabel && h('title', null, ariaLabel),

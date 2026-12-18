@@ -57,6 +57,18 @@ check('keypad: back deletes a selection', K('12345', 1, 4, 'back').value === '15
 check('keypad: clear', K('12+3', 2, 2, 'clear').value === '');
 check('keypad: anything else is ignored', K('12', 2, 2, 'x').value === '12' && K('12', 2, 2, 'e').value === '12');
 
+// ── Separators added while typing digits ─────────────────────────────────────
+const type = (keys, l) => [...keys].reduce((t, k) => D.autoSeparate(t, t + k, l), '');
+check('typing: a phone number pad gets its separators', type('20261015', 'en-CA') === '2026-10-15' && type('15102026', 'de-DE') === '15.10.2026' && type('10152026', 'en-US') === '10/15/2026');
+check('typing: the separator appears once a part is full', type('2026', 'en-CA') === '2026-' && type('202610', 'en-CA') === '2026-10-' && type('1', 'de-DE') === '1');
+check('typing: one\'s own separators are kept as typed', type('3/9/2026', 'en-US') === '3/9/2026' && type('2026-9-3', 'en-CA') === '2026-9-3');
+check('typing: a keyboard user typing the separators gets one each', type('2026-10-15', 'en-CA') === '2026-10-15' && type('15.10.2026', 'de-DE') === '15.10.2026');
+check('typing: deleting is not undone', D.autoSeparate('2026-', '2026', 'en-CA') === '2026' && D.autoSeparate('2026-10-', '2026-10', 'en-CA') === '2026-10');
+check('typing: backspacing over a separator to fix a digit carries on', D.autoSeparate('202', '2025', 'en-CA') === '2025-' && D.autoSeparate('2026', '20261', 'en-CA') === '2026-1');
+check('typing: an edit in the middle is left alone', D.autoSeparate('2026-1', '20216-1', 'en-CA', false) === '20216-1');
+check('typing: nothing past eight digits', D.autoSeparate('2026-10-15', '2026-10-151', 'en-CA') === '2026-10-151');
+check('typing: what it builds parses', P(type('20261015', 'en-CA'), 'en-CA') === '2026-10-15' && P(type('15102026', 'de-DE'), 'de-DE') === '2026-10-15');
+
 const failed = results.filter((x) => !x.ok).length;
 console.log(`\n${results.length - failed}/${results.length} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

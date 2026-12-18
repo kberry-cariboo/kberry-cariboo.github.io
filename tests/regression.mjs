@@ -7722,6 +7722,28 @@ await test('flow list: a narrow desktop shows one signed Amount column, and a wi
   await ctx.close();
 });
 
+await test('curve: a finger drag compares two dates on a phone', async () => {
+  // Chrome ignores touch-action on shapes inside an SVG, so before v208 the
+  // browser took the drag as a scroll and the compare never opened on Android.
+  const { ctx, page } = await ctxPage({ touch: true });
+  await page.goto(BASE + '#/flow/curve', { waitUntil: 'load' });
+  await settled(page);
+  const surf = page.locator('[data-range-surface]').first();
+  await surf.waitFor();
+  await surf.scrollIntoViewIfNeeded();
+  const b = await surf.boundingBox();
+  const y = b.y + b.height / 2, x0 = b.x + b.width * 0.2, x1 = b.x + b.width * 0.7;
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
+  for (let i = 1; i <= 10; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 10, y }] });
+    await page.waitForTimeout(20);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.getByTestId('curve-compare').waitFor({ timeout: 4000 });
+  await ctx.close();
+});
+
 await test('curve: dragging across the chart compares two dates', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(BASE + '#/flow/curve', { waitUntil: 'load' });
@@ -7770,8 +7792,12 @@ await test('calendar: the live link turns on, publishes the bills, and turns off
   await box.waitFor();
   const url = await box.inputValue();
   if (!url.endsWith('/functions/v1/ics-feed?t=' + TOK)) throw new Error('link: ' + url);
-  const sub = await page.getByRole('link', { name: /Subscribe/ }).getAttribute('href');
+  const sub = await page.getByRole('link', { name: 'Apple Calendar or desktop app' }).getAttribute('href');
   if (!sub.startsWith('webcal://') || !sub.endsWith(TOK)) throw new Error('subscribe: ' + sub);
+  const g = await page.getByRole('link', { name: /Google Calendar/ }).getAttribute('href');
+  if (g !== 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(sub)) throw new Error('google: ' + g);
+  const o = await page.getByRole('link', { name: 'Outlook.com' }).getAttribute('href');
+  if (!o.startsWith('https://outlook.live.com/calendar/0/addfromweb?url=' + encodeURIComponent(url))) throw new Error('outlook: ' + o);
   const rpcs = await page.evaluate(() => window.__rpcs.filter((r) => r.name !== 'load_household'));
   const pub = rpcs.find((r) => r.name === 'save_calendar_feed');
   if (!pub) throw new Error('nothing was published: ' + JSON.stringify(rpcs.map((r) => r.name)));

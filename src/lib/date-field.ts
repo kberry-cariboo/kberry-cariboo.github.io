@@ -70,3 +70,37 @@ export function parseDateField(text: string, locale = "en-CA"): string | null {
   if (!isRealDate(v.y, v.m, v.d)) return null;
   return `${pad(v.y, 4)}-${pad(v.m)}-${pad(v.d)}`;
 }
+
+// The digits typed so far laid out in the locale's pattern, with the separator
+// added as soon as a part is full: 2026 → "2026-", 03 → "03.". Phones' number
+// pads have no separator keys, so without this 20261015 reads as one number.
+export function maskDateDigits(digits: string, locale = "en-CA") {
+  const p = datePattern(locale);
+  const w = { y: 4, m: 2, d: 2 };
+  let out = "";
+  let i = 0;
+  for (let k = 0; k < 3 && i < digits.length; k++) {
+    const part = digits.slice(i, i + w[p.order[k]]);
+    i += part.length;
+    out += part;
+    if (part.length === w[p.order[k]] && k < 2) out += p.sep;
+  }
+  return out;
+}
+
+// What the field should hold after a keystroke. Only a digit added at the end
+// of text this mask produced (or of nothing) is re-laid out; deleting, editing
+// in the middle, or typing one's own separators is left exactly as typed.
+export function autoSeparate(prev: string, next: string, locale = "en-CA", atEnd = true) {
+  // A separator typed right after the one the mask just added (a keyboard
+  // user typing 2026-10-15 in full) is the same separator, not a second one.
+  if (atEnd && next.length === prev.length + 1 && next.startsWith(prev) && /[-./ ]$/.test(next)
+    && prev.endsWith(datePattern(locale).sep) && prev === maskDateDigits(prev.replace(/\D/g, ""), locale)) return prev;
+  if (!atEnd || next.length !== prev.length + 1 || !next.startsWith(prev) || !/\d$/.test(next)) return next;
+  const prevDigits = prev.replace(/\D/g, "");
+  const masked = maskDateDigits(prevDigits, locale);
+  // Also the mask less its last separator: backspaced over to fix a digit.
+  if (prev !== masked && prev !== masked.slice(0, -datePattern(locale).sep.length)) return next;
+  const digits = prevDigits + next.slice(-1);
+  return digits.length > 8 ? next : maskDateDigits(digits, locale);
+}
