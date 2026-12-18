@@ -2146,6 +2146,31 @@
         .shared-split-add{display:flex;gap:var(--space-8);margin-top:var(--space-4);}
         .shared-split-add > .field-input{flex:1;min-width:0;}
         .shared-split-add > button{flex-shrink:0;white-space:nowrap;}
+        .keypad{margin-top:var(--space-8);display:flex;flex-direction:column;gap:var(--space-6);user-select:none;-webkit-user-select:none;touch-action:manipulation;}
+        .keypad-row{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-6);}
+        .keypad-row:last-child{grid-template-columns:1fr 1fr 2fr;}
+        .keypad-key{min-height:48px;border:1px solid var(--border);border-radius:var(--radius-10);background:var(--bgCard);color:var(--text);
+          font:inherit;font-size:var(--fs-lg);font-weight:600;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+        .keypad-key:active{background:var(--inputBg);}
+        .keypad-key--op{background:var(--inputBg);color:var(--text);font-size:var(--fs-xl);}
+        .keypad-key--quiet{font-size:var(--fs-sm);color:var(--textMid);}
+        .keypad-key--done{background:var(--primary);border-color:var(--primary);color:var(--ink-on-accent);font-size:var(--fs-md);}
+        .curve-compare{margin-bottom:var(--space-4);display:flex;flex-direction:column;gap:var(--space-8);}
+        .curve-compare-pick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6) var(--space-8);}
+        .field-input.curve-compare-sel{width:auto;min-width:7rem;padding:var(--space-6) var(--space-8);}
+        .curve-chart-wrap{padding-bottom:var(--space-8);}
+        .curve-compare-link{font:inherit;font-size:var(--fs-sm);font-weight:700;color:var(--primaryInk);background:none;border:none;cursor:pointer;padding:var(--space-4) 0;text-decoration:underline;}
+        @media (pointer:coarse){ .curve-compare-link{min-height:44px;} .field-input.curve-compare-sel{min-height:44px;} }
+        .curve-compare-head{font-size:var(--fs-md);}
+        .curve-compare-lines{display:flex;flex-wrap:wrap;gap:var(--space-4) var(--space-16);font-size:var(--fs-sm);color:var(--textMid);}
+        .date-field{position:relative;display:flex;align-items:center;width:100%;min-width:0;}
+        .date-field > .date-field-input{flex:1;min-width:0;width:100%;padding-right:44px;font-variant-numeric:tabular-nums;}
+        .date-field-btn{position:absolute;right:var(--space-4);top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;
+          width:32px;height:32px;border:0;border-radius:var(--radius-6);background:transparent;color:var(--textLt);cursor:pointer;}
+        .date-field-btn:hover:not(:disabled){background:var(--inputBg);color:var(--text);}
+        .date-field-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+        .date-field-native{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;margin:0;}
+        @media (pointer:coarse){ .date-field-btn{width:40px;height:40px;} }
         .cal-feed{margin-top:var(--space-20);padding-top:var(--space-16);border-top:1px solid var(--border);}
         a.cf-btn{text-decoration:none;}
         .cal-feed-title{font-weight:700;margin-bottom:var(--space-4);}
@@ -2816,6 +2841,9 @@
         .budget-monthly-table .budget-col-category{width:120px;}
         .budget-monthly-table .budget-col-income{width:105px;}
         .budget-monthly-table .budget-col-expense{width:105px;}
+        .budget-monthly-table .budget-col-amount{width:120px;}
+        .budget-totals-split{line-height:1.3;}
+        .budget-totals-split > span{display:block;}
         .budget-monthly-table .budget-col-balance{width:120px;}
         /* Centered fixed-position toasts keep their translateX(-50%) while
            animating in — the plain slideUp keyframe would drop it. */

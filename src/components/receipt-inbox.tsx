@@ -15,6 +15,7 @@ import {
   applyRead, draftEntry, inboxAll, inboxDelete, inboxEvent, inboxPut, matchCandidates, occIdFor, takeSharedReceipts,
   type InboxItem,
 } from "../lib/receipt-inbox.js";
+import { DateField } from "./date-field.js";
 
 export interface ReceiptInboxProps {
   showCard?: boolean;
@@ -221,7 +222,7 @@ export function ReceiptInbox({ showCard = false, yearFlows = {}, completed = {},
                 </div>
                 <div className="rin-field">
                   <label className="field-label" htmlFor={`rin-t-${item.id}`}>Date</label>
-                  <input id={`rin-t-${item.id}`} type="date" className="field-input" value={item.date || ""} max={todayStr()}
+                  <DateField id={`rin-t-${item.id}`} className="field-input" value={item.date || ""} max={todayStr()}
                     onChange={(e) => update(item.id, { date: e.target.value })} />
                 </div>
                 <div className="rin-field">

@@ -14,6 +14,9 @@ window.Recharts = (function() {
   function Tooltip(p)      { return null; }
   function Legend(p)       { return null; }
   function ReferenceLine(p){ return null; }
+  // A shaded band between two x positions (data indices or x values), with an
+  // optional caption — the curve's drag-to-compare selection.
+  function ReferenceArea(p){ return null; }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
   // A chart is a picture, and assistive technology needs to be told which one.
@@ -132,7 +135,7 @@ window.Recharts = (function() {
   // ── CartesianChart core ───────────────────────────────────────────────────
   // Uses viewBox so the SVG is always 100% wide regardless of pixel size.
   function CartesianChart({ data=[], children, width=300, height=250,
-                            margin: mg={}, barCategoryGap='20%', ariaLabel }) {
+                            margin: mg={}, barCategoryGap='20%', ariaLabel, onRange }) {
     const arr = Children.toArray(children);
     const xDesc     = arr.find(c=>c.type===XAxis);
     const yDesc     = arr.find(c=>c.type===YAxis);
@@ -170,6 +173,11 @@ window.Recharts = (function() {
     const tipDesc   = arr.find(c=>c.type===Tooltip);
     const legDesc   = arr.find(c=>c.type===Legend);
     const refLines  = arr.filter(c=>c.type===ReferenceLine);
+    const refAreas  = arr.filter(c=>c.type===ReferenceArea);
+    // Drag across the plot to pick a range (`onRange(lo, hi)`, data indices).
+    // Pointer events, so a mouse drag and a horizontal finger drag both work;
+    // touch-action keeps vertical page scrolling with the finger.
+    const [drag, setDrag] = useState(null);
 
     const xKey = xDesc?.props?.dataKey || 'month';
     const allKeys = [
@@ -186,6 +194,12 @@ window.Recharts = (function() {
     const yFmt           = yDesc?.props?.tickFormatter || defaultFmt;
 
     const bw   = data.length > 0 ? iW / data.length : iW;
+    // The data index under a pointer, through the viewBox's scaling.
+    const idxAt = e => {
+      const r = e.currentTarget.ownerSVGElement.getBoundingClientRect();
+      const sx = (e.clientX - r.left) * (width / (r.width || width)) - M.left;
+      return Math.max(0, Math.min(data.length - 1, Math.floor(sx / bw)));
+    };
     const xMid = i => i * bw + bw / 2;
     const yv   = v => ys(v, yLo, yHi, iH);
     const y0   = yv(0);
@@ -403,6 +417,22 @@ window.Recharts = (function() {
               }, cap)
             );
           }),
+          // Shaded ranges, then the live drag selection, behind the series.
+          [...refAreas.map(ra => ra.props), ...(drag && drag.b !== drag.a ? [{ x1: drag.a, x2: drag.b, live: true }] : [])].map((ra, i) => {
+            const at = v => typeof v === 'number' ? v : data.findIndex(d => d[xKey] === v);
+            const a = at(ra.x1), b = at(ra.x2);
+            if (a < 0 || b < 0) return null;
+            const lo = Math.min(a, b), hi = Math.max(a, b);
+            const x = xMid(lo), w = Math.max(xMid(hi) - x, 1);
+            const fill = ra.fill || 'var(--primary)';
+            return h(React.Fragment, { key: 'ra' + i },
+              h('rect', { x, y: 0, width: w, height: iH, fill, fillOpacity: ra.live ? 0.10 : (ra.fillOpacity ?? 0.12), pointerEvents: 'none' }),
+              h('line', { x1: x, y1: 0, x2: x, y2: iH, stroke: fill, strokeWidth: 1, pointerEvents: 'none' }),
+              h('line', { x1: x + w, y1: 0, x2: x + w, y2: iH, stroke: fill, strokeWidth: 1, pointerEvents: 'none' }),
+              ra.label && h('text', { x: x + w / 2, y: iH - 6, textAnchor: 'middle', fontSize: 10, fontWeight: 600,
+                fontFamily: 'var(--font-ui)', fill, stroke: cssSurface, strokeWidth: 3, style: { paintOrder: 'stroke', pointerEvents: 'none' } }, ra.label)
+            );
+          }),
           // Areas (behind bars/lines)
           areaDescs.map(d => renderLine(d, true)),
           // Bars
@@ -432,6 +462,33 @@ window.Recharts = (function() {
               },
               onMouseLeave: () => setTip(null)
             })),
+          // The drag surface for onRange: one rect over the plot that also
+          // keeps the tooltip, since it sits above the hover columns.
+          typeof onRange === 'function' && data.length > 1 && h('rect', {
+            key: 'range', x: 0, y: 0, width: iW, height: iH, fill: 'transparent',
+            style: { cursor: 'col-resize', touchAction: 'pan-y' },
+            'data-range-surface': 'true',
+            onPointerDown: e => {
+              if (e.button !== undefined && e.button !== 0) return;
+              try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* older engines */ }
+              const i = idxAt(e);
+              setDrag({ a: i, b: i });
+            },
+            onPointerMove: e => {
+              const i = idxAt(e);
+              const r = e.currentTarget.ownerSVGElement.getBoundingClientRect();
+              setTip({ x: e.clientX - r.left, y: e.clientY - r.top, idx: i, d: data[i] });
+              if (drag) setDrag(dd => dd && dd.b !== i ? { a: dd.a, b: i } : dd);
+            },
+            onPointerUp: () => {
+              if (!drag) return;
+              const lo = Math.min(drag.a, drag.b), hi = Math.max(drag.a, drag.b);
+              setDrag(null);
+              if (hi > lo) onRange(lo, hi);
+            },
+            onPointerCancel: () => setDrag(null),
+            onPointerLeave: () => { if (!drag) setTip(null); }
+          }),
           // X axis line + labels
           h('line', { x1:0, y1:iH, x2:iW, y2:iH, stroke:cssGrid, strokeWidth:1 }),
           data.map((d, i) => {
@@ -607,6 +664,6 @@ window.Recharts = (function() {
   return {
     ResponsiveContainer, BarChart, LineChart, AreaChart, PieChart,
     Bar, Line, Area, Pie, Cell,
-    XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine
+    XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine, ReferenceArea
   };
 })();

@@ -8,6 +8,7 @@ import { HouseholdContext, autoFocusOnDesktop } from "../lib/app-data.js";
 import { Card, ConfirmDialog, SectionTitle, SheetHandle } from "./primitives.js";
 import { MoneyInput, toast } from "./auth-misc.js";
 import { balances, equalShares, peopleOf, percentShares, settlement, simplifyDebts, validateItem } from "../lib/split.js";
+import { DateField } from "./date-field.js";
 
 export interface SharedViewProps {
   sharedItems: any[];
@@ -206,7 +207,7 @@ export function SharedView({ sharedItems = [], setSharedItems, yearFlows = {}, c
         </div>
         <div>
           <label className="field-label" htmlFor="sh-date">Date</label>
-          <input id="sh-date" type="date" className="field-input" value={form.date} onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))} />
+          <DateField id="sh-date" className="field-input" value={form.date} onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))} />
         </div>
       </div>
       <div className="mt-12">
@@ -272,7 +273,7 @@ export function SharedView({ sharedItems = [], setSharedItems, yearFlows = {}, c
         </div>
         <div>
           <label className="field-label" htmlFor="st-date">Date</label>
-          <input id="st-date" type="date" className="field-input" value={settle.date} onChange={(e) => setSettle((s) => ({ ...s, date: e.target.value }))} />
+          <DateField id="st-date" className="field-input" value={settle.date} onChange={(e) => setSettle((s) => ({ ...s, date: e.target.value }))} />
         </div>
       </div>
       {err && <div className="form-err-text mt-8" role="alert">{err}</div>}

@@ -3,12 +3,14 @@ import { evalAmount, isExpression } from "../lib/amount-expr.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { localDateStr, parseDate, todayStr } from "../lib/dates.js";
 import { fmt, memberName, moneySymbol } from "../lib/format.js";
-import { HouseholdContext, MONTHS, WEEKDAYS, autoFocusOnDesktop, scheduleSentence } from "../lib/app-data.js";
+import { HouseholdContext, MONTHS, WEEKDAYS, autoFocusOnDesktop, scheduleSentence, useIsCoarsePointer, useLS } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { FieldError, FieldLabel, SheetHandle, TemplatePicker, Toggle } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
 import { toast } from "./auth-misc.js";
 import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, nextOccurrence, presetOf, presetPatch, rememberCategory } from "./entry-form-parts.js";
+import { DateField } from "./date-field.js";
+import { AmountKeypad } from "./keypad.js";
   export interface EntryFormProps {
     initial: any;
     onSave: (...args: any[]) => any;
@@ -217,6 +219,13 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
     // evalAmount is the only reader of what was typed, so the figure shown
     // under the field, the check and the save cannot disagree.
     const amountCents = evalAmount(f.amount);
+    // The on-screen keypad (keypad.tsx): touch screens only, until someone
+    // asks for their own keyboard, which is remembered on this device.
+    const coarse = useIsCoarsePointer();
+    const [keypadOff, setKeypadOff] = useLS("cf_keypad_off", false);
+    const useKeypad = coarse && !keypadOff;
+    const amountRef = useRef<HTMLInputElement | null>(null);
+    const [amountFocused, setAmountFocused] = useState(false);
     const amountDollars = amountCents == null ? NaN : amountCents / 100;
     const validate = () => {
       const errs: Record<string, string> = {};
@@ -366,8 +375,11 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
           <span className="ef-amount-sym" aria-hidden="true">{sym}</span>
           <input
             id="ef-amount"
+            ref={amountRef}
             type="text"
-            inputMode="decimal"
+            // With the keypad showing, ask for no system keyboard at all.
+            inputMode={useKeypad ? "none" : "decimal"}
+            onFocus={() => setAmountFocused(true)}
             autoComplete="off"
             aria-describedby={isExpression(f.amount) ? "ef-amount-calc" : void 0}
             autoFocus={!initial && autoFocusOnDesktop()}
@@ -383,6 +395,7 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
           if (errors.amount) setErrors((p) => ({ ...p, amount: void 0 }));
         }}
             onBlur={() => {
+          setAmountFocused(false);
           // Leave the field holding the answer, not the working.
           if (isExpression(f.amount) && amountCents != null && amountCents >= 0) set({ amount: (amountCents / 100).toFixed(2) });
         }}
@@ -391,6 +404,13 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
         {isExpression(f.amount) && <div id="ef-amount-calc" className="ef-amount-calc" aria-live="polite">
           {amountCents == null ? "\u2026" : "= " + fmt(amountCents)}
         </div>}
+        {useKeypad && amountFocused && <AmountKeypad
+          inputRef={amountRef}
+          value={f.amount}
+          onChange={(v) => { set({ amount: v }); if (errors.amount) setErrors((p) => ({ ...p, amount: void 0 })); }}
+          onDone={() => { const el = amountRef.current; if (el) el.blur(); }}
+          onKeyboard={() => { setKeypadOff(true); const el = amountRef.current; if (el) { el.blur(); setTimeout(() => el.focus(), 30); } }}
+        />}
         <FieldError msg={errors.amount} />
       </div>
       <div className="mb-12">
@@ -474,9 +494,9 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
       <div className="entry-form-date-row">
         <div className="min-w-160">
           <label className={lblCls} htmlFor="ef-date">{f.repeats ? "Starts" : "Date"}<span className="required-mark">*</span></label>
-          <input
+          <DateField
             id="ef-date"
-            type="date"
+
             className={inpCls(errors.startDate)}
             value={f.startDate}
             onChange={(e) => {
@@ -633,9 +653,9 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
           >
             Until (optional)
           </FieldLabel>
-          <input
+          <DateField
             id="ef-recur-until"
-            type="date"
+
             className={inpCls(errors.recurEnd)}
             value={f.recurEnd}
             min={f.startDate}

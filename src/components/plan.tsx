@@ -11,6 +11,7 @@ import { DASH_AXIS_TICK_X, DASH_AXIS_TICK_Y, projectPayoffBalances } from "./pla
 import { MoneyInput, toast } from "./auth-misc.js";
 import { goalProjection, lastMonth, milestoneCrossed, milestoneMessage, monthSurplus, nextMilestone, planSurplusSweep } from "../lib/goals.js";
 import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
+import { DateField } from "./date-field.js";
   export interface StratCompareProps {
     av: any;
     sn: any;
@@ -574,9 +575,9 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
                     Target date
                     {goalForm.payoutEntry && <span className="required-mark">*</span>}
                   </label>
-                  <input
+                  <DateField
                     id="goal-target-date"
-                    type="date"
+
                     className={inpCls(goalErrors.targetDate)}
                     value={goalForm.targetDate}
                     onChange={(e) => setGoalForm((f) => ({ ...f, targetDate: e.target.value }))}
@@ -1097,9 +1098,9 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
             />)}
           </div>
           <div className="grid-2-12 mt-12">
-            {assetField("asset-asof", "Value confirmed on", <input
+            {assetField("asset-asof", "Value confirmed on", <DateField
               id="asset-asof"
-              type="date"
+
               value={assetForm.asOf}
               className="field-input"
               onChange={(e) => setAssetForm((p) => ({ ...p, asOf: e.target.value }))}

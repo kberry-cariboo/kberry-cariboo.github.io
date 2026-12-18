@@ -3,6 +3,12 @@
 // about, not a commit title. Add the new version's entry when CF_VERSION in
 // src/bootstrap-head.js moves; tests/help-ia.mjs checks the two agree.
 export const WHATS_NEW: { version: string; items: string[] }[] = [
+  { version: "v206", items: [
+    "Drag across the Curve to compare two dates: what came in, what went out, and the lowest point between them.",
+    "On a phone, the amount field has a keypad with + \u2212 \u00d7 \u00f7 for splitting a bill.",
+    "Dates are written the way your household writes numbers \u2014 03.09.2026 if you chose 1.234,56 \u2014 rather than the browser's way.",
+    "On a narrower desktop, the Flow list shows one signed Amount column in place of Income and Expense.",
+  ] },
   { version: "v205", items: [
     "A live calendar link: subscribe your calendar to your bills once (Settings \u2192 Notifications) and it keeps itself up to date \u2014 no more downloading the file again.",
   ] },

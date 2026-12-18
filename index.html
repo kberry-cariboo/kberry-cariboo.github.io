@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-nCjfYtwRo0xw9nc0xS1gt/aVspWCmZFwqILn8jMjBuk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-hJsCARucsanEKk2+8HlRUI6eNAUwggXotMmgKakquMw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-cF1kGKRHHT4zZLaOaeOcuxUpBoej3D+YFF4ns3JK0fM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -2188,6 +2188,31 @@
         .shared-split-add{display:flex;gap:var(--space-8);margin-top:var(--space-4);}
         .shared-split-add > .field-input{flex:1;min-width:0;}
         .shared-split-add > button{flex-shrink:0;white-space:nowrap;}
+        .keypad{margin-top:var(--space-8);display:flex;flex-direction:column;gap:var(--space-6);user-select:none;-webkit-user-select:none;touch-action:manipulation;}
+        .keypad-row{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-6);}
+        .keypad-row:last-child{grid-template-columns:1fr 1fr 2fr;}
+        .keypad-key{min-height:48px;border:1px solid var(--border);border-radius:var(--radius-10);background:var(--bgCard);color:var(--text);
+          font:inherit;font-size:var(--fs-lg);font-weight:600;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+        .keypad-key:active{background:var(--inputBg);}
+        .keypad-key--op{background:var(--inputBg);color:var(--text);font-size:var(--fs-xl);}
+        .keypad-key--quiet{font-size:var(--fs-sm);color:var(--textMid);}
+        .keypad-key--done{background:var(--primary);border-color:var(--primary);color:var(--ink-on-accent);font-size:var(--fs-md);}
+        .curve-compare{margin-bottom:var(--space-4);display:flex;flex-direction:column;gap:var(--space-8);}
+        .curve-compare-pick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6) var(--space-8);}
+        .field-input.curve-compare-sel{width:auto;min-width:7rem;padding:var(--space-6) var(--space-8);}
+        .curve-chart-wrap{padding-bottom:var(--space-8);}
+        .curve-compare-link{font:inherit;font-size:var(--fs-sm);font-weight:700;color:var(--primaryInk);background:none;border:none;cursor:pointer;padding:var(--space-4) 0;text-decoration:underline;}
+        @media (pointer:coarse){ .curve-compare-link{min-height:44px;} .field-input.curve-compare-sel{min-height:44px;} }
+        .curve-compare-head{font-size:var(--fs-md);}
+        .curve-compare-lines{display:flex;flex-wrap:wrap;gap:var(--space-4) var(--space-16);font-size:var(--fs-sm);color:var(--textMid);}
+        .date-field{position:relative;display:flex;align-items:center;width:100%;min-width:0;}
+        .date-field > .date-field-input{flex:1;min-width:0;width:100%;padding-right:44px;font-variant-numeric:tabular-nums;}
+        .date-field-btn{position:absolute;right:var(--space-4);top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;
+          width:32px;height:32px;border:0;border-radius:var(--radius-6);background:transparent;color:var(--textLt);cursor:pointer;}
+        .date-field-btn:hover:not(:disabled){background:var(--inputBg);color:var(--text);}
+        .date-field-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+        .date-field-native{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;margin:0;}
+        @media (pointer:coarse){ .date-field-btn{width:40px;height:40px;} }
         .cal-feed{margin-top:var(--space-20);padding-top:var(--space-16);border-top:1px solid var(--border);}
         a.cf-btn{text-decoration:none;}
         .cal-feed-title{font-weight:700;margin-bottom:var(--space-4);}
@@ -2858,6 +2883,9 @@
         .budget-monthly-table .budget-col-category{width:120px;}
         .budget-monthly-table .budget-col-income{width:105px;}
         .budget-monthly-table .budget-col-expense{width:105px;}
+        .budget-monthly-table .budget-col-amount{width:120px;}
+        .budget-totals-split{line-height:1.3;}
+        .budget-totals-split > span{display:block;}
         .budget-monthly-table .budget-col-balance{width:120px;}
         /* Centered fixed-position toasts keep their translateX(-50%) while
            animating in — the plain slideUp keyframe would drop it. */
@@ -4253,6 +4281,9 @@ react-dom/cjs/react-dom-client.production.js:
   function Tooltip(p)      { return null; }
   function Legend(p)       { return null; }
   function ReferenceLine(p){ return null; }
+  // A shaded band between two x positions (data indices or x values), with an
+  // optional caption — the curve's drag-to-compare selection.
+  function ReferenceArea(p){ return null; }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
   // A chart is a picture, and assistive technology needs to be told which one.
@@ -4371,7 +4402,7 @@ react-dom/cjs/react-dom-client.production.js:
   // ── CartesianChart core ───────────────────────────────────────────────────
   // Uses viewBox so the SVG is always 100% wide regardless of pixel size.
   function CartesianChart({ data=[], children, width=300, height=250,
-                            margin: mg={}, barCategoryGap='20%', ariaLabel }) {
+                            margin: mg={}, barCategoryGap='20%', ariaLabel, onRange }) {
     const arr = Children.toArray(children);
     const xDesc     = arr.find(c=>c.type===XAxis);
     const yDesc     = arr.find(c=>c.type===YAxis);
@@ -4409,6 +4440,11 @@ react-dom/cjs/react-dom-client.production.js:
     const tipDesc   = arr.find(c=>c.type===Tooltip);
     const legDesc   = arr.find(c=>c.type===Legend);
     const refLines  = arr.filter(c=>c.type===ReferenceLine);
+    const refAreas  = arr.filter(c=>c.type===ReferenceArea);
+    // Drag across the plot to pick a range (`onRange(lo, hi)`, data indices).
+    // Pointer events, so a mouse drag and a horizontal finger drag both work;
+    // touch-action keeps vertical page scrolling with the finger.
+    const [drag, setDrag] = useState(null);
 
     const xKey = xDesc?.props?.dataKey || 'month';
     const allKeys = [
@@ -4425,6 +4461,12 @@ react-dom/cjs/react-dom-client.production.js:
     const yFmt           = yDesc?.props?.tickFormatter || defaultFmt;
 
     const bw   = data.length > 0 ? iW / data.length : iW;
+    // The data index under a pointer, through the viewBox's scaling.
+    const idxAt = e => {
+      const r = e.currentTarget.ownerSVGElement.getBoundingClientRect();
+      const sx = (e.clientX - r.left) * (width / (r.width || width)) - M.left;
+      return Math.max(0, Math.min(data.length - 1, Math.floor(sx / bw)));
+    };
     const xMid = i => i * bw + bw / 2;
     const yv   = v => ys(v, yLo, yHi, iH);
     const y0   = yv(0);
@@ -4642,6 +4684,22 @@ react-dom/cjs/react-dom-client.production.js:
               }, cap)
             );
           }),
+          // Shaded ranges, then the live drag selection, behind the series.
+          [...refAreas.map(ra => ra.props), ...(drag && drag.b !== drag.a ? [{ x1: drag.a, x2: drag.b, live: true }] : [])].map((ra, i) => {
+            const at = v => typeof v === 'number' ? v : data.findIndex(d => d[xKey] === v);
+            const a = at(ra.x1), b = at(ra.x2);
+            if (a < 0 || b < 0) return null;
+            const lo = Math.min(a, b), hi = Math.max(a, b);
+            const x = xMid(lo), w = Math.max(xMid(hi) - x, 1);
+            const fill = ra.fill || 'var(--primary)';
+            return h(React.Fragment, { key: 'ra' + i },
+              h('rect', { x, y: 0, width: w, height: iH, fill, fillOpacity: ra.live ? 0.10 : (ra.fillOpacity ?? 0.12), pointerEvents: 'none' }),
+              h('line', { x1: x, y1: 0, x2: x, y2: iH, stroke: fill, strokeWidth: 1, pointerEvents: 'none' }),
+              h('line', { x1: x + w, y1: 0, x2: x + w, y2: iH, stroke: fill, strokeWidth: 1, pointerEvents: 'none' }),
+              ra.label && h('text', { x: x + w / 2, y: iH - 6, textAnchor: 'middle', fontSize: 10, fontWeight: 600,
+                fontFamily: 'var(--font-ui)', fill, stroke: cssSurface, strokeWidth: 3, style: { paintOrder: 'stroke', pointerEvents: 'none' } }, ra.label)
+            );
+          }),
           // Areas (behind bars/lines)
           areaDescs.map(d => renderLine(d, true)),
           // Bars
@@ -4671,6 +4729,33 @@ react-dom/cjs/react-dom-client.production.js:
               },
               onMouseLeave: () => setTip(null)
             })),
+          // The drag surface for onRange: one rect over the plot that also
+          // keeps the tooltip, since it sits above the hover columns.
+          typeof onRange === 'function' && data.length > 1 && h('rect', {
+            key: 'range', x: 0, y: 0, width: iW, height: iH, fill: 'transparent',
+            style: { cursor: 'col-resize', touchAction: 'pan-y' },
+            'data-range-surface': 'true',
+            onPointerDown: e => {
+              if (e.button !== undefined && e.button !== 0) return;
+              try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* older engines */ }
+              const i = idxAt(e);
+              setDrag({ a: i, b: i });
+            },
+            onPointerMove: e => {
+              const i = idxAt(e);
+              const r = e.currentTarget.ownerSVGElement.getBoundingClientRect();
+              setTip({ x: e.clientX - r.left, y: e.clientY - r.top, idx: i, d: data[i] });
+              if (drag) setDrag(dd => dd && dd.b !== i ? { a: dd.a, b: i } : dd);
+            },
+            onPointerUp: () => {
+              if (!drag) return;
+              const lo = Math.min(drag.a, drag.b), hi = Math.max(drag.a, drag.b);
+              setDrag(null);
+              if (hi > lo) onRange(lo, hi);
+            },
+            onPointerCancel: () => setDrag(null),
+            onPointerLeave: () => { if (!drag) setTip(null); }
+          }),
           // X axis line + labels
           h('line', { x1:0, y1:iH, x2:iW, y2:iH, stroke:cssGrid, strokeWidth:1 }),
           data.map((d, i) => {
@@ -4846,7 +4931,7 @@ react-dom/cjs/react-dom-client.production.js:
   return {
     ResponsiveContainer, BarChart, LineChart, AreaChart, PieChart,
     Bar, Line, Area, Pie, Cell,
-    XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine
+    XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine, ReferenceArea
   };
 })();
 </script>
@@ -4873,7 +4958,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v205';
+const CF_VERSION='v206';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -6934,6 +7019,35 @@ document.addEventListener('DOMContentLoaded',function(){
     return Math.round(v * 100);
   }
   var isExpression = (text) => /\d\s*[-+*/×÷\u2212]\s*[\d(]/.test(String(text || ""));
+  function keypadInsert(value, start, end, key2) {
+    const v = String(value || "");
+    let s = Math.max(0, Math.min(start ?? v.length, v.length));
+    const e = Math.max(s, Math.min(end ?? s, v.length));
+    if (key2 === "clear") return { value: "", caret: 0 };
+    if (key2 === "back") {
+      if (e > s) return { value: v.slice(0, s) + v.slice(e), caret: s };
+      if (s === 0) return { value: v, caret: 0 };
+      return { value: v.slice(0, s - 1) + v.slice(s), caret: s - 1 };
+    }
+    const ops = "+-*/";
+    let ins = key2 === "−" ? "-" : key2 === "×" ? "*" : key2 === "÷" ? "/" : key2;
+    if (!/^[0-9.+\-*/]$/.test(ins)) return { value: v, caret: s };
+    let before = v.slice(0, s);
+    const after = v.slice(e);
+    if (ops.includes(ins)) {
+      if (!before && ins !== "-") return { value: v, caret: s };
+      if (before && ops.includes(before[before.length - 1])) {
+        before = before.slice(0, -1);
+        s--;
+      }
+    }
+    if (ins === ".") {
+      const num = /[0-9.]*$/.exec(before)[0];
+      if (num.includes(".")) return { value: v, caret: s };
+      if (!num) ins = "0.";
+    }
+    return { value: before + ins + after, caret: before.length + ins.length };
+  }
 
   // src/lib/ai.ts
   var AI_MODEL = "claude-opus-5";
@@ -7362,6 +7476,205 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     return "";
   }
 
+  // src/lib/date-field.ts
+  var pad = (n, w = 2) => String(n).padStart(w, "0");
+  var cache = {};
+  function datePattern(locale = "en-CA") {
+    if (cache[locale]) return cache[locale];
+    let order = ["y", "m", "d"];
+    let sep = "-";
+    try {
+      const parts = new Intl.DateTimeFormat(locale, { year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(2026, 8, 3));
+      const o = parts.filter((p) => p.type === "year" || p.type === "month" || p.type === "day").map((p) => p.type[0]);
+      const lit = parts.find((p) => p.type === "literal");
+      if (o.length === 3) order = o;
+      if (lit) sep = lit.value.trim() || lit.value;
+    } catch (e) {
+    }
+    const word = { y: "yyyy", m: "mm", d: "dd" };
+    return cache[locale] = { order, sep, placeholder: order.map((k) => word[k]).join(sep) };
+  }
+  function isRealDate(y, m, d) {
+    if (!(y >= 1e3 && y <= 9999 && m >= 1 && m <= 12 && d >= 1)) return false;
+    return d <= new Date(y, m, 0).getDate();
+  }
+  function formatDateField(iso4, locale = "en-CA") {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso4 || ""));
+    if (!m) return "";
+    const p = datePattern(locale);
+    const v = { y: m[1], m: m[2], d: m[3] };
+    return p.order.map((k) => v[k]).join(p.sep);
+  }
+  function parseDateField(text, locale = "en-CA") {
+    const s = String(text || "").trim();
+    if (!s) return null;
+    const p = datePattern(locale);
+    let parts = null;
+    let order = p.order;
+    const iso4 = /^(\d{4})[-./ ](\d{1,2})[-./ ](\d{1,2})$/.exec(s);
+    if (iso4) {
+      parts = iso4.slice(1);
+      order = ["y", "m", "d"];
+    } else if (/^\d{8}$/.test(s)) {
+      const w = { y: 4, m: 2, d: 2 };
+      let i = 0;
+      parts = p.order.map((k) => {
+        const x = s.slice(i, i + w[k]);
+        i += w[k];
+        return x;
+      });
+    } else {
+      const m = /^(\d{1,4})[-./ ]+(\d{1,4})[-./ ]+(\d{1,4})$/.exec(s);
+      if (m) parts = m.slice(1);
+    }
+    if (!parts) return null;
+    const v = {};
+    for (let i = 0; i < 3; i++) {
+      if (order[i] === "y" && parts[i].length !== 4) return null;
+      if (order[i] !== "y" && parts[i].length > 2) return null;
+      v[order[i]] = Number(parts[i]);
+    }
+    if (!isRealDate(v.y, v.m, v.d)) return null;
+    return `${pad(v.y, 4)}-${pad(v.m)}-${pad(v.d)}`;
+  }
+
+  // src/components/date-field.tsx
+  function DateField({ value, onChange, id, className = "field-input", min, max, disabled, autoFocus, ...aria }) {
+    const locale = _money.locale;
+    const pat = datePattern(locale);
+    const pickerName = aria["aria-label"] ? `Open calendar for ${aria["aria-label"]}` : "Open calendar";
+    const [text, setText] = useState(() => formatDateField(value, locale));
+    const [editing, setEditing] = useState(false);
+    const [bad, setBad] = useState(false);
+    const nativeRef = useRef(null);
+    useEffect(() => {
+      if (!editing) {
+        setText(formatDateField(value, locale));
+        setBad(false);
+      }
+    }, [value, locale, editing]);
+    const emit = (iso4) => {
+      if (onChange && iso4 !== value) onChange({ target: { value: iso4 } });
+    };
+    const onText = (e) => {
+      const t = e.target.value;
+      setText(t);
+      setBad(false);
+      if (!t.trim()) {
+        emit("");
+        return;
+      }
+      const iso4 = parseDateField(t, locale);
+      if (iso4) emit(iso4);
+    };
+    const onBlur = () => {
+      setEditing(false);
+      if (!text.trim()) return;
+      const iso4 = parseDateField(text, locale);
+      if (iso4) {
+        setText(formatDateField(iso4, locale));
+        setBad(false);
+      } else setBad(true);
+    };
+    const openPicker = () => {
+      const n = nativeRef.current;
+      if (!n) return;
+      n.value = value || "";
+      try {
+        if (typeof n.showPicker === "function") {
+          n.showPicker();
+          return;
+        }
+      } catch (err) {
+      }
+      n.focus();
+      n.click();
+    };
+    return /* @__PURE__ */ React.createElement("span", { className: "date-field" + (disabled ? " date-field--disabled" : "") }, /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        ...aria,
+        id,
+        type: "text",
+        inputMode: "numeric",
+        autoComplete: "off",
+        autoFocus,
+        className: className + " date-field-input",
+        placeholder: pat.placeholder,
+        value: text,
+        disabled,
+        "aria-invalid": bad || void 0,
+        title: bad ? `Type a date as ${pat.placeholder}` : void 0,
+        onFocus: () => setEditing(true),
+        onChange: onText,
+        onBlur,
+        onKeyDown: (e) => {
+          if (e.key === "ArrowDown" && e.altKey) {
+            e.preventDefault();
+            openPicker();
+          }
+        }
+      }
+    ), /* @__PURE__ */ React.createElement("button", { type: "button", className: "date-field-btn", "aria-label": pickerName, title: pickerName, disabled, onClick: openPicker }, /* @__PURE__ */ React.createElement(Icon, { name: "calendar", size: 16 })), /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        ref: nativeRef,
+        type: "date",
+        className: "date-field-native",
+        tabIndex: -1,
+        "aria-hidden": "true",
+        "aria-label": pickerName + " picker",
+        min,
+        max,
+        defaultValue: value || "",
+        onChange: (e) => {
+          const iso4 = e.target.value;
+          setText(formatDateField(iso4, locale));
+          setBad(false);
+          emit(iso4);
+        }
+      }
+    ));
+  }
+
+  // src/components/keypad.tsx
+  var ROWS = [
+    ["7", "8", "9", "÷"],
+    ["4", "5", "6", "×"],
+    ["1", "2", "3", "−"],
+    [".", "0", "back", "+"]
+  ];
+  var NAMES = { "÷": "Divide", "×": "Times", "−": "Minus", "+": "Plus", ".": "Point", back: "Delete" };
+  function AmountKeypad({ inputRef, value, onChange, onDone, onKeyboard }) {
+    const press = (key2) => {
+      const el = inputRef.current;
+      const start = el ? el.selectionStart ?? value.length : value.length;
+      const end = el ? el.selectionEnd ?? start : start;
+      const r = keypadInsert(value, start, end, key2);
+      haptic();
+      onChange(r.value);
+      requestAnimationFrame(() => {
+        try {
+          el && el.setSelectionRange(r.caret, r.caret);
+        } catch (e) {
+        }
+      });
+    };
+    const keep = (e) => e.preventDefault();
+    return /* @__PURE__ */ React.createElement("div", { className: "keypad", role: "group", "aria-label": "Amount keypad", onPointerDown: keep, onMouseDown: keep }, ROWS.map((row, i) => /* @__PURE__ */ React.createElement("div", { className: "keypad-row", key: i }, row.map((k) => /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        key: k,
+        type: "button",
+        tabIndex: -1,
+        className: "keypad-key" + ("+−×÷".includes(k) ? " keypad-key--op" : ""),
+        "aria-label": NAMES[k] || k,
+        onClick: () => press(k)
+      },
+      k === "back" ? /* @__PURE__ */ React.createElement(Icon, { name: "backspace", size: 18 }) : k
+    )))), /* @__PURE__ */ React.createElement("div", { className: "keypad-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", tabIndex: -1, className: "keypad-key keypad-key--quiet", onClick: () => press("clear") }, "Clear"), /* @__PURE__ */ React.createElement("button", { type: "button", tabIndex: -1, className: "keypad-key keypad-key--quiet", onClick: onKeyboard }, "Keyboard"), /* @__PURE__ */ React.createElement("button", { type: "button", tabIndex: -1, className: "keypad-key keypad-key--done", onClick: onDone }, "Done")));
+  }
+
   // src/components/forms.tsx
   function EntryForm({ initial, onSave, onCancel, categories, templates = [], onSaveTemplate = null, apiKey = "", isOffline = false }) {
     const { accounts: formAccounts } = useContext(HouseholdContext);
@@ -7539,6 +7852,11 @@ ${text}` }],
       return sentence + nextTxt + (f.recurEnd ? "" : " · ends never");
     };
     const amountCents = evalAmount(f.amount);
+    const coarse = useIsCoarsePointer();
+    const [keypadOff, setKeypadOff] = useLS("cf_keypad_off", false);
+    const useKeypad = coarse && !keypadOff;
+    const amountRef = useRef(null);
+    const [amountFocused, setAmountFocused] = useState(false);
     const amountDollars = amountCents == null ? NaN : amountCents / 100;
     const validate = () => {
       const errs = {};
@@ -7668,8 +7986,10 @@ ${text}` }],
       "input",
       {
         id: "ef-amount",
+        ref: amountRef,
         type: "text",
-        inputMode: "decimal",
+        inputMode: useKeypad ? "none" : "decimal",
+        onFocus: () => setAmountFocused(true),
         autoComplete: "off",
         "aria-describedby": isExpression(f.amount) ? "ef-amount-calc" : void 0,
         autoFocus: !initial && autoFocusOnDesktop(),
@@ -7683,10 +8003,33 @@ ${text}` }],
           if (errors.amount) setErrors((p) => ({ ...p, amount: void 0 }));
         },
         onBlur: () => {
+          setAmountFocused(false);
           if (isExpression(f.amount) && amountCents != null && amountCents >= 0) set({ amount: (amountCents / 100).toFixed(2) });
         }
       }
-    )), isExpression(f.amount) && /* @__PURE__ */ React.createElement("div", { id: "ef-amount-calc", className: "ef-amount-calc", "aria-live": "polite" }, amountCents == null ? "…" : "= " + fmt(amountCents)), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.amount })), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-desc" }, "Description", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
+    )), isExpression(f.amount) && /* @__PURE__ */ React.createElement("div", { id: "ef-amount-calc", className: "ef-amount-calc", "aria-live": "polite" }, amountCents == null ? "…" : "= " + fmt(amountCents)), useKeypad && amountFocused && /* @__PURE__ */ React.createElement(
+      AmountKeypad,
+      {
+        inputRef: amountRef,
+        value: f.amount,
+        onChange: (v) => {
+          set({ amount: v });
+          if (errors.amount) setErrors((p) => ({ ...p, amount: void 0 }));
+        },
+        onDone: () => {
+          const el = amountRef.current;
+          if (el) el.blur();
+        },
+        onKeyboard: () => {
+          setKeypadOff(true);
+          const el = amountRef.current;
+          if (el) {
+            el.blur();
+            setTimeout(() => el.focus(), 30);
+          }
+        }
+      }
+    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.amount })), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-desc" }, "Description", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
       "input",
       {
         id: "ef-desc",
@@ -7751,10 +8094,9 @@ ${text}` }],
         }
       }
     ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.category }))), /* @__PURE__ */ React.createElement("div", { className: "entry-form-date-row" }, /* @__PURE__ */ React.createElement("div", { className: "min-w-160" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-date" }, f.repeats ? "Starts" : "Date", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
-      "input",
+      DateField,
       {
         id: "ef-date",
-        type: "date",
         className: inpCls(errors.startDate),
         value: f.startDate,
         onChange: (e) => {
@@ -7890,10 +8232,9 @@ ${text}` }],
       },
       "Until (optional)"
     ), /* @__PURE__ */ React.createElement(
-      "input",
+      DateField,
       {
         id: "ef-recur-until",
-        type: "date",
         className: inpCls(errors.recurEnd),
         value: f.recurEnd,
         min: f.startDate,
@@ -8904,7 +9245,7 @@ ${text}` }],
       else onEnd(choice === "on" ? onDate : defaultEnd);
     };
     const opt = (id, title, sub) => /* @__PURE__ */ React.createElement("label", { className: "rdel-opt" + (choice === id ? " rdel-opt--on" : "") + (id === "all" ? " rdel-opt--danger" : "") }, /* @__PURE__ */ React.createElement("input", { type: "radio", name: "rdel", value: id, checked: choice === id, onChange: () => setChoice(id) }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("span", { className: "rdel-opt-title" }, title), /* @__PURE__ */ React.createElement("span", { className: "rdel-opt-sub" }, sub)));
-    return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "alertdialog", "aria-modal": "true", "aria-label": "End or delete a repeating entry" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card confirm-dialog-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: onCancel }), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-title" }, `“${desc}” repeats`), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-message" }, "It has already been used, so choose what should happen to it."), /* @__PURE__ */ React.createElement("div", { className: "rdel-opts", role: "radiogroup", "aria-label": "What to do" }, opt("today", "End it today", `The last date is ${fmtDate(defaultEnd, null)}. Every earlier date, past years included, is kept.`), opt("on", "End it on…", "Keep it until a date you choose."), choice === "on" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Last date"), /* @__PURE__ */ React.createElement("input", { type: "date", className: "field-input", value: onDate, min: startDate || void 0, onChange: (e) => setOnDate(e.target.value) }), !dateOk && /* @__PURE__ */ React.createElement("span", { className: "error-text-mt6" }, "Pick a date on or after it starts (", fmtDate(startDate, null), ").")), opt("all", "Delete everywhere, including past years", "Removes it from every budget year. Past months will change."), choice === "all" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Type ", /* @__PURE__ */ React.createElement("strong", null, "delete"), " to confirm"), /* @__PURE__ */ React.createElement("input", { className: "field-input", value: typed, onChange: (e) => setTyped(e.target.value), autoComplete: "off" }))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 justify-end mt-16" }, /* @__PURE__ */ React.createElement("button", { onClick: onCancel, className: "cf-btn cf-btn--secondary", autoFocus: true }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: go, disabled: !ready, className: "cf-btn " + (choice === "all" ? "cf-btn--danger-solid" : "cf-btn--primary") }, choice === "all" ? "Delete everywhere" : "End entry"))));
+    return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "alertdialog", "aria-modal": "true", "aria-label": "End or delete a repeating entry" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card confirm-dialog-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: onCancel }), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-title" }, `“${desc}” repeats`), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-message" }, "It has already been used, so choose what should happen to it."), /* @__PURE__ */ React.createElement("div", { className: "rdel-opts", role: "radiogroup", "aria-label": "What to do" }, opt("today", "End it today", `The last date is ${fmtDate(defaultEnd, null)}. Every earlier date, past years included, is kept.`), opt("on", "End it on…", "Keep it until a date you choose."), choice === "on" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Last date"), /* @__PURE__ */ React.createElement(DateField, { className: "field-input", value: onDate, min: startDate || void 0, onChange: (e) => setOnDate(e.target.value) }), !dateOk && /* @__PURE__ */ React.createElement("span", { className: "error-text-mt6" }, "Pick a date on or after it starts (", fmtDate(startDate, null), ").")), opt("all", "Delete everywhere, including past years", "Removes it from every budget year. Past months will change."), choice === "all" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Type ", /* @__PURE__ */ React.createElement("strong", null, "delete"), " to confirm"), /* @__PURE__ */ React.createElement("input", { className: "field-input", value: typed, onChange: (e) => setTyped(e.target.value), autoComplete: "off" }))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 justify-end mt-16" }, /* @__PURE__ */ React.createElement("button", { onClick: onCancel, className: "cf-btn cf-btn--secondary", autoFocus: true }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: go, disabled: !ready, className: "cf-btn " + (choice === "all" ? "cf-btn--danger-solid" : "cf-btn--primary") }, choice === "all" ? "Delete everywhere" : "End entry"))));
   }
   var HELPTIP_SEQ = 0;
   function HelpTip({ text, label = "", align = "start", icon = "?", variant = "" }) {
@@ -10023,17 +10364,17 @@ ${list}` }],
       // can't come apart from it, and screen readers stop needing the
       // aria-label crutch.
       /* @__PURE__ */ React.createElement("div", { className: "entries-daterange" }, /* @__PURE__ */ React.createElement("label", { className: "entries-daterange-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "From"), /* @__PURE__ */ React.createElement(
-        "input",
+        DateField,
         {
-          type: "date",
+          "aria-label": "From",
           value: dateFrom,
           onChange: (e) => setDateFrom(e.target.value),
           className: "entries-date-input"
         }
       )), /* @__PURE__ */ React.createElement("label", { className: "entries-daterange-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "To"), /* @__PURE__ */ React.createElement(
-        "input",
+        DateField,
         {
-          type: "date",
+          "aria-label": "To",
           value: dateTo,
           onChange: (e) => setDateTo(e.target.value),
           className: "entries-date-input"
@@ -10479,7 +10820,7 @@ ${list}` }],
   }
 
   // src/components/budget.tsx
-  var TodayLine = () => /* @__PURE__ */ React.createElement("tr", { key: "today-marker" }, /* @__PURE__ */ React.createElement("td", { colSpan: 8, className: "today-line-td" }, /* @__PURE__ */ React.createElement("div", { className: "today-line-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "today-line-strip" }), /* @__PURE__ */ React.createElement("span", { className: "today-label" }, "TODAY"), /* @__PURE__ */ React.createElement("div", { className: "today-line-strip" }))));
+  var TodayLine = ({ span = 8 }) => /* @__PURE__ */ React.createElement("tr", { key: "today-marker" }, /* @__PURE__ */ React.createElement("td", { colSpan: span, className: "today-line-td" }, /* @__PURE__ */ React.createElement("div", { className: "today-line-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "today-line-strip" }), /* @__PURE__ */ React.createElement("span", { className: "today-label" }, "TODAY"), /* @__PURE__ */ React.createElement("div", { className: "today-line-strip" }))));
   var TodayLineCard = () => /* @__PURE__ */ React.createElement("div", { key: "today-marker-card", className: "today-line-card-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "today-line-strip" }), /* @__PURE__ */ React.createElement("span", { className: "today-label" }, "TODAY"), /* @__PURE__ */ React.createElement("div", { className: "today-line-strip" }));
   function BudgetView({ apiKey = "", isOffline = false, flow, prevYearFlow = [], prevYearConfigured = false, openBal, entries = [], setOverride, clearOverride, categories, categoryColors = {}, setEntries, saveEntryEdit = null, addEntry, pushUndo = () => {
   }, flowSub = "list", showEnvelopes = false, setFlowSub = () => {
@@ -10690,6 +11031,9 @@ ${list}` }],
       setMobileLoaded(1);
     };
     const bCols = Array.isArray(budgetColOrder) && budgetColOrder.length ? budgetColOrder : DEFAULT_BUDGET_COLS;
+    const wideTable = useMediaQuery("(min-width: 1200px)");
+    const amountMerged = !wideTable;
+    const viewCols = amountMerged ? mergeAmountCols(bCols) : bCols;
     const [dragBCol, setDragBCol] = useState(null);
     const [dragOverBCol, setDragOverBCol] = useState(null);
     const onBColDragStart = (col) => {
@@ -10866,7 +11210,7 @@ ${list}` }],
           ),
           /* @__PURE__ */ React.createElement("span", { className: "drag-dots" }, "⠿")
         ),
-        bCols.map((col) => {
+        viewCols.map((col) => {
           if (col === "desc") return /* @__PURE__ */ React.createElement(
             "td",
             {
@@ -10924,6 +11268,22 @@ ${list}` }],
               showHere ? fmt(ev.amount) : ""
             );
           }
+          if (col === "amount") {
+            const inflow = isInflowEvent(ev);
+            return /* @__PURE__ */ React.createElement(
+              "td",
+              {
+                key: col,
+                className: "budget-col-amount cf-text-mono-13 budget-amount-td",
+                title: varianceTitle(ev),
+                style: {
+                  color: isDone ? "var(--textLt)" : ev.type === "transfer" ? "var(--accent)" : inflow ? "var(--greenDk)" : "var(--text)",
+                  textDecoration: isDone ? "line-through" : "none"
+                }
+              },
+              fmt(inflow ? ev.amount : -ev.amount, true)
+            );
+          }
           if (col === "balance") return /* @__PURE__ */ React.createElement(
             "td",
             {
@@ -10964,7 +11324,7 @@ ${list}` }],
             background: "var(--navyMid)"
           }
         }
-      ), /* @__PURE__ */ React.createElement("td", { colSpan: 7, className: "period-hdr-td" }, label))
+      ), /* @__PURE__ */ React.createElement("td", { colSpan: viewCols.length + 2, className: "period-hdr-td" }, label))
     );
     const renderPeriodCardHdr = (label) => /* @__PURE__ */ React.createElement("div", { key: label, className: "period-hdr-td" }, label);
     const renderEventCard = (ev, opts = {}) => /* @__PURE__ */ React.createElement(
@@ -11355,13 +11715,13 @@ ${list}` }],
               },
               allSel ? "✓" : someSel ? "–" : ""
             );
-          })()), /* @__PURE__ */ React.createElement("th", { className: "budget-col-day budget-th-day" }, "Day"), bCols.map((col) => /* @__PURE__ */ React.createElement(
+          })()), /* @__PURE__ */ React.createElement("th", { className: "budget-col-day budget-th-day" }, "Day"), viewCols.map((col) => /* @__PURE__ */ React.createElement(
             "th",
             {
               key: col,
-              draggable: !isCoarsePointer,
+              draggable: !isCoarsePointer && col !== "amount",
               tabIndex: 0,
-              "aria-label": `${BUDGET_COL_LABELS[col]} column${isCoarsePointer ? "" : " — press left or right arrow to reorder"}`,
+              "aria-label": `${BUDGET_COL_LABELS[col]} column${isCoarsePointer || col === "amount" ? "" : " — press left or right arrow to reorder"}`,
               onKeyDown: (e) => {
                 if (e.key === "ArrowLeft") {
                   e.preventDefault();
@@ -11376,7 +11736,7 @@ ${list}` }],
               onDrop: () => onBColDrop(col),
               className: (col === "category" ? "budget-col-cat budget-col-category" : `budget-col-${col}`) + " budget-th-col",
               style: {
-                textAlign: ["income", "expense", "balance"].includes(col) ? "right" : "left",
+                textAlign: ["income", "expense", "balance", "amount"].includes(col) ? "right" : "left",
                 background: dragOverBCol === col ? "#3d5570" : "var(--navy)"
               }
             },
@@ -11392,7 +11752,7 @@ ${list}` }],
           // with --navy on a navy row, which is why only this one shows a seam.
           /* @__PURE__ */ React.createElement("td", { className: "budget-col-checkbox budget-spacer-td" }),
           /* @__PURE__ */ React.createElement("td", { className: "budget-col-day budget-day-spacer-td" }),
-          bCols.map((col) => {
+          viewCols.map((col) => {
             if (col === "balance") return /* @__PURE__ */ React.createElement(
               "td",
               {
@@ -11407,7 +11767,7 @@ ${list}` }],
             return /* @__PURE__ */ React.createElement("td", { key: col, className: `${cls} pad-8-14` });
           }),
           /* @__PURE__ */ React.createElement("td", { className: "budget-th-actions" })
-        ), pagedPeriod1.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, renderPeriodHdr(`${MONTHS[monthIdx]} 1–14`), pagedPeriod1.map((ev, i) => /* @__PURE__ */ React.createElement(React.Fragment, { key: ev.id }, ev.id === todayMarkerId && /* @__PURE__ */ React.createElement(TodayLine, null), renderEventRow(ev, i)))), pagedPeriod2.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, renderPeriodHdr(`${MONTHS[monthIdx]} 15–${daysInMonth(monthIdx, activeYear)}`), pagedPeriod2.map((ev, i) => /* @__PURE__ */ React.createElement(React.Fragment, { key: ev.id }, ev.id === todayMarkerId && /* @__PURE__ */ React.createElement(TodayLine, null), renderEventRow(ev, i)))), period1.length === 0 && period2.length === 0 && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: 8, className: "budget-empty-msg" }, gq ? `No entries match "${globalSearch}" in ${MONTHS[monthIdx]}. Try another month — matching months are marked above.` : `No entries scheduled for ${MONTHS[monthIdx]} ${activeYear}.`)), todayMarkerId === "AFTER_ALL" && monthPg.safePage === monthPg.totalPages - 1 && /* @__PURE__ */ React.createElement(TodayLine, null), /* @__PURE__ */ React.createElement("tr", { className: "budget-totals-row" }, /* @__PURE__ */ React.createElement(
+        ), pagedPeriod1.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, renderPeriodHdr(`${MONTHS[monthIdx]} 1–14`), pagedPeriod1.map((ev, i) => /* @__PURE__ */ React.createElement(React.Fragment, { key: ev.id }, ev.id === todayMarkerId && /* @__PURE__ */ React.createElement(TodayLine, { span: viewCols.length + 3 }), renderEventRow(ev, i)))), pagedPeriod2.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, renderPeriodHdr(`${MONTHS[monthIdx]} 15–${daysInMonth(monthIdx, activeYear)}`), pagedPeriod2.map((ev, i) => /* @__PURE__ */ React.createElement(React.Fragment, { key: ev.id }, ev.id === todayMarkerId && /* @__PURE__ */ React.createElement(TodayLine, { span: viewCols.length + 3 }), renderEventRow(ev, i)))), period1.length === 0 && period2.length === 0 && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: viewCols.length + 3, className: "budget-empty-msg" }, gq ? `No entries match "${globalSearch}" in ${MONTHS[monthIdx]}. Try another month — matching months are marked above.` : `No entries scheduled for ${MONTHS[monthIdx]} ${activeYear}.`)), todayMarkerId === "AFTER_ALL" && monthPg.safePage === monthPg.totalPages - 1 && /* @__PURE__ */ React.createElement(TodayLine, { span: viewCols.length + 3 }), /* @__PURE__ */ React.createElement("tr", { className: "budget-totals-row" }, /* @__PURE__ */ React.createElement(
           "td",
           {
             className: "budget-col-checkbox budget-spacer-td",
@@ -11415,7 +11775,7 @@ ${list}` }],
               background: "var(--navy)"
             }
           }
-        ), /* @__PURE__ */ React.createElement("td", { className: "budget-col-day budget-day-spacer-td", style: { background: "var(--navy)" } }), bCols.map((col) => {
+        ), /* @__PURE__ */ React.createElement("td", { className: "budget-col-day budget-day-spacer-td", style: { background: "var(--navy)" } }), viewCols.map((col) => {
           if (col === "desc") return /* @__PURE__ */ React.createElement("td", { key: col, className: "budget-col-desc budget-totals-label" }, "Monthly Totals");
           if (col === "category") return /* @__PURE__ */ React.createElement(
             "td",
@@ -11441,6 +11801,15 @@ ${list}` }],
               style: { color: "var(--coral)" }
             },
             fmt(s.expense + s.transfersOut)
+          );
+          if (col === "amount") return /* @__PURE__ */ React.createElement(
+            "td",
+            {
+              key: col,
+              className: "budget-col-amount cf-text-mono-13 budget-totals-amt budget-totals-split"
+            },
+            /* @__PURE__ */ React.createElement("span", { style: { color: "var(--mint)" } }, fmt(s.income + s.transfersIn, true)),
+            /* @__PURE__ */ React.createElement("span", { style: { color: "var(--coral)" } }, fmt(-(s.expense + s.transfersOut), true))
           );
           if (col === "balance") return /* @__PURE__ */ React.createElement(
             "td",
@@ -12070,6 +12439,40 @@ ${list}` }],
     return { allocations: out, unallocated: left };
   }
 
+  // src/lib/curve-compare.ts
+  var dayKey = (d) => {
+    const x = new Date(d);
+    x.setHours(0, 0, 0, 0);
+    return x.getTime();
+  };
+  function compareRange(curve, events, a, b) {
+    if (!Array.isArray(curve) || curve.length < 2) return null;
+    let lo = Math.max(0, Math.min(a, b));
+    let hi = Math.min(curve.length - 1, Math.max(a, b));
+    if (!(hi > lo)) return null;
+    const from = curve[lo].date, to = curve[hi].date;
+    const k0 = dayKey(from), k1 = dayKey(to);
+    let moneyIn = 0, moneyOut = 0, count = 0;
+    let biggest = null;
+    for (const ev of events || []) {
+      if (!ev) continue;
+      const k = dayKey(ev.date);
+      if (k <= k0 || k > k1) continue;
+      const inflow = ev.type === "income" || ev.type === "transfer" && ev.transferDirection === "in";
+      if (inflow) moneyIn += ev.amount;
+      else moneyOut += ev.amount;
+      count++;
+      if (!inflow && (!biggest || ev.amount > biggest.amount)) biggest = { desc: ev.desc, amount: ev.amount, date: ev.date };
+    }
+    let low = Infinity, lowDate = from;
+    for (let i = lo; i <= hi; i++) if (curve[i].balance < low) {
+      low = curve[i].balance;
+      lowDate = curve[i].date;
+    }
+    const start = curve[lo].balance, end = curve[hi].balance;
+    return { from, to, days: hi - lo, start, end, change: end - start, moneyIn, moneyOut, count, low, lowDate, biggest };
+  }
+
   // src/components/plan-dashboard-shared.ts
   var DASH_AXIS_TICK_X = { fontFamily: "var(--font-ui)", fontSize: 11, fill: "var(--textMid)" };
   var DASH_AXIS_TICK_Y = { fontFamily: "var(--font-mono)", fontSize: 11, fill: "var(--textMid)" };
@@ -12194,6 +12597,12 @@ ${list}` }],
         return day2 > 0 && day2 <= horizon ? { id: g.id, name: g.name, day: day2, date: p.completeDate, behind: p.status === "behind" } : null;
       }).filter(Boolean);
     }, [goals, horizon, today]);
+    const [range, setRange] = useState(null);
+    const [comparePick, setComparePick] = useState(false);
+    useEffect(() => {
+      setRange(null);
+    }, [horizon]);
+    const rangeSum = useMemo(() => range ? compareRange(curve, futureEvents, range[0], range[1]) : null, [range, curve, futureEvents]);
     const recurringEntries = useMemo(
       () => entries.filter((e) => e.repeats).slice().sort((a, b) => b.amount - a.amount),
       [entries]
@@ -12310,10 +12719,11 @@ ${list}` }],
         className: "italic-hint mt-10"
       },
       "Change an amount or drop an entry, and the comparison appears here."
-    ))), futureEvents.length > 0 && /* @__PURE__ */ React.createElement(Card, { className: "mb-16" }, /* @__PURE__ */ React.createElement("div", { className: "forecast-chart-label" }, "Projected balance, day by day"), /* @__PURE__ */ React.createElement("div", { className: "pb-28" }, /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 240 }, /* @__PURE__ */ React.createElement(
+    ))), futureEvents.length > 0 && /* @__PURE__ */ React.createElement(Card, { className: "mb-16" }, /* @__PURE__ */ React.createElement("div", { className: "forecast-chart-label" }, "Projected balance, day by day"), /* @__PURE__ */ React.createElement("div", { className: "curve-chart-wrap" }, /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 240 }, /* @__PURE__ */ React.createElement(
       AreaChart,
       {
         data: curve,
+        onRange: (lo, hi) => setRange([lo, hi]),
         margin: { top: 22, right: 8, bottom: 0, left: 4 },
         ariaLabel: `Chart of the projected balance for each of the next ${horizon} days. It opens at ${fmt(curve[0].balance)} and ends at ${fmt(curve[curve.length - 1].balance)}` + (lowPoint2 && lowPoint2.index > 0 ? `, dipping to a low of ${fmt(lowPoint2.balance)} on ${fmtDate(lowPoint2.date, null)}` : "") + `. Your alert threshold is ${fmt(alertThreshold)}.` + goalMarks.map((m) => ` The goal ${m.name} is projected to be funded on ${fmtDate(m.date, null)}.`).join("") + (scenarioDelta ? ` A second, dashed line shows the what-if scenario: it ends ${fmt(scenarioDelta.end, true)} on that, with its low at ${fmt(scenarioDelta.lowAlt)}.` : "") + " The table below lists every event behind it."
       },
@@ -12361,6 +12771,7 @@ ${list}` }],
           label: `Low ${fmt(lowPoint2.balance)} · ${fmtDate(lowPoint2.date, null)}`
         }
       ),
+      rangeSum && /* @__PURE__ */ React.createElement(ReferenceArea, { x1: range[0], x2: range[1], fill: "var(--primary)" }),
       /* @__PURE__ */ React.createElement(
         Area,
         {
@@ -12389,7 +12800,41 @@ ${list}` }],
         }
       ),
       scenarioEvents && /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 12 } })
-    )))), /* @__PURE__ */ React.createElement("div", { className: "forecast-exportbar-row" }, /* @__PURE__ */ React.createElement(
+    ))), /* @__PURE__ */ React.createElement("div", { className: "curve-compare", "aria-live": "polite" }, !range && !comparePick ? /* @__PURE__ */ React.createElement("div", { className: "curve-compare-pick" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Drag across the chart to compare two dates, or"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "curve-compare-link", onClick: () => {
+      setComparePick(true);
+      setRange([0, curve.length - 1]);
+    } }, "pick them")) : /* @__PURE__ */ React.createElement("div", { className: "curve-compare-pick" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Comparing"), /* @__PURE__ */ React.createElement(
+      "select",
+      {
+        className: "field-input curve-compare-sel",
+        "aria-label": "Compare from",
+        value: range ? Math.min(range[0], range[1]) : "",
+        onChange: (e) => {
+          const a = Number(e.target.value);
+          const b = range ? Math.max(range[0], range[1]) : curve.length - 1;
+          setRange([a, Math.max(b, a + 1)]);
+        }
+      },
+      !range && /* @__PURE__ */ React.createElement("option", { value: "" }, "From…"),
+      curve.slice(0, -1).map((p, i) => /* @__PURE__ */ React.createElement("option", { key: i, value: i }, p.day))
+    ), /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "→"), /* @__PURE__ */ React.createElement(
+      "select",
+      {
+        className: "field-input curve-compare-sel",
+        "aria-label": "Compare to",
+        value: range ? Math.max(range[0], range[1]) : "",
+        onChange: (e) => {
+          const b = Number(e.target.value);
+          const a = range ? Math.min(range[0], range[1]) : 0;
+          setRange([Math.min(a, b - 1), b]);
+        }
+      },
+      !range && /* @__PURE__ */ React.createElement("option", { value: "" }, "To…"),
+      curve.map((p, i) => i > 0 && /* @__PURE__ */ React.createElement("option", { key: i, value: i }, p.day))
+    ), range && /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--secondary cf-btn--tiny", onClick: () => {
+      setRange(null);
+      setComparePick(false);
+    } }, "Clear")), rangeSum && /* @__PURE__ */ React.createElement("div", { className: "curve-compare-sum", "data-testid": "curve-compare" }, /* @__PURE__ */ React.createElement("div", { className: "curve-compare-head" }, /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13" }, fmt(rangeSum.start)), " → ", /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13" }, fmt(rangeSum.end)), " ", /* @__PURE__ */ React.createElement("strong", { style: { color: rangeSum.change >= 0 ? "var(--greenDk)" : "var(--red)" } }, fmt(rangeSum.change, true)), /* @__PURE__ */ React.createElement("span", { className: "txl" }, ` over ${rangeSum.days} ${rangeSum.days === 1 ? "day" : "days"}`)), /* @__PURE__ */ React.createElement("div", { className: "curve-compare-lines" }, /* @__PURE__ */ React.createElement("span", null, "In ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13", style: { color: "var(--greenDk)" } }, fmt(rangeSum.moneyIn))), /* @__PURE__ */ React.createElement("span", null, "Out ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13" }, fmt(rangeSum.moneyOut))), /* @__PURE__ */ React.createElement("span", null, `${rangeSum.count} ${rangeSum.count === 1 ? "payment" : "payments"}`), /* @__PURE__ */ React.createElement("span", null, "Lowest ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13", style: { color: rangeSum.low < 0 ? "var(--red)" : rangeSum.low < alertThreshold ? "var(--amberInk)" : "var(--text)" } }, fmt(rangeSum.low)), ` on ${fmtDate(rangeSum.lowDate, null)}`), rangeSum.biggest && /* @__PURE__ */ React.createElement("span", null, "Biggest: ", /* @__PURE__ */ React.createElement("b", null, rangeSum.biggest.desc), ` ${fmt(rangeSum.biggest.amount)}`))))), /* @__PURE__ */ React.createElement("div", { className: "forecast-exportbar-row" }, /* @__PURE__ */ React.createElement(
       ExportBar,
       {
         onAdd: addEntry ? () => setShowAddEntry(true) : null,
@@ -13661,10 +14106,9 @@ Fill every field of the response schema. Rules:
               onChange: (v) => setGoalForm((f) => ({ ...f, monthly: v }))
             }
           ), errTxt("monthly")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "goal-target-date" }, "Target date", goalForm.payoutEntry && /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
-            "input",
+            DateField,
             {
               id: "goal-target-date",
-              type: "date",
               className: inpCls(goalErrors.targetDate),
               value: goalForm.targetDate,
               onChange: (e) => setGoalForm((f) => ({ ...f, targetDate: e.target.value }))
@@ -14057,10 +14501,9 @@ Fill every field of the response schema. Rules:
             onKeyDown: (e) => e.key === "Enter" && saveAssetForm()
           }
         ))), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12 mt-12" }, assetField("asset-asof", "Value confirmed on", /* @__PURE__ */ React.createElement(
-          "input",
+          DateField,
           {
             id: "asset-asof",
-            type: "date",
             value: assetForm.asOf,
             className: "field-input",
             onChange: (e) => setAssetForm((p) => ({ ...p, asOf: e.target.value }))
@@ -16902,9 +17345,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   }
 
   // src/lib/ics.ts
-  var pad = (n) => String(n).padStart(2, "0");
-  var icsDate = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
-  var icsStamp = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+  var pad2 = (n) => String(n).padStart(2, "0");
+  var icsDate = (d) => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+  var icsStamp = (d) => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}${pad2(d.getUTCSeconds())}Z`;
   function icsEscape(s) {
     return String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
   }
@@ -17134,7 +17577,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
 
   // src/lib/invariants.ts
   var ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-  function isRealDate(s) {
+  function isRealDate2(s) {
     if (typeof s !== "string") return false;
     const m = ISO_DATE.exec(s);
     if (!m) return false;
@@ -17154,12 +17597,12 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       repairs.push(why);
     };
     if (!(typeof e.id === "string" ? e.id : typeof e.id === "number" && Number.isFinite(e.id))) problems.push("it has no id");
-    if (!isRealDate(e.startDate)) problems.push(`its date "${e.startDate}" is not a real date`);
+    if (!isRealDate2(e.startDate)) problems.push(`its date "${e.startDate}" is not a real date`);
     if (!isCents(e.amount)) problems.push(`its amount "${e.amount}" is not a number`);
     else if (!Number.isInteger(e.amount)) patch("amount", Math.round(e.amount), "amount rounded to the cent");
     if (e.recurEnd != null && e.recurEnd !== "") {
-      if (!isRealDate(e.recurEnd)) problems.push(`its end date "${e.recurEnd}" is not a real date`);
-      else if (isRealDate(e.startDate) && e.recurEnd < e.startDate) problems.push(`it ends (${e.recurEnd}) before it starts (${e.startDate})`);
+      if (!isRealDate2(e.recurEnd)) problems.push(`its end date "${e.recurEnd}" is not a real date`);
+      else if (isRealDate2(e.startDate) && e.recurEnd < e.startDate) problems.push(`it ends (${e.recurEnd}) before it starts (${e.startDate})`);
     }
     if (e.monthlyAmounts != null) {
       const m = e.monthlyAmounts;
@@ -17479,10 +17922,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       },
       "Remove"
     ))))), form && /* @__PURE__ */ React.createElement("div", { className: "holiday-form mb-12" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 cf-wrap" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(FieldLabel, { htmlFor: "holiday-date" }, "Date"), /* @__PURE__ */ React.createElement(
-      "input",
+      DateField,
       {
         id: "holiday-date",
-        type: "date",
         className: "field-input",
         value: form.date,
         onChange: (e) => {
@@ -20237,7 +20679,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   var CategoriesContext = createContext({ categories: [], categoryColors: {} });
   var HouseholdContext = createContext({ members: [], sessionUser: null, accounts: [], canWrite: true, myRole: null, logActivity: () => {
   } });
-  var { BarChart, Bar, LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine, PieChart, Pie, Cell } = Recharts;
+  var { BarChart, Bar, LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine, ReferenceArea, PieChart, Pie, Cell } = Recharts;
   var LOGO_SRC = "data:image/png;base64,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";
   var DEFAULT_ALERT_THRESHOLD = 15e4;
   var APP_VERSION = CF_VERSION;
@@ -20704,7 +21146,20 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   };
   var DEFAULT_ENTRIES_COLS = ["desc", "amount", "startDate", "schedule", "until", "category", "notes"];
   var DEFAULT_BUDGET_COLS = ["desc", "category", "income", "expense", "balance"];
-  var BUDGET_COL_LABELS = { desc: "Description", category: "Category", income: "Income", expense: "Expense", balance: "Balance" };
+  var BUDGET_COL_LABELS = { desc: "Description", category: "Category", income: "Income", expense: "Expense", balance: "Balance", amount: "Amount" };
+  function mergeAmountCols(cols) {
+    const out = [];
+    let placed = false;
+    for (const c of cols) {
+      if (c === "income" || c === "expense") {
+        if (!placed) {
+          out.push("amount");
+          placed = true;
+        }
+      } else out.push(c);
+    }
+    return out;
+  }
   var ENTRIES_COL_LABELS = {
     desc: "Description",
     type: "Type",
@@ -21024,6 +21479,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     switch (name) {
       case "plus":
         return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("path", { d: "M12 5v14" }), /* @__PURE__ */ React.createElement("path", { d: "M5 12h14" }));
+      case "backspace":
+        return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("path", { d: "M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" }), /* @__PURE__ */ React.createElement("path", { d: "m17 9-6 6" }), /* @__PURE__ */ React.createElement("path", { d: "m11 9 6 6" }));
       // Points down. A disclosure that opens upward rotates it rather than
       // swapping in a second glyph, so the two states are the same shape.
       case "chevron-down":
@@ -23026,6 +23483,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["Duplicate", "Copies an existing entry from the Entries row menu."],
           ["CSV and OFX import", 'Entries → Import CSV / OFX takes a bank export. A CSV has its columns mapped to fields; an OFX or QFX file (the "Quicken" or "Money" download most banks offer) needs no mapping — its dates, amounts and transaction ids are unambiguous. Either way the rows are added as one-time entries. You review everything — and can drop likely duplicates — before anything is added.'],
           ["Describe it in words", "With AI access configured, type “rent 1650 on the 1st of every month” and the entry form fills itself in for you to check."],
+          ["Sums in the amount", "The amount takes a sum — 120+45, 84/3 — and shows the answer under it. On a phone or tablet a keypad with + − × ÷ appears in place of the phone's own number pad; Keyboard switches back to yours, and the choice is remembered on that device."],
+          ["Dates", "Dates are written the way your numbers are (Settings → Currency & Format): 2026-09-03, 03.09.2026 or 03/09/2026. Type one, eight digits with no separators, or press the calendar button to pick it."],
           ["Scan a receipt", "Edit this occurrence takes a receipt photo. With AI access configured, Read receipt fills the merchant, date and total in from the image for you to check — nothing is saved until you save the occurrence."],
           ["Receipt inbox", "For receipts you want to deal with later. On Android, with CashFlow installed, share a photo to CashFlow from the camera or gallery and it lands in the inbox; anywhere, open Receipt inbox… from Jump to and use Add photos. Read receipt (with AI access) or type the amount and date, and the inbox offers the unpaid bills it could be for — within about 10% and ten days. File & mark paid attaches the photo to that bill and marks it paid at the receipt’s amount; Add as new expense records a one-time expense on the receipt’s date instead. Waiting receipts stay on this device, and Today shows how many there are."]
         ] }
@@ -23039,9 +23498,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { shot: ["budget-grid", "Flow → List. The month splits at the 15th, today is marked, and the balance after every row is on the right."] },
         { shot: ["budget-toolbar", "Every grid carries the same toolbar: CSV and PDF export the view you are looking at, + Add opens the entry form."] },
         { defs: [
-          ["List", "The month as a ledger: opening balance, every occurrence in date order split into 1–14 and 15–31, a marker on today, and the balance after each row. The totals bar stays pinned at the bottom. Select rows with the checkboxes for bulk actions, and export the month to CSV or PDF."],
+          ["List", "The month as a ledger: opening balance, every occurrence in date order split into 1–14 and 15–31, a marker on today, and the balance after each row. The totals bar stays pinned at the bottom. Select rows with the checkboxes for bulk actions, and export the month to CSV or PDF. On a narrower screen, Income and Expense become one Amount column, signed + for money in and − for money out."],
           ["Calendar", "The same month laid out as a month: bills on the day they fall, the balance carried to the end of each day, and any day that drops below your alert threshold tinted — which is what makes the week where four bills land together visible at a glance. Pick a day to open what is on it. On a phone each day shows a dot per event and the same tint, and the day you pick opens below the grid."],
-          ["Curve", "A rolling 30, 60 or 90 days from today, across year boundaries. The chart at the top draws the balance day by day, with the low point and your alert threshold marked; the list below it is every event behind that line. Turn on “What if…” to drop a recurring entry or put a different amount on it and see the second curve that would result — nothing there changes your budget, and it stays on the device you try it on."],
+          ["Curve", "A rolling 30, 60 or 90 days from today, across year boundaries. The chart at the top draws the balance day by day, with the low point and your alert threshold marked; the list below it is every event behind that line. Turn on “What if…” to drop a recurring entry or put a different amount on it and see the second curve that would result — nothing there changes your budget, and it stays on the device you try it on. Drag across the chart (or pick two dates under it) to compare them: the balance at each end, what came in and went out between, the lowest point and the biggest payment."],
           ["Entries", "The master list of entry definitions. Filter by type, category, schedule, status or date range, sort any column, and search descriptions, notes, categories and amounts. Tick rows to move several to another category at once, or delete them together — both offer a single undo for the whole selection."]
         ] },
         { sub: "Accounts" },
@@ -24958,8 +25417,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   var INBOX_DB = "cf-receipt-inbox";
   var INBOX_STORE = "items";
   var DATE_RE2 = /^\d{4}-\d{2}-\d{2}$/;
-  var pad2 = (n) => String(n).padStart(2, "0");
-  var iso3 = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  var pad3 = (n) => String(n).padStart(2, "0");
+  var iso3 = (d) => `${d.getFullYear()}-${pad3(d.getMonth() + 1)}-${pad3(d.getDate())}`;
   var dayMs = 864e5;
   var dayDiff = (a, b) => Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / dayMs);
   function applyRead(item, got, categories = [], today = /* @__PURE__ */ new Date()) {
@@ -25257,10 +25716,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           onChange: (v) => update(item.id, { amount: v === "" ? void 0 : dollarsToCents(v) })
         }
       )), /* @__PURE__ */ React.createElement("div", { className: "rin-field" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: `rin-t-${item.id}` }, "Date"), /* @__PURE__ */ React.createElement(
-        "input",
+        DateField,
         {
           id: `rin-t-${item.id}`,
-          type: "date",
           className: "field-input",
           value: item.date || "",
           max: todayStr(),
@@ -25545,7 +26003,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         value: form.desc,
         onChange: (e) => setForm((f) => ({ ...f, desc: e.target.value }))
       }
-    ), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12 mt-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-amount" }, "Amount"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "sh-amount", className: "field-input", placeholder: "0", value: form.amount, onChange: (v) => setForm((f) => ({ ...f, amount: v })) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-date" }, "Date"), /* @__PURE__ */ React.createElement("input", { id: "sh-date", type: "date", className: "field-input", value: form.date, onChange: (e) => setForm((f) => ({ ...f, date: e.target.value })) }))), /* @__PURE__ */ React.createElement("div", { className: "mt-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-paid" }, "Paid by"), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12 mt-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-amount" }, "Amount"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "sh-amount", className: "field-input", placeholder: "0", value: form.amount, onChange: (v) => setForm((f) => ({ ...f, amount: v })) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-date" }, "Date"), /* @__PURE__ */ React.createElement(DateField, { id: "sh-date", className: "field-input", value: form.date, onChange: (e) => setForm((f) => ({ ...f, date: e.target.value })) }))), /* @__PURE__ */ React.createElement("div", { className: "mt-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-paid" }, "Paid by"), /* @__PURE__ */ React.createElement(
       "input",
       {
         id: "sh-paid",
@@ -25606,7 +26064,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     ), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact", onClick: addPerson, disabled: !newPerson.trim() }, "Add")), formAmount > 0 && form.mode !== "equal" && previewSum !== formAmount && /* @__PURE__ */ React.createElement("div", { className: "hint", "data-tone": "warn" }, `${fmt(previewSum)} of ${fmt(formAmount)} assigned${previewSum < formAmount ? ` — ${fmt(formAmount - previewSum)} to go` : ""}.`))), /* @__PURE__ */ React.createElement("div", { className: "mt-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-note" }, "Note"), /* @__PURE__ */ React.createElement("input", { id: "sh-note", className: "field-input", placeholder: "optional", value: form.note, onChange: (e) => setForm((f) => ({ ...f, note: e.target.value })) })), err && /* @__PURE__ */ React.createElement("div", { className: "form-err-text mt-8", role: "alert" }, err), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 mt-16", style: { justifyContent: "flex-end" } }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: () => setForm(null) }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary", onClick: saveForm }, "Save"))));
     const settleModal = settle && /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Settle up" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card modal-card-360", onClick: (e) => e.stopPropagation(), onKeyDown: (e) => {
       if (e.key === "Escape") setSettle(null);
-    } }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setSettle(null) }), /* @__PURE__ */ React.createElement("div", { className: "fundform-title" }, "Settle up"), /* @__PURE__ */ React.createElement("div", { className: "fundform-subtitle" }, `${settle.from} pays ${settle.to}`), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "st-amount" }, "Amount"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "st-amount", className: "field-input", value: settle.amount, onChange: (v) => setSettle((s) => ({ ...s, amount: v })) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "st-date" }, "Date"), /* @__PURE__ */ React.createElement("input", { id: "st-date", type: "date", className: "field-input", value: settle.date, onChange: (e) => setSettle((s) => ({ ...s, date: e.target.value })) }))), err && /* @__PURE__ */ React.createElement("div", { className: "form-err-text mt-8", role: "alert" }, err), /* @__PURE__ */ React.createElement("div", { className: "modal-btn-row-18" }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: () => setSettle(null) }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary fw-700 btn-pad-24", onClick: saveSettle }, "Record payment"))));
+    } }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setSettle(null) }), /* @__PURE__ */ React.createElement("div", { className: "fundform-title" }, "Settle up"), /* @__PURE__ */ React.createElement("div", { className: "fundform-subtitle" }, `${settle.from} pays ${settle.to}`), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "st-amount" }, "Amount"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "st-amount", className: "field-input", value: settle.amount, onChange: (v) => setSettle((s) => ({ ...s, amount: v })) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "st-date" }, "Date"), /* @__PURE__ */ React.createElement(DateField, { id: "st-date", className: "field-input", value: settle.date, onChange: (e) => setSettle((s) => ({ ...s, date: e.target.value })) }))), err && /* @__PURE__ */ React.createElement("div", { className: "form-err-text mt-8", role: "alert" }, err), /* @__PURE__ */ React.createElement("div", { className: "modal-btn-row-18" }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: () => setSettle(null) }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary fw-700 btn-pad-24", onClick: saveSettle }, "Record payment"))));
     return /* @__PURE__ */ React.createElement(React.Fragment, null, owesCard, listCard, formModal, settleModal, confirmRemove && /* @__PURE__ */ React.createElement(
       ConfirmDialog,
       {
@@ -25867,6 +26325,12 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
 
   // src/lib/whats-new.ts
   var WHATS_NEW = [
+    { version: "v206", items: [
+      "Drag across the Curve to compare two dates: what came in, what went out, and the lowest point between them.",
+      "On a phone, the amount field has a keypad with + − × ÷ for splitting a bill.",
+      "Dates are written the way your household writes numbers — 03.09.2026 if you chose 1.234,56 — rather than the browser's way.",
+      "On a narrower desktop, the Flow list shows one signed Amount column in place of Income and Expense."
+    ] },
     { version: "v205", items: [
       "A live calendar link: subscribe your calendar to your bills once (Settings → Notifications) and it keeps itself up to date — no more downloading the file again."
     ] },

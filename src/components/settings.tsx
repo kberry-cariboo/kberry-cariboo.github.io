@@ -15,6 +15,7 @@ import { Icon } from "./misc-ui.js";
 import { toast } from "./auth-misc.js";
 import { QuarantinePanel } from "./quarantine-panel.js";
 import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig } from "../types.js";
+import { DateField } from "./date-field.js";
   export interface AlertsPanelProps {
     flow: FlowRow[];
     alertThreshold: any;
@@ -334,9 +335,9 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
         <div className="cf-row cf-gap-10 cf-wrap">
           <div>
             <FieldLabel htmlFor="holiday-date">Date</FieldLabel>
-            <input
+            <DateField
               id="holiday-date"
-              type="date"
+
               className="field-input"
               value={form.date}
               onChange={(e) => {

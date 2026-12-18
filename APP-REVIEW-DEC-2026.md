@@ -303,9 +303,12 @@ place.
 > size. The calendar shows each day's net in the corner (balance on hover)
 > and tints spending days by how heavy they are. The curve was already
 > auto-scaled and coloured.
-> **Not done:** one signed Amount column on narrow desktops (the list's
-> columns are user-ordered, so this needs its own design), and drag-to-compare
-> on the curve.
+> **Done (v206):** below 1200px the list shows one signed Amount column
+> where Income and Expense were — in the place of whichever came first in the
+> member's own order, which is left untouched (`mergeAmountCols`). Dragging
+> across the curve (or two date pickers under it, for the keyboard) shades the
+> range and sums it: both balances, money in and out, the low point and the
+> biggest payment (`src/lib/curve-compare.ts`).
 
 - **Merge the month strip into the header** as `‹ September 2026 ›` with swipe,
   and drop the 12-pill row. It costs 50 px, clips on mobile, and never shows
@@ -351,10 +354,12 @@ place.
 > ⋯ menu. Tests: `tests/entry-form.mjs`.
 > **Done (v198):** the amount takes a sum — `120+45`, `3*12.50` — shows
 > "= $165.00" under the field, and keeps the answer when you leave it.
-> **Not done:** a custom on-screen keypad (phones show their own decimal pad,
-> which has no `+`), and a locale-formatted date field. The date field is the
-> browser's own `<input type="date">`, which follows the browser's language,
-> not the app's.
+> **Done (v206):** on a touch screen the amount field shows a keypad with
+> `+ − × ÷` (`keypad.tsx`) instead of the system's decimal pad, with a
+> *Keyboard* key to switch back that is remembered per device. Every date field
+> is now `DateField`: text in the household's number locale (2026-09-03,
+> 03.09.2026, 03/09/2026), accepting ISO or eight bare digits too, with the
+> browser's calendar behind a button.
 
 The form is a stack of native controls. This is the screen to make delightful.
 

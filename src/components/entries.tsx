@@ -7,6 +7,7 @@ import { ContextMenu, EntryForm, FilterPill } from "./forms.js";
 import { CsvImportModal } from "./csv-import.js";
 import { Icon } from "./misc-ui.js";
 import type { Entry } from "../types.js";
+import { DateField } from "./date-field.js";
   export interface EntriesViewProps {
     entries: Entry[];
     setEntries: (...args: any[]) => any;
@@ -381,8 +382,8 @@ import type { Entry } from "../types.js";
     <div className="entries-daterange">
       <label className="entries-daterange-field">
         <span className="txl">From</span>
-        <input
-          type="date"
+        <DateField
+          aria-label="From"
           value={dateFrom}
           onChange={(e) => setDateFrom(e.target.value)}
           className="entries-date-input"
@@ -390,8 +391,8 @@ import type { Entry } from "../types.js";
       </label>
       <label className="entries-daterange-field">
         <span className="txl">To</span>
-        <input
-          type="date"
+        <DateField
+          aria-label="To"
           value={dateTo}
           onChange={(e) => setDateTo(e.target.value)}
           className="entries-date-input"

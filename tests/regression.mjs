@@ -4712,7 +4712,7 @@ await test('entries: deleting a repeating entry that has run ends it yesterday; 
   };
   let dlg = await open('Internet');
   await dlg.getByText('End it on', { exact: false }).click();
-  await dlg.locator('input[type=date]').fill(`${FIXTURE_YEAR}-08-31`);
+  await dlg.getByRole('textbox', { name: 'Last date' }).fill(`${FIXTURE_YEAR}-08-31`);
   await dlg.getByRole('button', { name: 'End entry', exact: true }).click();
   await page.waitForTimeout(600);
   const endedOn = await stored('Internet');
@@ -7641,6 +7641,110 @@ await test('ask: a question is answered, and a hypothetical is checked against t
   await page.getByRole('button', { name: 'When is money tightest?' }).click();
   await page.waitForTimeout(800);
   if (sent.length !== 2 || sent[1].messages.length !== 3) throw new Error('the follow-up did not carry the conversation: ' + JSON.stringify(sent.map((x) => x.messages.length)));
+  await ctx.close();
+});
+
+await test('dates: the date field follows the household\'s number format, and saves ISO', async () => {
+  const { ctx, page } = await ctxPage({ stub: (x) => x.replace('goals: [],', "locale: 'de-DE', goals: [],") });
+  await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+  await settled(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('cf:quickadd')));
+  await page.getByPlaceholder('e.g. Mortgage payment').waitFor();
+  const date = page.getByRole('textbox', { name: /^Date/ });
+  if ((await date.getAttribute('placeholder')) !== 'dd.mm.yyyy') throw new Error('placeholder: ' + await date.getAttribute('placeholder'));
+  if (!/^\d{2}\.\d{2}\.\d{4}$/.test(await date.inputValue())) throw new Error('shown as: ' + await date.inputValue());
+  await page.getByPlaceholder('e.g. Mortgage payment').fill('Date format check');
+  await page.getByPlaceholder('0.00').first().fill('10');
+  await pickCategory(page, 'Housing');
+  await date.fill('15.10.' + FIXTURE_YEAR);
+  await date.blur();
+  const until = page.getByRole('button', { name: 'Save Entry' });
+  await until.scrollIntoViewIfNeeded();
+  await until.click();
+  await page.waitForTimeout(500);
+  const e = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').find((x) => x.desc === 'Date format check'));
+  if (!e || e.startDate !== `${FIXTURE_YEAR}-10-15`) throw new Error('saved: ' + JSON.stringify(e && e.startDate));
+  await ctx.close();
+});
+
+await test('keypad: on a phone the amount takes a sum from the on-screen keys', async () => {
+  const { ctx, page } = await ctxPage({ touch: true });
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('cf:quickadd')));
+  const amt = page.locator('#ef-amount');
+  await amt.waitFor();
+  if ((await amt.getAttribute('inputmode')) !== 'none') throw new Error('the system keyboard is still asked for');
+  await amt.tap();
+  const pad = page.getByRole('group', { name: 'Amount keypad' });
+  await pad.waitFor();
+  for (const k of ['8', '4', 'Divide', '3']) await pad.getByRole('button', { name: k, exact: true }).tap();
+  if ((await amt.inputValue()) !== '84/3') throw new Error('typed: ' + await amt.inputValue());
+  if (!/= \$28\.00/.test(await page.locator('#ef-amount-calc').innerText())) throw new Error('no running total');
+  await pad.getByRole('button', { name: 'Delete' }).tap();
+  await pad.getByRole('button', { name: '4', exact: true }).tap();
+  await pad.getByRole('button', { name: 'Done' }).tap();
+  await pad.waitFor({ state: 'hidden' });
+  if ((await amt.inputValue()) !== '21.00') throw new Error('after Done: ' + await amt.inputValue());
+  // "Keyboard" hands back to the phone's own, and is remembered.
+  await amt.tap();
+  await pad.getByRole('button', { name: 'Keyboard' }).tap();
+  await pad.waitFor({ state: 'hidden' });
+  if ((await amt.getAttribute('inputmode')) !== 'decimal') throw new Error('still no system keyboard');
+  if (!(await page.evaluate(() => JSON.parse(localStorage.getItem('cf_keypad_off') || 'false')))) throw new Error('the choice was not kept');
+  await ctx.close();
+});
+
+await test('flow list: a narrow desktop shows one signed Amount column, and a wide one both', async () => {
+  const { ctx, page } = await ctxPage({ viewport: { width: 1100, height: 900 } });
+  await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
+  await settled(page);
+  const heads = async () => (await page.locator('.budget-monthly-table thead th').allInnerTexts()).map((t) => t.trim().toUpperCase()).filter(Boolean);
+  let h = await heads();
+  if (!h.includes('AMOUNT') || h.includes('INCOME') || h.includes('EXPENSE')) throw new Error('narrow headers: ' + h.join(', '));
+  const rent = page.locator('.budget-monthly-table tbody tr', { hasText: 'Rent' }).first();
+  if (!/\u2212\$1,650\.00/.test(await rent.locator('.budget-col-amount').innerText())) throw new Error('rent is not signed: ' + await rent.innerText());
+  const pay = page.locator('.budget-monthly-table tbody tr', { hasText: 'Salary' }).first();
+  if (!/\+\$3,250\.00/.test(await pay.locator('.budget-col-amount').innerText())) throw new Error('pay is not signed');
+  // Every row spans the table: no phantom columns from a stale colspan.
+  const widths = await page.evaluate(() => { const t = document.querySelector('.budget-monthly-table'); return [t.getBoundingClientRect().width, t.parentElement.getBoundingClientRect().width]; });
+  if (Math.abs(widths[0] - widths[1]) > 2) throw new Error('the table does not fill its card: ' + widths.join(' vs '));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(300);
+  h = await heads();
+  if (h.includes('AMOUNT') || !h.includes('INCOME') || !h.includes('EXPENSE')) throw new Error('wide headers: ' + h.join(', '));
+  await ctx.close();
+});
+
+await test('curve: dragging across the chart compares two dates', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/flow/curve', { waitUntil: 'load' });
+  await settled(page);
+  const surf = page.locator('[data-range-surface]').first();
+  await surf.waitFor();
+  const box = await surf.boundingBox();
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.1, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.35, y, { steps: 8 });
+  await page.mouse.move(box.x + box.width * 0.6, y, { steps: 8 });
+  await page.mouse.up();
+  const sum = page.getByTestId('curve-compare');
+  await sum.waitFor();
+  const t = (await sum.innerText()).replace(/\s+/g, ' ');
+  if (!/→/.test(t) || !/over \d+ days/.test(t) || !/In \$/.test(t) || !/Lowest \$/.test(t)) throw new Error('summary: ' + t);
+  // The two ends add up: start + in − out = end.
+  const n = (re) => Number((t.match(re) || [])[1].replace(/[^0-9.]/g, ''));
+  const start = n(/^(\$[\d,.]+)/), end = n(/→ (\$[\d,.]+)/), inn = n(/In (\$[\d,.]+)/), out = n(/Out (\$[\d,.]+)/);
+  if (Math.abs(start + inn - out - end) > 0.005) throw new Error(`does not add up: ${start} + ${inn} - ${out} vs ${end}`);
+  if (!(await page.locator('svg rect[fill-opacity="0.12"]').count())) throw new Error('the range is not shaded');
+  // The selects are the keyboard way to the same thing.
+  const to = page.getByLabel('Compare to');
+  const opts = await to.locator('option').allInnerTexts();
+  await to.selectOption({ index: opts.length - 1 });
+  if (!/over \d+ days/.test(await sum.innerText())) throw new Error('the select did not compare');
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  if (await sum.count()) throw new Error('Clear did not clear');
   await ctx.close();
 });
 
