@@ -2,6 +2,8 @@ import { genId, useEffect, useMemo, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { depositShiftNote, getCurrentBalance, getMonthSummaries, monthlyEquivalent, signedAmount, startOfToday, todayStr } from "../lib/dates.js";
 import { findAmountDrift } from "../lib/drift.js";
+import { affordCheck } from "../lib/afford.js";
+import { DateField } from "./date-field.js";
 import { auditSubscriptions } from "../lib/subscriptions.js";
 import { netWorthSummary } from "../lib/networth.js";
 import { categoryDetail } from "../lib/cat-detail.js";
@@ -233,6 +235,11 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       return () => window.removeEventListener("keydown", h);
     }, [showCustomize]);
     const [obDraft, setObDraft] = useState("");
+    // "Can I afford it?" inside the 90-day card: an amount and a day, played
+    // against the same projection the strip draws.
+    const [affordOpen, setAffordOpen] = useState(false);
+    const [affordAmt, setAffordAmt] = useState("");
+    const [affordDate, setAffordDate] = useState(() => todayStr());
     useEffect(() => {
       if (dashHidden.charts || dashHidden.incomeRow) {
         setDashHidden((prev) => {
@@ -870,6 +877,50 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
               </span>
               : <span>{"Above your "}{fmt(alertThreshold)}{" threshold the whole way"}</span>}
         </div>
+        {!affordOpen ? <button type="button" className="glance-action runway-afford-open" onClick={() => setAffordOpen(true)}>
+          Can I afford something?
+        </button> : (() => {
+          const amt = Number(String(affordAmt).replace(/[^0-9.]/g, ""));
+          const r = affordCheck(runway.days, amt > 0 ? dollarsToCents(String(amt)) : 0, affordDate, alertThreshold);
+          const today = new Date();
+          const when = (d?: Date) => !d ? "" : d.toDateString() === today.toDateString() ? "today" : "on " + MONTHS[d.getMonth()] + " " + d.getDate();
+          return <div className="runway-afford" role="group" aria-label="Can I afford it?">
+            <div className="runway-afford-head">
+              <span className="runway-afford-title">Can I afford it?</span>
+              <button type="button" className="link-btn-sm runway-afford-close" onClick={() => { setAffordOpen(false); setAffordAmt(""); }} aria-label="Close the affordability check">
+                {"\u2715"}
+              </button>
+            </div>
+            <div className="runway-afford-row">
+              <label className="runway-afford-field">
+                <span className="field-label">Amount</span>
+                <input
+                  className="field-input field-input--mono"
+                  inputMode="decimal"
+                  placeholder="e.g. 450"
+                  value={affordAmt}
+                  autoFocus
+                  onChange={(e) => setAffordAmt(e.target.value)}
+                />
+              </label>
+              <label className="runway-afford-field">
+                <span className="field-label">On</span>
+                <DateField
+                  value={affordDate}
+                  min={todayStr()}
+                  onChange={(e) => setAffordDate(e.target.value || todayStr())}
+                />
+              </label>
+            </div>
+            <div className="runway-afford-answer" aria-live="polite">
+              {r.status === "none" ? <span className="txl">Enter an amount to see what it does to the next 90 days.</span>
+                : r.status === "outside" ? <span className="txl">Pick a day in the next 90 days.</span>
+                : r.status === "ok" ? <span><strong className="c-greenDk">Yes.</strong>{` Your lowest balance after it would be ${fmt(r.low)} ${when(r.lowDate)}, ${fmt(r.headroom)} above your ${fmt(alertThreshold)} threshold.`}</span>
+                : r.status === "tight" ? <span><strong className="c-amberInk">Tight.</strong>{` You'd dip to ${fmt(r.low)} ${when(r.lowDate)}, under your ${fmt(alertThreshold)} threshold but not overdrawn.`}</span>
+                : <span><strong className="c-red">Not by then.</strong>{` You'd be overdrawn by ${fmt(-(r.low ?? 0))} ${when(r.lowDate)}. A later day may work.`}</span>}
+            </div>
+          </div>;
+        })()}
         {runway.projectedYear !== null && <div className="runway-note runway-note-projected">
           <span>
             {`From Jan 1 this is projected from your repeating entries — ${runway.projectedYear} isn't set up yet.`}
@@ -2196,7 +2247,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
     >
       {done ? "✓" : n}
     </span>;
-    const quickAdd = () => window.dispatchEvent(new CustomEvent("cf:quickadd"));
+    const quickAdd = (type = "expense") => window.dispatchEvent(new CustomEvent("cf:quickadd", { detail: { type } }));
     const firstRunPanel = entries.length === 0 && <Card className="firstrun-card">
       <div className="firstrun-title">Welcome — let's map out your cash flow</div>
       <div className="firstrun-subtitle">Three quick steps and this dashboard comes to life.</div>
@@ -2239,7 +2290,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
               Paycheques and anything else that comes in, with how often
             </span>
           </span>
-          <button className="cf-btn cf-btn--primary cf-btn--md" onClick={quickAdd}>+ Add income</button>
+          <button className="cf-btn cf-btn--primary cf-btn--md" onClick={() => quickAdd("income")}>+ Add income</button>
         </div>
         <div className="cf-row cf-gap-12 cf-wrap">
           {stepBadge(3, false)}
@@ -2249,7 +2300,7 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
               Rent, utilities, loans — recurring entries fill the whole year
             </span>
           </span>
-          <button className="cf-btn cf-btn--primary cf-btn--md" onClick={quickAdd}>+ Add bills</button>
+          <button className="cf-btn cf-btn--primary cf-btn--md" onClick={() => quickAdd("expense")}>+ Add bills</button>
         </div>
       </div>
       <div className="firstrun-footer">
@@ -2682,11 +2733,17 @@ import type { Cents, Entry, FlowRow, OverridesByYear, YearConfig } from "../type
       // The foot of Today is the way to change what is on it — something you
       // reach for having read the page, not before.
       const foot = <div key="dash-foot" className="dash-foot dash-customize-row" data-noprint={true}>
-        {view === "today" && entries.length > 0 && <button className="dash-foot-reports" onClick={() => setTab("reports")}>
-          {`Reports \u2014 charts and ${activeYear} at a glance \u203a`}
+        {// A doorway with something behind it: the year's totals and where
+        // most of it goes, rather than a bare link that read as unfinished.
+        view === "today" && entries.length > 0 && <button className="dash-foot-reports" onClick={() => setTab("reports")}>
+          <span className="dash-foot-reports-title">{"Reports \u203a"}</span>
+          <span className="dash-foot-reports-sub">
+            {`${activeYear}: ${fmt(totalIncome)} in \u00b7 ${fmt(totalExpense)} out`}
+            {catTotals.length > 0 && ` \u00b7 most on ${catTotals[0][0]}`}
+          </span>
         </button>}
         {entries.length > 0 && <button className="dash-foot-customize" onClick={() => setShowCustomize(true)}>
-          ⚙ Customize
+          {view === "today" ? "\u2699 Customize Today" : "\u2699 Customize"}
         </button>}
       </div>;
       return [...rows, foot];

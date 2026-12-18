@@ -1393,13 +1393,16 @@ import { DateField } from "./date-field.js";
         activeYear={activeYear}
         years={[...new Set([...(yearConfigs || []).map((yc) => Number(yc.year)), (new Date()).getFullYear()])].sort()}
       /> },
-      reset: { title: "Target budget reset", value: () => String(activeYear), render: () => <Card
+      reset: { title: "Envelope targets from your plan", value: () => String(activeYear), render: () => <Card
         id="sec-reset"
         className="mb-20"
       >
-        <SectionTitle>{"Target Budget Reset \u2014 "}{activeYear}</SectionTitle>
+        <SectionTitle>{"Envelope targets from your plan \u2014 "}{activeYear}</SectionTitle>
+        <p className="hint mb-12">
+          {`Sets every envelope's target, month by month, to what your entries plan to spend in that category in ${activeYear}. A quick starting point when you're new to envelopes; you can undo it straight after.`}
+        </p>
         <button onClick={() => setConfirmTgtReset(true)} className="reset-targets-btn">
-          ↺ Reset Targets to Actuals
+          ↺ Set targets to what's planned
         </button>
         <div role="status" aria-live="polite">
           {tgtResetMsg && <div className="success-text-mt10">{tgtResetMsg}</div>}
@@ -1407,7 +1410,7 @@ import { DateField } from "./date-field.js";
         {confirmTgtReset && <ConfirmDialog
           title={`Reset all ${activeYear} targets?`}
           message={`This replaces every monthly budget target for ${activeYear} with the actual expense totals per category for each month. Existing targets for ${activeYear} will be overwritten. Other years are unaffected.`}
-          confirmLabel="Reset Targets"
+          confirmLabel="Set targets"
           onConfirm={() => {
           const prevTargets = budgetTargets;
           const byMonthCat = {};

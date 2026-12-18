@@ -347,18 +347,32 @@ import { DateField } from "./date-field.js";
     setPageSize: (...args: any[]) => any;
     label?: string;
     isMobile?: boolean;
+    // A list that grows as you scroll (cumulativeRows) passes this, so the
+    // next batch is also a button: scrolling is not the only way to reach it.
+    onLoadMore?: () => void;
   }
-  export const GridPagination = ({ pageInfo, setPage, pageSize, setPageSize, label = "rows", isMobile = false }: GridPaginationProps) => {
-    const { total, totalPages, safePage, start, end } = pageInfo;
+  export const GridPagination = ({ pageInfo, setPage, pageSize, setPageSize, label = "rows", isMobile = false, onLoadMore }: GridPaginationProps) => {
+    const { total, totalPages, safePage, start, end, hasMore } = pageInfo;
     if (total === 0) return null;
+    // A list that loads in batches shows everything from the top, so "1–40"
+    // beside "Show 20" read as a contradiction. Say how many are showing.
+    const info = start > 0 ? `${start + 1}–${end} of ${total} ${label}`
+      : end >= total ? `All ${total} ${label}`
+        : `Showing ${end} of ${total} ${label}`;
+    const more = Math.min(pageSize === "all" ? total : pageSize, total - end);
     return <div
       className={"grid-pagination" + (isMobile ? " grid-pagination--mobile" : "")}
       data-noprint={true}
     >
-      <div className="grid-pagination-info">{`${start + 1}–${end} of ${total} ${label}`}</div>
+      <div className="grid-pagination-info">
+        {info}
+        {onLoadMore && hasMore && <button type="button" className="cf-btn cf-btn--secondary cf-btn--compact grid-pagination-more" onClick={onLoadMore}>
+          {`Load ${more} more`}
+        </button>}
+      </div>
       <div className="grid-pagination-controls">
         <label className="grid-pagination-size">
-          Show
+          {onLoadMore || isMobile ? "At a time" : "Show"}
           <select
             value={pageSize}
             aria-label="Rows per page"

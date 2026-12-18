@@ -168,7 +168,9 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
           // arbitrary days. Name the 1st of each month and the day the horizon
           // opens; everything else prints nothing.
           day: fmtDate(d, today.getFullYear()),
-          tick: (i === 0 && d.getDate() <= 25) || d.getDate() === 1 ? fmtDate(d, today.getFullYear()) : "",
+          // The first tick is "Today": the curve starts from now, and a bare
+          // date there read as one more month label.
+          tick: i === 0 && d.getDate() <= 25 ? "Today" : d.getDate() === 1 ? fmtDate(d, today.getFullYear()) : "",
           date: d,
           balance: bal
         });
@@ -219,6 +221,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
     }, [scenarioEvents, curve]);
     // Where the curve bottoms out, and how far down. The chart marks it; until
     // now the number appeared only in the danger banner, without a date.
+    const curveMin = useMemo(() => curve.reduce((m, p) => Math.min(m, p.balance, "scenario" in p && typeof p.scenario === "number" ? p.scenario : Infinity), Infinity), [curve]);
     const lowPoint = useMemo(() => {
       if (!curve.length) return null;
       let best = 0;
@@ -266,6 +269,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
         setPageSize={changePageSize}
         label="events"
         isMobile={true}
+        onLoadMore={() => setLoaded((l) => l + 1)}
       />
     </Card>;
     return <div className="cf-page forecast-page">
@@ -459,6 +463,12 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
             </AreaChart>
           </ResponsiveContainer>
         </div>
+        {// The threshold line is drawn only when it falls inside the range the
+        // axis spans. A household far above it never saw the line, or any word
+        // about it, so the chart's lowest stretch is placed against it here.
+        curveMin > alertThreshold && <div className="hint curve-thresh-note">
+          {`Lowest point: ${fmt(curveMin)}, ${fmt(curveMin - alertThreshold)} above your ${fmt(alertThreshold)} alert threshold.`}
+        </div>}
         <div className="curve-compare" aria-live="polite">
           {!range && !comparePick ? <div className="curve-compare-pick">
             <span className="txl">Drag across the chart to compare two dates, or</span>
@@ -645,6 +655,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
           setPageSize={changePageSize}
           label="events"
           isMobile={true}
+          onLoadMore={() => setLoaded((l) => l + 1)}
         />
       </Card>)}
     </div>;

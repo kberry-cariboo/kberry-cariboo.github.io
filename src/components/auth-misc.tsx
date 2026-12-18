@@ -4,6 +4,7 @@ import { SCHEMA_VERSION } from "../lib/migrate.js";
 import { computeRegionHolidays, getStoredHolidays, holidayRowsForYear, holidayYearForEditing, holidaysForYear, isYearStored, mergeFetchedHolidays, parseHolidayPayload, setStoredHolidays } from "../lib/holidays.js";
 import { computeFlow, daysInMonth, expandEntries, getMonthSummaries, localDateStr, splitEntryEditFromCurrentMonth, todayStr } from "../lib/dates.js";
 import { fmt, fmtVarRange } from "../lib/format.js";
+import { Segmented } from "./entry-form-parts.js";
 import { getBiometricCredId, verifyBiometric } from "../lib/biometric.js";
 import { HOUSEHOLD_BACKUP_FIELDS, HOUSEHOLD_FIELDS, HOUSEHOLD_LOCAL_STORAGE_KEYS, HOUSEHOLD_SYNCED_FIELDS, MEMBER_PREF_FIELDS, houseApply, sbResetPassword, sbSignIn, sbSignUp, useHouseholdState } from "../lib/household-sync.js";
 import { buildNotificationSchedule, vapidKeyLooksValid } from "../lib/push.js";
@@ -153,9 +154,12 @@ import type { Entry } from "../types.js";
       }
     });
     const [password, setPassword] = useState("");
+    // On by default in the installed app, which is one person's own device;
+    // in a browser tab, which may be a shared computer, it stays opt-in.
     const [remember, setRemember] = useState(() => {
       try {
-        return !!localStorage.getItem("cf_saved_email");
+        if (localStorage.getItem("cf_saved_email")) return true;
+        return !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
       } catch (e) {
         return false;
       }
@@ -252,36 +256,19 @@ import type { Entry } from "../types.js";
           <div className="household-onboard-title">
             {mode === "signin" ? "Sign in to your account" : mode === "signup" ? "Create your account" : "Reset your password"}
           </div>
-          {mode !== "forgot" && <div className="cf-row cf-gap-6 justify-center mb-20">
-            <button
-              onClick={() => {
-          setMode("signin");
-          setError("");
-          setInfo("");
-        }}
-              className="household-mode-btn"
-              style={{
-          background: mode === "signin" ? "var(--stripe)" : "transparent",
-          color: mode === "signin" ? "var(--text)" : "var(--textLt)"
-        }}
-            >
-              Sign in
-            </button>
-            <button
-              onClick={() => {
-          setMode("signup");
-          setError("");
-          setInfo("");
-        }}
-              className="household-mode-btn"
-              style={{
-          background: mode === "signup" ? "var(--stripe)" : "transparent",
-          color: mode === "signup" ? "var(--text)" : "var(--textLt)"
-        }}
-            >
-              Create account
-            </button>
-          </div>}
+          {// One full-width switch rather than two loose words: the two modes
+          // read as plain text and the second was easy to miss.
+          mode !== "forgot" && <Segmented
+            label="Sign in or create an account"
+            className="login-mode mb-20"
+            value={mode}
+            options={[{ value: "signin", label: "Sign in" }, { value: "signup", label: "Create account" }]}
+            onChange={(v) => {
+              setMode(v);
+              setError("");
+              setInfo("");
+            }}
+          />}
           {mode === "forgot" && <div className="household-onboard-subtitle mb-16">
             Enter the email on your account and we'll send you a link to reset your password.
           </div>}

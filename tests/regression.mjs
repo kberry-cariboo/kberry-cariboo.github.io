@@ -1155,6 +1155,7 @@ if (sharedUnit()) { // these tests share one page: a shard runs them all or none
     await page.locator('.modal-card').waitFor(V);
     // exact: the field's help icon is named "Help: Amount paid", which a
     // substring match picks up alongside the input itself.
+    await page.getByRole('button', { name: 'Paid a different amount?' }).click();
     await page.getByLabel('Amount paid', { exact: true }).fill('1700.00');
     await page.getByRole('button', { name: 'Save' }).click();
     await page.waitForTimeout(400);
@@ -5127,7 +5128,7 @@ await test('forecast: the ledger scrolls rather than paginating', async () => {
   const before = await page.locator('.forecast-tr').count();
   if (before === 0) throw new Error('no forecast rows rendered');
   const info = await page.locator('.grid-pagination-info').first().innerText();
-  if (!/of \d+ events/.test(info)) throw new Error('no running count of events: ' + info);
+  if (!/(Showing \d+ of|All) \d+ events/.test(info)) throw new Error('no running count of events: ' + info);
   await ctx.close();
 });
 
@@ -6390,7 +6391,7 @@ await test('the year you are looking at says so when it is not this one', async 
 // Everything from here down was found by walking the Help page's own list of
 // what the app does and asking which of it any test had ever driven. Templates,
 // duplicating an entry, the schedule picker, "Ends on", rollover, resetting an
-// occurrence, the PDF button, "Reset Targets to Actuals", receipts and renaming
+// occurrence, the PDF button, "Set targets to what's planned", receipts and renaming
 // a category: ten features, no coverage between them. One of them was broken.
 
 const openAddEntry = async (page) => {
@@ -6412,8 +6413,7 @@ await test('templates: one saved from the entry form is offered on the next entr
   await page.locator('#ef-desc').fill('Template Source');
   await page.locator('#ef-amount').fill('42.50');
   await pickCategory(page, 'Utilities');
-  await page.getByRole('button', { name: 'More actions' }).click();
-  await page.getByRole('menuitem', { name: /Save as template/ }).click();
+  await page.getByRole('button', { name: /Save as template/ }).click();
   await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Save Entry' }).click();
   await page.waitForTimeout(800);
@@ -6641,14 +6641,14 @@ await test('flow: the PDF button hands the page to the browser to print', async 
   await ctx.close();
 });
 
-await test('settings: "Reset Targets to Actuals" rewrites the targets and leaves the entries', async () => {
+await test('settings: "Set targets to what\'s planned" rewrites the targets and leaves the entries', async () => {
   const { ctx, page } = await ctxPage();
   await page.goto(BASE + '#/you/reset', { waitUntil: 'load' });
   await settled(page);
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_budgtargets') || '{}'));
-  await page.getByRole('button', { name: /Reset Targets to Actuals/i }).click();
+  await page.getByRole('button', { name: /Set targets to what's planned/i }).click();
   await page.waitForTimeout(500);
-  const confirm = page.getByRole('button', { name: /^Reset|^Confirm|^Yes/i }).last();
+  const confirm = page.getByRole('button', { name: /^Set targets$|^Reset|^Confirm|^Yes/i }).last();
   if (await confirm.count() > 0) await confirm.click().catch(() => {});
   await page.waitForTimeout(1000);
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_budgtargets') || '{}'));
@@ -7589,6 +7589,25 @@ await test('today: the 90-day strip has visible shape, low point to high', async
   if (h.length < 60) throw new Error('only ' + h.length + ' segments');
   const min = Math.min(...h), max = Math.max(...h);
   if (!(min <= 15 && max === 100)) throw new Error(`heights run ${min}%–${max}%, so the strip is flat`);
+  await ctx.close();
+});
+
+// "Can I afford it?" answers with the same projection the strip draws: a
+// small amount is a yes, an amount bigger than the balance is a no.
+await test('today: can I afford it answers yes for small, no for huge', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  await page.getByRole('button', { name: 'Can I afford something?' }).click();
+  const amt = page.locator('.runway-afford input[inputmode="decimal"]');
+  const answer = page.locator('.runway-afford-answer');
+  if (!/Enter an amount/.test(await answer.innerText())) throw new Error('empty state: ' + await answer.innerText());
+  await amt.fill('5');
+  if (!/^(Yes|Tight)\./.test((await answer.innerText()).trim())) throw new Error('$5 today: ' + await answer.innerText());
+  await amt.fill('99999999');
+  if (!/^Not by then\. You'd be overdrawn by \$/.test((await answer.innerText()).trim())) throw new Error('huge: ' + await answer.innerText());
+  await page.getByRole('button', { name: 'Close the affordability check' }).click();
+  if (await page.locator('.runway-afford').count() !== 0) throw new Error('did not close');
   await ctx.close();
 });
 

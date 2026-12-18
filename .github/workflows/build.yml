@@ -264,6 +264,10 @@ jobs:
       - name: Check the backup and quarantine stores
         run: node tests/backups-quarantine.mjs
 
+      # Browser-free: "Can I afford it?" on Today.
+      - name: Check the affordability answer
+        run: node tests/afford.mjs
+
       # Property-based (fast-check): expansion, editing from this month on,
       # ending a repeating entry, copying a year forward and the sync merge,
       # checked against generated entries rather than a few hand-picked ones.

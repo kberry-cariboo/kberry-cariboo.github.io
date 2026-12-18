@@ -665,6 +665,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         setPageSize={changePageSize}
         label="events"
         isMobile={true}
+        onLoadMore={() => setMobileLoaded((l) => l + 1)}
       />
     </Card>;
     // ── Calendar ───────────────────────────────────────────────────────────

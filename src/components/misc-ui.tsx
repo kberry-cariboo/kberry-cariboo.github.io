@@ -6,6 +6,7 @@ import { HouseholdContext, LOGO_SRC, MONTHS, autoFocusOnDesktop, compressReceipt
 import { aiCanRun, aiErrorMessage, aiExtractReceipt } from "../lib/ai.js";
 import { FieldError, FieldLabel, HelpTip, SheetHandle } from "./primitives.js";
 import { DateField } from "./date-field.js";
+import { Segmented } from "./entry-form-parts.js";
 import type { Account } from "../types.js";
   export interface SyncDivergenceModalProps {
     /** From useHouseholdData; `names` lists the rows both sides changed, when known. */
@@ -816,6 +817,7 @@ import type { Account } from "../types.js";
     const [attachment, setAttachment] = useState(ev.attachment || null);
     const [err, setErr] = useState("");
     const [dayErr, setDayErr] = useState("");
+    const [paidOpen, setPaidOpen] = useState(() => actualAmount !== "");
     // Who last edited this occurrence, in a household of more than one. This
     // is the question a shared budget actually generates — "who moved the rent
     // to the 3rd?" — and the override has carried a timestamp all along with
@@ -981,7 +983,13 @@ import type { Account } from "../types.js";
             />
             {err && <div className="field-error-text">{err}</div>}
           </div>
-          <div>
+          {// Most dates are paid as scheduled, so the second amount waits
+          // behind a question until it is needed (or already has a value).
+          !paidOpen ? <div>
+            <button type="button" className="ai-settings-link" onClick={() => setPaidOpen(true)}>
+              Paid a different amount?
+            </button>
+          </div> : <div>
             <FieldLabel
               className={lblCls}
               htmlFor="oem-actual-amount"
@@ -1007,7 +1015,7 @@ import type { Account } from "../types.js";
             }}
             />
             {actualErr && <div className="field-error-text">{actualErr}</div>}
-          </div>
+          </div>}
           <div>
             <FieldLabel
               className={lblCls}
@@ -1182,34 +1190,16 @@ import type { Account } from "../types.js";
           <div className="household-onboard-subtitle">
             Create a new household budget, or join one a family member already set up.
           </div>
-          <div className="cf-row cf-gap-6 justify-center mb-20">
-            <button
-              onClick={() => {
-          setMode("create");
-          setError("");
-        }}
-              className="household-mode-btn"
-              style={{
-          background: mode === "create" ? "var(--stripe)" : "transparent",
-          color: mode === "create" ? "var(--text)" : "var(--textLt)"
-        }}
-            >
-              Create household
-            </button>
-            <button
-              onClick={() => {
-          setMode("join");
-          setError("");
-        }}
-              className="household-mode-btn"
-              style={{
-          background: mode === "join" ? "var(--stripe)" : "transparent",
-          color: mode === "join" ? "var(--text)" : "var(--textLt)"
-        }}
-            >
-              Join with invite code
-            </button>
-          </div>
+          <Segmented
+            label="Create or join a household"
+            className="login-mode mb-20"
+            value={mode}
+            options={[{ value: "create", label: "Create household" }, { value: "join", label: "Join with invite code" }]}
+            onChange={(v) => {
+              setMode(v);
+              setError("");
+            }}
+          />
           <div className="mb-12">
             <label className="field-label" htmlFor="hh-name">Your name</label>
             <input

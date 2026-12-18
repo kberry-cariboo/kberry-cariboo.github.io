@@ -95,7 +95,7 @@ every inline script by hash. `npm audit` reports no vulnerabilities.
 
 ### B.0 The ten to do first
 
-All ten are done (see Part D). The rest of Part B is still open.
+All ten are done (see Part D). The rest of Part B is done too, except three of the larger items in §B.6. Part E says what each became; ✅ marks done, ➖ marks a change that was reconsidered.
 
 | # | What | Why | Size |
 |---|---|---|---|
@@ -112,7 +112,7 @@ All ten are done (see Part D). The rest of Part B is still open.
 
 ### B.1 Words and numbers
 
-1. **Dates (S2, S).**
+1. ✅ **Dates (S2, S).**
    - **The problem.** Forms, filters and tables show ISO dates (`2026-09-22`),
      and the empty date filters show `yyyy-mm-dd`. Elsewhere the app already
      says "Thu Sep 24".
@@ -120,20 +120,20 @@ All ten are done (see Part D). The rest of Part B is still open.
      ("Tue, Sep 22, 2026"), and keep ISO only on the wire. For the filters,
      replace From/To with a range chip ("Any date ▾") that opens presets:
      This month, Last 30 days, This year, Custom.
-2. **"ongoing" looks like a link (S3, S).** In the Entries table the Until
+2. ✅ **"ongoing" looks like a link (S3, S).** In the Entries table the Until
    column shows "ongoing" in green. Show "—" or "No end" in the muted text
    colour, and keep colour for an end date that is near.
-3. **Eyebrow labels (S3, S).** Letter-spaced uppercase labels (EMAIL ADDRESS,
+3. ✅ **Eyebrow labels (S3, S).** Letter-spaced uppercase labels (EMAIL ADDRESS,
    WORTH KNOWING, NEXT 7 DAYS) are everywhere, so none stands out. Keep them
    for section headings and use sentence-case field labels in forms.
-4. **"Target budget reset" (S3, S).** It isn't clear what this resets or when.
+4. ✅ **"Target budget reset" (S3, S).** It isn't clear what this resets or when.
    Rename it to "Start each budget month on" and add a one-line example.
-5. **"1–40 of 59 events" beside "Show 20" (S3, S).** On the Curve table the
+5. ✅ **"1–40 of 59 events" beside "Show 20" (S3, S).** On the Curve table the
    batch size and the range disagree. Say "Showing 40 of 59 · Load 20 more".
 
 ### B.2 Forms and editing
 
-1. **Add Entry: two description fields (S2, S).**
+1. ✅ **Add Entry: two description fields (S2, S).**
    - **The problem.** "Describe it (optional)" with "Fill in" is a
      natural-language parser. "Description *" is the entry name. People type
      the name into the first field and then can't save.
@@ -141,7 +141,7 @@ All ten are done (see Part D). The rest of Part B is still open.
      icon, collapsed into a chip ("✦ Type it instead") once the user starts on
      the structured fields. Rename "Description" to "Name" with the
      placeholder "e.g. Rent".
-2. **Occurrence editor (S2, S–M).**
+2. ✅ **Occurrence editor (S2, S–M).**
    - **The footer.** Delete…, Skip this date, Cancel and Save wrap onto two
      rows on a phone, so Save stands alone. Put Save and Cancel on the bottom
      row, and move Delete and Skip into a "More" menu or a row above.
@@ -150,20 +150,20 @@ All ten are done (see Part D). The rest of Part B is still open.
    - **The amounts.** "Amount $" sits next to "Actual Amount Paid". Name them
      "Scheduled" and "Paid". Collapse Paid behind a "Paid a different amount?"
      link unless it has a value.
-3. **Mark-paid control (S3, S).** The Today list uses circles on desktop and
+3. ✅ **Mark-paid control (S3, S).** The Today list uses circles on desktop and
    squares on phone, with no label. Use one control everywhere and give it the
    accessible name "Mark Rent paid". On hover or focus, show a "Paid" tooltip.
    After it is ticked, strike through the row and show an undo toast. The toast
    system exists already.
-4. **Unlabelled "…" in the Add Entry footer (S3, S).** Give it a visible label
+4. ✅ **Unlabelled "…" in the Add Entry footer (S3, S).** Give it a visible label
    ("More options") or an icon with a tooltip.
-5. **Drag handles in the Flow list day column (S3, S).** The grip dots beside
+5. ✅ **Drag handles in the Flow list day column (S3, S).** The grip dots beside
    the day number look like part of the date. Show them only on row hover or
    focus, or move them to the row's left edge.
 
 ### B.3 Charts and money views
 
-1. **Today's 90-day chart (S2, M).**
+1. ✅ **Today's 90-day chart (S2, M).**
    - **What's missing.** It is a sparkline with no reference points.
    - **What to add.**
      - A dashed line at the user's buffer threshold, labelled with its amount.
@@ -172,57 +172,57 @@ All ten are done (see Part D). The rest of Part B is still open.
      - A red fill below the threshold, so a dip is visible at a glance.
    - **On the Curve tab.** Add the same threshold line and today marker to the
      full chart.
-2. **Reports and Customize look unfinished (S3, S).** The "Reports — charts
+2. ✅ **Reports and Customize look unfinished (S3, S).** The "Reports — charts
    and tables at a glance" bar at the foot of Today reads as a placeholder.
    Either show two small live tiles (this month vs last, top category), or
    remove it and rely on the sidebar.
-3. **Envelope colour semantics (S2, S).** A fully spent envelope turns green.
+3. ✅ **Envelope colour semantics (S2, S).** A fully spent envelope turns green.
    Use neutral for on track, amber near the limit and red over it. Save green
    for money left over at month end. On desktop, close the large gap between
    the name and the amounts by right-aligning amounts in a fixed column next
    to the bar.
-4. **Calendar cells (S3, S).** When a day has one item, its amount repeats the
+4. ✅ **Calendar cells (S3, S).** When a day has one item, its amount repeats the
    day total and squeezes the name ("Gym memb…", "Salary …"). Show the name
    alone, and keep per-item amounts for days with two or more items.
-5. **Vs-target legend (S3, S).** The Curve legend is dense. Move it under the
+5. ➖ **Vs-target legend (S3, S).** The Curve legend is dense. Move it under the
    chart as toggle chips that hide and show each series.
 
 ### B.4 Copy and first run
 
-1. **Developer language (S2, S).**
+1. ✅ **Developer language (S2, S).**
    - **The AI setup notice.** It tells the user to "deploy the ai-proxy Edge
      Function". Say: "AI insights are off. Ask whoever set up CashFlow to turn
      them on, or add your own Anthropic key." Put the deploy steps in Help.
      Style "Add an API key" as a button.
    - **The sign-in footer.** It says "Your data is stored in your own
      Supabase project". Say: "Your data is private to your household."
-2. **Sign-in (S3, S).** The sign-in and create-account tabs are small and look
+2. ✅ **Sign-in (S3, S).** The sign-in and create-account tabs are small and look
    like plain text. Use a full-width segmented control. "Remember my email"
    can default to on for an installed PWA.
-3. **First run after sign-in.** A household with no entries should land on a
+3. ✅ **First run after sign-in.** A household with no entries should land on a
    three-step checklist: starting balance, first paycheque, first three bills.
    The current empty states are good, but they are scattered across tabs.
 
 ### B.5 Navigation
 
-1. **Sidebar icons (S3, S).** Envelopes and Reports share an icon. Use a
+1. ✅ **Sidebar icons (S3, S).** Envelopes and Reports share an icon. Use a
    stacked-envelope or wallet glyph for Envelopes.
-2. **Scrollable sub-tab strips on phone (S3, S).** Add an edge fade and scroll
+2. ✅ **Scrollable sub-tab strips on phone (S3, S).** Add an edge fade and scroll
    the active tab into view. The Insights strip cuts "Snapshots" to "ots".
-3. **Command palette (good).** ⌘K finds entries quickly. Next steps:
+3. ✅ **Command palette (good).** ⌘K finds entries quickly. Next steps:
    - Add actions ("Add expense", "Go to Settings › Notifications", "Export
      CSV").
    - Add a Recent section when the query is empty.
-4. **Header search placeholder (S3, S).** On the dark header it is below
+4. ✅ **Header search placeholder (S3, S).** On the dark header it is below
    4.5:1 contrast. Raise it to `--textOnDarkMuted`, or show the search as a
    button labelled "Search".
-5. **Scrollbar gutter (S3, S).** On desktop a pale strip shows at the right
+5. ➖ **Scrollbar gutter (S3, S).** On desktop a pale strip shows at the right
    edge of the header and footer. Give the gutter the header colour, or set
    `scrollbar-gutter: stable` on the scroll container only.
 
 ### B.6 Bigger opportunities (worth doing, larger)
 
-- **"Can I afford it?"** Add one input on Today, an amount and a date, that
+- ✅ **"Can I afford it?"** Add one input on Today, an amount and a date, that
   shows the effect on the lowest balance in the next 90 days. Every piece of
   the math exists already.
 - **Bank-feed-style reconciliation.** After a CSV import, show a matching
@@ -264,3 +264,35 @@ All ten are done (see Part D). The rest of Part B is still open.
 | 8 | **An envelope used to its last dollar** is solid primary, not green. Amber is near the limit, red is over |
 | 9 | **Calendar cells** with one event show its name only, since the day total is the amount |
 | 10 | **Sideways-scrolling sub-tab strips** fade whichever end has more tabs behind it |
+
+---
+
+## Part E — What the rest of Part B became
+
+| Item | Change |
+|---|---|
+| §B.1.1 date filters | Entries has a start-date menu in the filter row: Any start date, Starts this month, Started in the last 30 days, Starts this year, Custom range…. The From/To pickers (and their ✕) appear only for Custom. The filter chip repeats the choice ("Starts this year") or shows readable dates |
+| §B.1.3 eyebrow labels | Sign-in field labels are sentence case. Uppercase stays on section headings |
+| §B.1.4 "Target budget reset" | This was misread in the review: the button doesn't set a month start, it sets every envelope target to what the plan schedules for the year. It is now **"Envelope targets from your plan — 2026"**, with a line that says what it does, a **"Set targets to what's planned"** button and undo |
+| §B.1.5 batch size vs range | Paged tables say **"Showing 40 of 59 events"** (or "All 59 events") with a **"Load 20 more"** button, and the size menu reads "At a time" when rows accumulate |
+| §B.2.1 quick add chip | Collapsing the quick-add line into a chip was tried and dropped: it moved the form under the cursor mid-typing. The labels from Part D stay |
+| §B.2.2 paid amount | "Amount paid" is behind a **"Paid a different amount?"** link unless it already has a value |
+| §B.2.4 "…" in Add Entry | Replaced with a labelled **Save as template** button. On narrow phones it reads "Template", with the same accessible name |
+| §B.2.5 drag handles | The grip dots are hidden until the row is hovered or focused |
+| §B.3.1 Curve tab | The first tick says **Today**. When the whole curve sits above the alert threshold, so the threshold line is off the chart, a caption says "Lowest point: $X, $Y above your $T alert threshold" |
+| §B.3.2 Reports bar | It now carries live figures: "2026: $X in · $Y out · most on Housing". Customize reads "Customize Today" |
+| §B.3.3 envelope gap | The name column on desktop is 232 px (was 280), so amounts sit next to the bar |
+| §B.3.5 vs-target legend | ➖ Reconsidered: it is a key for the vs-target column in the table, not for chart series, so there is nothing to toggle |
+| §B.4.2 sign-in | Sign in / Create account (and Create / Join a household) are a full-width segmented control. "Remember my email" is on by default in the installed app |
+| §B.4.3 first run | A first-run checklist existed already. Its "Add income" and "Add bills" buttons now open Add Entry with the type chosen |
+| §B.5.3 command palette | An empty query shows your last five commands under **Recent**. New actions: "Add income…" and "Add a transfer…" |
+| §B.5.4 header search | The placeholder and icon use a new `--on-dark-70` token: 5.4:1 on the header (60% would have been 4.4:1) |
+| §B.5.5 scrollbar gutter | ➖ Left as is: the gutter takes the page background, and no single colour suits both the dark header and the light content. `scrollbar-gutter` on an inner container would mean moving page scrolling off the document, which costs more than the strip |
+| §B.6 Can I afford it? | The 90-day card on Today has a **"Can I afford something?"** link. Enter an amount and a day and it answers *Yes* (with the lowest balance and the room left above the threshold), *Tight* (under the threshold, not overdrawn) or *Not by then* (overdrawn by how much, and when). The math is `src/lib/afford.ts`, with 12 unit checks in `tests/afford.mjs` |
+
+### Still open
+
+- **Reconciliation after a CSV import** (§B.6): a matching screen for imported rows against scheduled bills.
+- **Actions on bill reminders** (§B.6): "Mark paid" and "Snooze" buttons on push notifications. This needs the Edge Function and the service worker changed together.
+- **A rule for chart accessibility** (§B.6): a table alternative and a text summary on every chart, checked by a test.
+

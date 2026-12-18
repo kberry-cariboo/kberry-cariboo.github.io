@@ -152,6 +152,7 @@ node tests/receipt-inbox.mjs  # Receipt inbox: reading, matching to a bill, shar
 node tests/date-field.mjs     # dates in the household's format, the amount keypad, browser-free
 node tests/flow-helpers.mjs   # the curve's compare summary, the signed Amount column, browser-free
 node tests/push.mjs           # which bills and low-balance warnings get pushed, their wording, click targets, browser-free
+node tests/afford.mjs         # "Can I afford it?" on Today: the low after a purchase, against the threshold
 node tests/backups-quarantine.mjs # server-backup helpers and the device-local quarantine store, browser-free
 node tests/layering.mjs       # dependency direction: lib/ never imports components/ or app/
 node tests/properties.mjs     # property-based: expansion, edits, deletes, year copy, sync merge hold for any entry

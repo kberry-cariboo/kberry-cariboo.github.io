@@ -177,6 +177,8 @@ import { YearRolloverCard } from "./components/year-rollover.js";
     const [aiApiKey, setAiApiKey] = useLS("cf_ai_key", "");
     const { tab, setTab, flowSub, setFlowSub, planSub, setPlanSub, youSub, setYouSub } = useRoute();
     const [showQuickAdd, setShowQuickAdd] = useState(false);
+    // "+ Add income" and "+ Add bills" open the same form on the right type.
+    const [quickAddType, setQuickAddType] = useState<"expense" | "income" | "transfer">("expense");
     useDialogFocus();
     const isOffline = useOnlineStatus();
     // Probe for the ai-proxy Edge Function once, here rather than in each
@@ -368,7 +370,11 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       // there, so composing from Today or a Plan sheet meant losing the view
       // you were reading and having to navigate back. The form is a modal
       // already — it opens over whatever you are on.
-      const h = () => setShowQuickAdd(true);
+      const h = (e: Event) => {
+        const t = (e as CustomEvent<{ type?: string } | null>).detail?.type;
+        setQuickAddType(t === "income" || t === "transfer" ? t : "expense");
+        setShowQuickAdd(true);
+      };
       window.addEventListener("cf:quickadd", h);
       // The installed app's "Add entry" shortcut (manifest.json) launches
       // with ?add=1; open the form once and take the flag off the URL so a
@@ -453,6 +459,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
           />
           <AddEntryModal
             show={showQuickAdd}
+            defaultType={quickAddType}
             onClose={() => setShowQuickAdd(false)}
             onSave={addEntry}
             categories={categories}

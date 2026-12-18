@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-Bkc36VdHXZrFVpjCVoAolZc28uFz5YCsNBkje7bdZxM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-hIkj+z7SBcFebuOMWqlbpL+f07AFcsiLEwk7GM8p19M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -295,7 +295,7 @@
              LIGHT/DARK mirror in app-data.js, which is keyed that way. */
           --inkOnDanger:#FFFFFF;
           --inkOnSuccess:#FFFFFF;
-          /* White at six strengths, for ink and hairlines on the dark
+          /* White at seven strengths, for ink and hairlines on the dark
              chrome (header, footer, sign-in, sheets, chart tooltips), which
              is dark in both themes. Literal values: these are the bottom of
              the chain. They once read `--on-dark-30:var(--on-dark-30)` — a
@@ -304,7 +304,7 @@
              dark green. tests/theme-tokens.mjs now fails on any cycle. */
           --on-dark-08:rgba(255,255,255,0.08); --on-dark-16:rgba(255,255,255,0.16);
           --on-dark-30:rgba(255,255,255,0.30); --on-dark-45:rgba(255,255,255,0.45);
-          --on-dark-60:rgba(255,255,255,0.60); --on-dark-85:rgba(255,255,255,0.85);
+          --on-dark-60:rgba(255,255,255,0.60); --on-dark-70:rgba(255,255,255,0.70); --on-dark-85:rgba(255,255,255,0.85);
           /* Scrims and the shadow ink used by the handful of bespoke,
              directional box-shadows the --shadow* tokens do not cover. These
              keep one value across both themes, as they did before; making
@@ -713,7 +713,7 @@
           cursor:pointer;color:var(--ink-on-accent);transition:all var(--dur-base);}
         .header-search{display:flex;align-items:center;gap:var(--space-6);background:var(--on-dark-08);
           border-radius:var(--radius-20);padding:var(--space-6) var(--space-12);border:1px solid var(--on-dark-16);}
-        .header-search-icon{color:var(--on-dark-45);flex-shrink:0;}
+        .header-search-icon{color:var(--on-dark-70);flex-shrink:0;}
         /* Offline chip. Amber rather than red: being offline is a state to
            know about, not a failure — the edit is safely on the device. Sits
            in the header cluster so it survives the ≤900px breakpoint that
@@ -733,6 +733,9 @@
           color:var(--ink-on-accent);width:130px;caret-color:var(--amberInk);
           transition:width var(--dur-base) var(--ease-default);}
         .header-search:focus-within .header-search-input{width:230px;}
+        /* The browser's default placeholder grey fell under 4.5:1 on the dark
+           header. White at 70% clears it in both themes (60% is 4.4:1 in light). */
+        .header-search-input::placeholder{color:var(--on-dark-70);opacity:1;}
         .header-search-clear{background:transparent;border:none;cursor:pointer;
           color:var(--on-dark-60);font-size:var(--fs-md);padding:0;line-height:1;}
         .alert-bell-btn{position:relative;border:1px solid;border-radius:var(--radius-8);width:36px;height:36px;
@@ -929,8 +932,6 @@
         .household-onboard-title{font-size:var(--fs-2xl);font-weight:700;color:var(--text);margin-bottom:var(--space-8);text-align:center;}
         .household-onboard-subtitle{font-size:var(--fs-sm);color:var(--textMid);text-align:center;
           margin-bottom:var(--space-20);line-height:1.5;}
-        .household-mode-btn{font-size:var(--fs-xs);font-weight:600;padding:var(--space-4) var(--space-10);border-radius:var(--radius-6);
-          border:none;cursor:pointer;}
         .household-onboard-error{margin-top:var(--space-8);margin-bottom:var(--space-8);}
         .household-submit-btn{width:100%;font-family:var(--font-ui);font-size:var(--fs-lg);font-weight:700;
           padding:var(--space-12);border-radius:var(--radius-8);border:none;background:var(--primary);color:var(--ink-on-accent);
@@ -1005,8 +1006,9 @@
         .login-notconfigured-title{color:var(--ink-on-accent);font-size:var(--fs-lg);font-weight:600;margin-bottom:var(--space-8);}
         .login-notconfigured-desc{color:var(--on-dark-60);font-size:var(--fs-sm);max-width:360px;line-height:1.6;}
         .login-header{text-align:center;margin-bottom:36px;}
-        .auth-field-label{display:block;font-size:var(--fs-xs);font-weight:600;color:var(--textMid);
-          text-transform:uppercase;letter-spacing:0.08em;margin-bottom:var(--space-6);}
+        /* Sentence case, like every other form label: the letter-spaced
+           capitals are kept for section headings. */
+        .auth-field-label{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--textMid);margin-bottom:var(--space-6);}
         .auth-input{width:100%;font-family:var(--font-ui);font-size:var(--fs-lg);padding:var(--space-10) var(--space-14);
           border:1.5px solid var(--border);border-radius:var(--radius-8);background:var(--inputBg);color:var(--text);
           outline:none;box-sizing:border-box;}
@@ -1087,6 +1089,8 @@
         .segmented-btn{appearance:none;border:0;background:transparent;color:var(--textMid);font:inherit;font-size:var(--fs-sm);font-weight:600;
           padding:var(--space-8) var(--space-16);border-radius:var(--radius-8);cursor:pointer;min-height:36px;transition:background var(--dur-base),color var(--dur-base),box-shadow var(--dur-base);}
         .segmented-btn:hover{color:var(--text);}
+        .segmented.login-mode{display:flex;width:100%;}
+        .segmented.login-mode .segmented-btn{flex:1 1 0;}
         .segmented-btn.is-on{background:var(--bgCard);color:var(--text);box-shadow:var(--shadowSm);}
         .ef-amount-wrap{position:relative;display:flex;align-items:center;}
         .ef-amount-sym{position:absolute;left:var(--space-14);font-size:var(--fs-5xl);font-weight:600;color:var(--textLt);pointer-events:none;}
@@ -1114,9 +1118,6 @@
         .ef-chip:hover{border-color:var(--primary);color:var(--text);}
         .ef-chip.is-on{background:var(--primary);border-color:var(--primary);color:#fff;}
         .ef-schedule-chips + .recur-summary-chip{display:block;font-family:var(--font-ui);font-size:var(--fs-sm);}
-        .ef-more-btn{appearance:none;margin-right:auto;min-width:44px;min-height:40px;border-radius:var(--radius-8);border:1px solid var(--border);background:transparent;
-          color:var(--textMid);font-size:var(--fs-xl);line-height:1;cursor:pointer;}
-        .ef-more-btn:hover{color:var(--text);border-color:var(--textLt);}
         .ef-save-template-short{display:none;}
         .ef-save-template{font-size:var(--fs-xs);font-weight:600;padding:var(--space-10) var(--space-14);border-radius:var(--radius-8);border:1px dashed var(--border);cursor:pointer;margin-right:auto;background:transparent;color:var(--textMid);display:inline-flex;align-items:center;gap:var(--space-6);}
         .csv-title{font-size:var(--fs-lg);font-weight:700;color:var(--text);}
@@ -1222,6 +1223,8 @@
         .entries-daterange{display:flex;align-items:flex-end;gap:var(--space-8);flex-wrap:nowrap;flex-shrink:0;}
         .entries-daterange-field{display:flex;flex-direction:column;gap:var(--space-4);min-width:0;flex:1 1 130px;}
         .entries-daterange-field .entries-date-input{width:100%;}
+        .entries-daterange-preset{flex:0 1 auto;}
+        select.entries-date-input{min-height:34px;cursor:pointer;}
         /* The placeholder is deliberately empty unless a header search is
            active, which left this as an unlabelled empty pill — the aria-label
            covers screen readers but sighted users got no cue at all. The
@@ -1601,7 +1604,11 @@
         .budget-card-checkbtn{flex-shrink:0;margin-top:var(--space-2);width:22px;height:22px;border-radius:var(--radius-6);cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-on-accent);font-size:var(--fs-sm);line-height:1;}
         .budget-card-menu-btn{margin-top:var(--space-2);margin-left:calc(var(--space-6) * -1);}
         .budget-day-cell{padding:var(--space-8) var(--space-6) var(--space-8) var(--space-8);white-space:nowrap;cursor:grab;touch-action:none;user-select:none;vertical-align:middle;}
-        .drag-dots{opacity:0.3;font-size:var(--fs-3xs);margin-left:var(--space-2);}
+        /* The grip that says a row can be dragged to another day. Always on,
+           it read as part of the date ("13 ⠿"); now it shows with the row
+           under the pointer or holding focus. */
+        .drag-dots{opacity:0;font-size:var(--fs-3xs);margin-left:var(--space-2);transition:opacity var(--dur-fast) var(--ease-default);}
+        tr:hover .drag-dots,tr:focus-within .drag-dots{opacity:0.45;}
         .budget-desc-td{font-size:var(--fs-sm);padding:var(--space-8) var(--space-14);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .attach-indicator{margin-left:var(--space-6);display:inline-flex;}
         .override-mark{margin-left:var(--space-6);font-size:var(--fs-3xs);color:var(--amberInk);font-weight:700;}
@@ -2192,6 +2199,7 @@
         .keypad-key--op{background:var(--inputBg);color:var(--text);font-size:var(--fs-xl);}
         .keypad-key--quiet{font-size:var(--fs-sm);color:var(--textMid);}
         .keypad-key--done{background:var(--primary);border-color:var(--primary);color:var(--ink-on-accent);font-size:var(--fs-md);}
+        .curve-thresh-note{margin:var(--space-2) 0 var(--space-8);font-size:var(--fs-xs);color:var(--textMid);}
         .curve-compare{margin-bottom:var(--space-4);display:flex;flex-direction:column;gap:var(--space-8);}
         .curve-compare-pick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6) var(--space-8);}
         .field-input.curve-compare-sel{width:auto;min-width:7rem;padding:var(--space-6) var(--space-8);}
@@ -2615,6 +2623,8 @@
           border:1px solid color-mix(in srgb, var(--border) 60%, transparent);border-radius:var(--radius-16);
           background:var(--bgCard);box-shadow:var(--shadowCard);color:var(--primaryInk);font:inherit;
           font-size:var(--fs-sm);font-weight:600;cursor:pointer;}
+        .dash-foot-reports-title{display:block;}
+        .dash-foot-reports-sub{display:block;margin-top:var(--space-2);font-size:var(--fs-xs);font-weight:400;color:var(--textMid);}
         .dash-foot-customize{flex:0 0 auto;min-height:44px;padding:var(--space-12) var(--space-16);
           border:1px solid var(--border);border-radius:var(--radius-10);background:transparent;
           color:var(--textMid);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer;
@@ -2714,6 +2724,15 @@
         .runway-note{margin-top:var(--space-8);font-size:var(--fs-sm);color:var(--textMid);}
         .runway-note-warn{color:var(--amberInk);font-weight:600;}
         .runway-note-bad{color:var(--red);font-weight:600;}
+        /* "Can I afford it?" inside the 90-day card. */
+        .runway-afford-open{margin-top:var(--space-8);}
+        .runway-afford{margin-top:var(--space-12);padding-top:var(--space-12);border-top:1px solid var(--border);}
+        .runway-afford-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-10);}
+        .runway-afford-field{display:flex;flex-direction:column;flex:1 1 150px;max-width:220px;min-width:0;}
+        .runway-afford-field .field-label{margin-bottom:var(--space-4);}
+        .runway-afford-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-8);}
+        .runway-afford-title{font-size:var(--fs-sm);font-weight:600;color:var(--text);}
+        .runway-afford-answer{margin-top:var(--space-10);font-size:var(--fs-sm);color:var(--text);}
         .runway-note-projected{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-4) var(--space-12);}
         .runway-note-projected .glance-action{margin-top:0;font-size:var(--fs-sm);}
         /* KPI stat card */
@@ -2980,7 +2999,7 @@
         /* Mobile has no Prev/Next (infinite scroll instead). The extra bottom
            padding this used to carry for nav clearance is now handled once, by
            .app-scroll, so every element gets it rather than just this one. */
-        .grid-pagination-info{font-size:var(--fs-xs);color:var(--textLt);}
+        .grid-pagination-info{font-size:var(--fs-xs);color:var(--textLt);display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-8) var(--space-12);}
         .grid-pagination-controls{display:flex;align-items:center;gap:var(--space-10);}
         .grid-pagination-size{display:flex;align-items:center;gap:var(--space-6);font-size:var(--fs-xs);color:var(--textMid);}
         .grid-pagination-size select{font-size:var(--fs-xs);padding:var(--space-4) var(--space-8);border:1px solid var(--border);
@@ -3377,7 +3396,7 @@
           .reset-targets-btn,.ai-generate-btn,
           .quicklink-pill,.oem-remove-btn,.oem-reset-btn,
           .clear-key-btn,.copy-year-btn,.year-active-btn,.gotit-btn,
-          .household-mode-btn,.debt-restore-btn,.revert-btn{min-height:44px;}
+          .debt-restore-btn,.revert-btn{min-height:44px;}
           .filter-pill-btn,.filter-pill-option-row,.filter-pill-all-row{min-height:44px;}
           /* The collapsed stack is one button carrying every notice, and it
              came out 42px — under the floor, and only reachable once a
@@ -4036,7 +4055,7 @@
              rows that also carry an overage note, and two categories at the
              same percentage would render bars of different lengths. */
           .bva-body>.context-menu-cursor{
-            display:grid;grid-template-columns:170px minmax(90px,1fr) 280px 28px;
+            display:grid;grid-template-columns:170px minmax(90px,1fr) 232px 28px;
             align-items:center;column-gap:var(--space-16);}
           .bva-body>.context-menu-cursor>.bva-row{display:contents;}
           .bva-body>.context-menu-cursor>.bva-row>.cat-chip{grid-area:1/1;justify-self:start;}
@@ -9783,6 +9802,265 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     );
   }
 
+  // src/components/entry-form-parts.tsx
+  var RECENT_CATS_KEY = "cf_recent_cats";
+  var CAT_BY_DESC_KEY = "cf_cat_by_desc";
+  var MAX_DESC_MEMORY = 300;
+  var readJson = (key2, fallback) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(key2) || "null");
+      return v == null ? fallback : v;
+    } catch {
+      return fallback;
+    }
+  };
+  var descKey = (desc) => String(desc || "").trim().toLowerCase().replace(/\s+/g, " ");
+  function readRecentCategories() {
+    const v = readJson(RECENT_CATS_KEY, []);
+    return Array.isArray(v) ? v.filter((c) => typeof c === "string") : [];
+  }
+  function categoryForDescription(desc, categories) {
+    const k = descKey(desc);
+    if (!k) return "";
+    const map = readJson(CAT_BY_DESC_KEY, {});
+    const c = map && typeof map === "object" ? map[k] : "";
+    return typeof c === "string" && categories.includes(c) ? c : "";
+  }
+  function rememberCategory(desc, category) {
+    if (!category) return;
+    try {
+      const recent = [category, ...readRecentCategories().filter((c) => c !== category)].slice(0, 6);
+      localStorage.setItem(RECENT_CATS_KEY, JSON.stringify(recent));
+      const k = descKey(desc);
+      if (!k) return;
+      const map = readJson(CAT_BY_DESC_KEY, {});
+      const next = map && typeof map === "object" && !Array.isArray(map) ? { ...map } : {};
+      delete next[k];
+      next[k] = category;
+      const keys = Object.keys(next);
+      for (let i = 0; i < keys.length - MAX_DESC_MEMORY; i++) delete next[keys[i]];
+      localStorage.setItem(CAT_BY_DESC_KEY, JSON.stringify(next));
+    } catch {
+    }
+  }
+  function rankCategories(categories, query, recent = []) {
+    const all = [...new Set(categories)].sort((a, b) => a.localeCompare(b));
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      const top = recent.filter((c) => all.includes(c)).slice(0, 3);
+      return [...top.map((name) => ({ name, recent: true })), ...all.filter((c) => !top.includes(c)).map((name) => ({ name, recent: false }))];
+    }
+    const score = (c) => {
+      const l = c.toLowerCase();
+      if (l.startsWith(q)) return 0;
+      if (l.split(/[\s/&,-]+/).some((w) => w.startsWith(q))) return 1;
+      return l.includes(q) ? 2 : -1;
+    };
+    return all.map((name) => ({ name, s: score(name) })).filter((x) => x.s >= 0).sort((a, b) => a.s - b.s || a.name.localeCompare(b.name)).map(({ name }) => ({ name, recent: false }));
+  }
+  function CategoryCombobox({ id, value, categories, onChange, invalid = false, className = "" }) {
+    const { categories: ctxCats, categoryColors } = useContext(CategoriesContext);
+    const colorOf = (c) => getCatColor(c, ctxCats && ctxCats.length ? ctxCats : categories, categoryColors || {});
+    const [open2, setOpen] = useState(false);
+    const [query, setQuery] = useState(null);
+    const [active, setActive] = useState(0);
+    const recent = useMemo(() => readRecentCategories(), [open2]);
+    const options = rankCategories(categories, query || "", recent);
+    const listRef = useRef(null);
+    const listId = id + "-list";
+    useEffect(() => {
+      setActive(0);
+    }, [query]);
+    useEffect(() => {
+      const el = listRef.current && listRef.current.querySelector(`[data-idx="${active}"]`);
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+    }, [active, open2]);
+    const pick = (name) => {
+      onChange(name);
+      setQuery(null);
+      setOpen(false);
+    };
+    const settle = () => {
+      if (query != null) {
+        const exact = categories.find((c) => c.toLowerCase() === query.trim().toLowerCase());
+        if (exact) onChange(exact);
+      }
+      setQuery(null);
+      setOpen(false);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (!open2) setOpen(true);
+        else setActive((a) => Math.min(a + 1, options.length - 1));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActive((a) => Math.max(a - 1, 0));
+      } else if (e.key === "Enter") {
+        if (open2 && options[active]) {
+          e.preventDefault();
+          pick(options[active].name);
+        }
+      } else if (e.key === "Escape") {
+        if (open2) {
+          e.preventDefault();
+          e.stopPropagation();
+          setQuery(null);
+          setOpen(false);
+        }
+      } else if (e.key === "Tab") {
+        if (open2 && query && options[0]) pick(options[active] ? options[active].name : options[0].name);
+        else settle();
+      }
+    };
+    const shown = query != null ? query : value;
+    const activeId = open2 && options[active] ? `${id}-opt-${active}` : void 0;
+    const firstPlain = options.findIndex((o) => !o.recent);
+    return /* @__PURE__ */ React.createElement("div", { className: "cat-combo" + (open2 ? " cat-combo--open" : "") }, /* @__PURE__ */ React.createElement(
+      "span",
+      {
+        className: "cat-combo-dot",
+        "aria-hidden": "true",
+        style: { background: value ? colorOf(value) : "transparent", borderColor: value ? "transparent" : "var(--border)" }
+      }
+    ), /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        id,
+        role: "combobox",
+        "aria-expanded": open2,
+        "aria-controls": listId,
+        "aria-autocomplete": "list",
+        "aria-activedescendant": activeId,
+        "aria-invalid": invalid || void 0,
+        autoComplete: "off",
+        spellCheck: false,
+        className: className + " cat-combo-input",
+        placeholder: "Search categories",
+        value: shown,
+        onFocus: () => setOpen(true),
+        onClick: () => setOpen(true),
+        onBlur: settle,
+        onChange: (e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        },
+        onKeyDown
+      }
+    ), /* @__PURE__ */ React.createElement("span", { className: "cat-combo-chevron", "aria-hidden": "true" }, "▾"), open2 && /* @__PURE__ */ React.createElement("ul", { id: listId, role: "listbox", "aria-label": "Categories", className: "cat-combo-list", ref: listRef }, options.length === 0 && /* @__PURE__ */ React.createElement("li", { className: "cat-combo-empty", role: "presentation" }, "No category matches “", query, "”"), options.map((o, i) => /* @__PURE__ */ React.createElement(
+      "li",
+      {
+        key: o.name,
+        id: `${id}-opt-${i}`,
+        "data-idx": i,
+        role: "option",
+        "aria-selected": o.name === value,
+        className: "cat-combo-opt" + (i === active ? " is-active" : "") + (i === firstPlain && firstPlain > 0 ? " cat-combo-opt--after-recent" : ""),
+        onMouseDown: (e) => e.preventDefault(),
+        onMouseEnter: () => setActive(i),
+        onClick: () => pick(o.name)
+      },
+      /* @__PURE__ */ React.createElement("span", { className: "cat-combo-dot cat-combo-dot--opt", "aria-hidden": "true", style: { background: colorOf(o.name) } }),
+      /* @__PURE__ */ React.createElement("span", { className: "cat-combo-name" }, o.name),
+      o.recent && /* @__PURE__ */ React.createElement("span", { className: "cat-combo-tag" }, "Recent"),
+      o.name === value && /* @__PURE__ */ React.createElement("span", { className: "cat-combo-check", "aria-hidden": "true" }, "✓")
+    ))));
+  }
+  function Segmented({ label, value, options, onChange, className = "" }) {
+    const ref = useRef(null);
+    const onKeyDown = (e) => {
+      const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const i = Math.max(0, options.findIndex((o) => o.value === value));
+      const next = options[(i + step + options.length) % options.length];
+      onChange(next.value);
+      requestAnimationFrame(() => {
+        const el = ref.current && ref.current.querySelector(`[data-value="${next.value}"]`);
+        if (el) el.focus();
+      });
+    };
+    const hasValue = options.some((o) => o.value === value);
+    return /* @__PURE__ */ React.createElement("div", { ref, role: "radiogroup", "aria-label": label, className: "segmented " + className, onKeyDown }, options.map((o, i) => {
+      const on = o.value === value;
+      return /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          key: o.value,
+          type: "button",
+          role: "radio",
+          "aria-checked": on,
+          "data-value": o.value,
+          tabIndex: on || !hasValue && i === 0 ? 0 : -1,
+          className: "segmented-btn" + (on ? " is-on" : ""),
+          onClick: () => onChange(o.value)
+        },
+        o.label
+      );
+    }));
+  }
+  var SCHEDULE_PRESETS = [
+    { value: "once", label: "Once" },
+    { value: "weekly", label: "Weekly" },
+    { value: "biweekly", label: "Every 2 weeks" },
+    { value: "monthly", label: "Monthly" },
+    { value: "yearly", label: "Yearly" },
+    { value: "custom", label: "Custom…" }
+  ];
+  function presetOf(f) {
+    if (!f.repeats) return "once";
+    const n = parseInt(f.recurEvery, 10) || 1;
+    const extraDays = Array.isArray(f.recurDays) && f.recurDays.length > 1;
+    if (f.recurUnit === "week" && n === 1 && !extraDays) return "weekly";
+    if (f.recurUnit === "week" && n === 2) return "biweekly";
+    if (f.recurUnit === "month" && n === 1) return "monthly";
+    if (f.recurUnit === "year" && n === 1) return "yearly";
+    return "custom";
+  }
+  function presetPatch(preset, startWD) {
+    const days = startWD !== null ? [startWD] : [];
+    switch (preset) {
+      case "once":
+        return { repeats: false };
+      case "weekly":
+        return { repeats: true, recurUnit: "week", recurEvery: 1, recurDays: days };
+      case "biweekly":
+        return { repeats: true, recurUnit: "week", recurEvery: 2, recurDays: days };
+      case "monthly":
+        return { repeats: true, recurUnit: "month", recurEvery: 1, recurDays: [] };
+      case "yearly":
+        return { repeats: true, recurUnit: "year", recurEvery: 1, recurDays: [] };
+      default:
+        return null;
+    }
+  }
+  function nextOccurrence(f, from) {
+    if (!f || !f.startDate) return "";
+    if (!f.repeats) return f.startDate >= from ? f.startDate : "";
+    const y = parseInt(from.slice(0, 4), 10);
+    const probe = {
+      id: "next",
+      desc: "",
+      type: "expense",
+      amount: 0,
+      category: "",
+      notes: "",
+      startDate: f.startDate,
+      repeats: true,
+      recurUnit: f.recurUnit,
+      recurEvery: parseInt(f.recurEvery, 10) || 1,
+      recurDays: f.recurDays || [],
+      recurNth: f.recurNth,
+      recurEnd: f.recurEnd || "",
+      monthlyAmounts: null
+    };
+    for (const year of [y, y + 1, y + 2]) {
+      const evs = expandEntries([probe], year).map((ev) => localDateStr(ev.date)).filter((d) => d >= from).sort();
+      if (evs.length) return evs[0];
+    }
+    return "";
+  }
+
   // src/components/misc-ui.tsx
   function SyncDivergenceModal({ divergence, onKeepLocal, onUseCloud }) {
     const [busy, setBusy] = useState(false);
@@ -10224,6 +10502,7 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     const [attachment, setAttachment] = useState(ev.attachment || null);
     const [err, setErr] = useState("");
     const [dayErr, setDayErr] = useState("");
+    const [paidOpen, setPaidOpen] = useState(() => actualAmount !== "");
     const { members: hhMembers, sessionUser: hhUser } = useContext(HouseholdContext);
     const editedBy = memberName(ev._by, hhMembers, { selfId: hhUser && hhUser.id });
     const attachFile = (e) => {
@@ -10326,158 +10605,169 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
       )), /* @__PURE__ */ React.createElement("button", { onClick: onCancel, "aria-label": "Close", className: "cf-close-x" }, "✕")),
       editedBy && editedBy !== "you" && /* @__PURE__ */ React.createElement("div", { className: "oem-editedby" }, "Last edited by ", editedBy, ev._savedAt ? ` on ${new Date(ev._savedAt).toLocaleDateString()}` : ""),
       /* @__PURE__ */ React.createElement("div", { className: "oem-hint" }, "Changes apply to this date only.", orig.repeats && onEditEntry && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onEditEntry, className: "ai-settings-link" }, "Edit the recurring entry instead →"))),
-      /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-14" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-desc" }, "Description"), /* @__PURE__ */ React.createElement(
-        "input",
-        {
-          id: "oem-desc",
-          autoFocus: autoFocusOnDesktop(),
-          className: inpCls(false),
-          value: desc,
-          onChange: (e) => setDesc(e.target.value),
-          onKeyDown: (e) => {
-            if (e.key === "Enter") save();
-          }
-        }
-      )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-amount" }, "Amount scheduled", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
-        "input",
-        {
-          id: "oem-amount",
-          type: "number",
-          inputMode: "decimal",
-          step: "0.01",
-          className: inpCls(!!err),
-          value: amount,
-          onChange: (e) => {
-            setAmount(e.target.value);
-            setErr("");
-          },
-          onKeyDown: (e) => {
-            if (e.key === "Enter") save();
-          }
-        }
-      ), err && /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, err)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
-        FieldLabel,
-        {
-          className: lblCls,
-          htmlFor: "oem-actual-amount",
-          helpLabel: "Amount paid",
-          help: "Leave blank if you paid the scheduled amount. Filling it in records what actually left the account — the running balance and Budget vs Actual follow it, while the scheduled amount above stays as planned for every other date."
-        },
-        "Amount paid"
-      ), /* @__PURE__ */ React.createElement(
-        "input",
-        {
-          id: "oem-actual-amount",
-          type: "number",
-          inputMode: "decimal",
-          step: "0.01",
-          placeholder: `Same as scheduled ($${amount || "0.00"})`,
-          className: inpCls(!!actualErr),
-          value: actualAmount,
-          onChange: (e) => {
-            setActualAmount(e.target.value);
-            setActualErr("");
-          },
-          onKeyDown: (e) => {
-            if (e.key === "Enter") save();
-          }
-        }
-      ), actualErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, actualErr)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
-        FieldLabel,
-        {
-          className: lblCls,
-          htmlFor: "oem-date",
-          helpLabel: "Date",
-          help: `Any day in ${evYear}. Changing it moves this one occurrence and nothing else — the same as dragging the row to a new date in the list.`
-        },
-        "Date",
-        /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")
-      ), /* @__PURE__ */ React.createElement(
-        DateField,
-        {
-          id: "oem-date",
-          className: inpCls(!!dayErr),
-          value: occIso,
-          min: `${evYear}-01-01`,
-          max: `${evYear}-12-31`,
-          onChange: (e) => {
-            const iso4 = e.target.value;
-            const mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso4 || "");
-            if (!mm) return;
-            if (Number(mm[1]) !== evYear) {
-              setDayErr(`Pick a date in ${evYear}. To move it to another year, edit the recurring entry.`);
-              return;
-            }
-            setMonth(String(Number(mm[2]) - 1));
-            setDay(String(Number(mm[3])));
-            setDayErr("");
-          }
-        }
-      ), dayErr ? /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, dayErr) : monthNum !== ev.month ? (
-        // Kept inline rather than moved into the help tip: it is the
-        // consequence of the change the user just made, and has to be seen
-        // without going looking for it.
-        /* @__PURE__ */ React.createElement("div", { className: "field-hint-text" }, `Moves this occurrence to ${MONTHS[isNaN(monthNum) ? ev.month : monthNum]}`)
-      ) : null), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-notes" }, "Notes"), /* @__PURE__ */ React.createElement(
-        "input",
-        {
-          id: "oem-notes",
-          className: inpCls(false),
-          value: notes,
-          onChange: (e) => setNotes(e.target.value),
-          onKeyDown: (e) => {
-            if (e.key === "Enter") save();
-          }
-        }
-      )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls }, "Receipt / Photo"), attachment ? /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, /* @__PURE__ */ React.createElement(
-        "img",
-        {
-          src: attachment,
-          alt: "attachment",
-          className: "oem-attach-img",
-          onClick: () => setLightbox(true)
-        }
-      ), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, /* @__PURE__ */ React.createElement(
-        "button",
-        {
-          type: "button",
-          onClick: readReceipt,
-          disabled: scanBusy || isOffline || !aiCanRun(apiKey),
-          title: isOffline ? "You're offline — reading a receipt needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0,
-          className: "cf-btn cf-btn--secondary cf-btn--tiny"
-        },
-        scanBusy ? "Reading…" : "✦ Read receipt"
-      ), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setAttachment(null), className: "oem-remove-btn" }, "Remove")), (scanErr || scanNote) && /* @__PURE__ */ React.createElement(
+      /* @__PURE__ */ React.createElement(
         "div",
-        {
-          className: (scanErr ? "field-error-text" : "field-hint-text") + " basis-full"
-        },
-        scanErr || scanNote
-      ), lightbox && /* @__PURE__ */ React.createElement(ReceiptLightbox, { src: attachment, onClose: () => setLightbox(false) })) : /* @__PURE__ */ React.createElement(
-        "div",
-        {
-          className: "cf-row cf-gap-8 cf-wrap"
-        },
-        /* @__PURE__ */ React.createElement("label", { className: "attach-camera attach-label" }, /* @__PURE__ */ React.createElement(Icon, { name: "camera", size: 14 }), "Take photo", /* @__PURE__ */ React.createElement(
+        { className: "cf-col cf-gap-14" },
+        /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-desc" }, "Description"), /* @__PURE__ */ React.createElement(
           "input",
           {
-            type: "file",
-            accept: "image/*",
-            capture: "environment",
-            onChange: attachFile,
-            className: "hidden"
+            id: "oem-desc",
+            autoFocus: autoFocusOnDesktop(),
+            className: inpCls(false),
+            value: desc,
+            onChange: (e) => setDesc(e.target.value),
+            onKeyDown: (e) => {
+              if (e.key === "Enter") save();
+            }
           }
         )),
-        /* @__PURE__ */ React.createElement("label", { className: "attach-label" }, /* @__PURE__ */ React.createElement(Icon, { name: "paperclip", size: 14 }), "From gallery", /* @__PURE__ */ React.createElement(
+        /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-amount" }, "Amount scheduled", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
           "input",
           {
-            type: "file",
-            accept: "image/*",
-            onChange: attachFile,
-            className: "hidden"
+            id: "oem-amount",
+            type: "number",
+            inputMode: "decimal",
+            step: "0.01",
+            className: inpCls(!!err),
+            value: amount,
+            onChange: (e) => {
+              setAmount(e.target.value);
+              setErr("");
+            },
+            onKeyDown: (e) => {
+              if (e.key === "Enter") save();
+            }
           }
+        ), err && /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, err)),
+        // Most dates are paid as scheduled, so the second amount waits
+        // behind a question until it is needed (or already has a value).
+        !paidOpen ? /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ai-settings-link", onClick: () => setPaidOpen(true) }, "Paid a different amount?")) : /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+          FieldLabel,
+          {
+            className: lblCls,
+            htmlFor: "oem-actual-amount",
+            helpLabel: "Amount paid",
+            help: "Leave blank if you paid the scheduled amount. Filling it in records what actually left the account — the running balance and Budget vs Actual follow it, while the scheduled amount above stays as planned for every other date."
+          },
+          "Amount paid"
+        ), /* @__PURE__ */ React.createElement(
+          "input",
+          {
+            id: "oem-actual-amount",
+            type: "number",
+            inputMode: "decimal",
+            step: "0.01",
+            placeholder: `Same as scheduled ($${amount || "0.00"})`,
+            className: inpCls(!!actualErr),
+            value: actualAmount,
+            onChange: (e) => {
+              setActualAmount(e.target.value);
+              setActualErr("");
+            },
+            onKeyDown: (e) => {
+              if (e.key === "Enter") save();
+            }
+          }
+        ), actualErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, actualErr)),
+        /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+          FieldLabel,
+          {
+            className: lblCls,
+            htmlFor: "oem-date",
+            helpLabel: "Date",
+            help: `Any day in ${evYear}. Changing it moves this one occurrence and nothing else — the same as dragging the row to a new date in the list.`
+          },
+          "Date",
+          /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")
+        ), /* @__PURE__ */ React.createElement(
+          DateField,
+          {
+            id: "oem-date",
+            className: inpCls(!!dayErr),
+            value: occIso,
+            min: `${evYear}-01-01`,
+            max: `${evYear}-12-31`,
+            onChange: (e) => {
+              const iso4 = e.target.value;
+              const mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso4 || "");
+              if (!mm) return;
+              if (Number(mm[1]) !== evYear) {
+                setDayErr(`Pick a date in ${evYear}. To move it to another year, edit the recurring entry.`);
+                return;
+              }
+              setMonth(String(Number(mm[2]) - 1));
+              setDay(String(Number(mm[3])));
+              setDayErr("");
+            }
+          }
+        ), dayErr ? /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, dayErr) : monthNum !== ev.month ? (
+          // Kept inline rather than moved into the help tip: it is the
+          // consequence of the change the user just made, and has to be seen
+          // without going looking for it.
+          /* @__PURE__ */ React.createElement("div", { className: "field-hint-text" }, `Moves this occurrence to ${MONTHS[isNaN(monthNum) ? ev.month : monthNum]}`)
+        ) : null),
+        /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-notes" }, "Notes"), /* @__PURE__ */ React.createElement(
+          "input",
+          {
+            id: "oem-notes",
+            className: inpCls(false),
+            value: notes,
+            onChange: (e) => setNotes(e.target.value),
+            onKeyDown: (e) => {
+              if (e.key === "Enter") save();
+            }
+          }
+        )),
+        /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls }, "Receipt / Photo"), attachment ? /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, /* @__PURE__ */ React.createElement(
+          "img",
+          {
+            src: attachment,
+            alt: "attachment",
+            className: "oem-attach-img",
+            onClick: () => setLightbox(true)
+          }
+        ), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, /* @__PURE__ */ React.createElement(
+          "button",
+          {
+            type: "button",
+            onClick: readReceipt,
+            disabled: scanBusy || isOffline || !aiCanRun(apiKey),
+            title: isOffline ? "You're offline — reading a receipt needs a connection." : !aiCanRun(apiKey) ? "AI is off. Add your own Anthropic API key in Settings → AI key, or ask whoever set up CashFlow to turn on shared AI." : void 0,
+            className: "cf-btn cf-btn--secondary cf-btn--tiny"
+          },
+          scanBusy ? "Reading…" : "✦ Read receipt"
+        ), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setAttachment(null), className: "oem-remove-btn" }, "Remove")), (scanErr || scanNote) && /* @__PURE__ */ React.createElement(
+          "div",
+          {
+            className: (scanErr ? "field-error-text" : "field-hint-text") + " basis-full"
+          },
+          scanErr || scanNote
+        ), lightbox && /* @__PURE__ */ React.createElement(ReceiptLightbox, { src: attachment, onClose: () => setLightbox(false) })) : /* @__PURE__ */ React.createElement(
+          "div",
+          {
+            className: "cf-row cf-gap-8 cf-wrap"
+          },
+          /* @__PURE__ */ React.createElement("label", { className: "attach-camera attach-label" }, /* @__PURE__ */ React.createElement(Icon, { name: "camera", size: 14 }), "Take photo", /* @__PURE__ */ React.createElement(
+            "input",
+            {
+              type: "file",
+              accept: "image/*",
+              capture: "environment",
+              onChange: attachFile,
+              className: "hidden"
+            }
+          )),
+          /* @__PURE__ */ React.createElement("label", { className: "attach-label" }, /* @__PURE__ */ React.createElement(Icon, { name: "paperclip", size: 14 }), "From gallery", /* @__PURE__ */ React.createElement(
+            "input",
+            {
+              type: "file",
+              accept: "image/*",
+              onChange: attachFile,
+              className: "hidden"
+            }
+          ))
         ))
-      ))),
+      ),
       // The actions on this one date sit in their own row above the
       // footer. Sharing the footer with Cancel and Save wrapped it onto two
       // rows on a phone, which left Save alone on the second.
@@ -10519,35 +10809,19 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
         setLoading(false);
       }
     };
-    return /* @__PURE__ */ React.createElement("div", { className: "household-onboard-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "household-onboard-inner" }, /* @__PURE__ */ React.createElement("div", { className: "household-onboard-header" }, /* @__PURE__ */ React.createElement("img", { src: LOGO_SRC, alt: "CashFlow", className: "household-onboard-logo" }), /* @__PURE__ */ React.createElement("div", { className: "household-onboard-email" }, "Signed in as ", email)), /* @__PURE__ */ React.createElement("div", { className: "household-onboard-card" }, /* @__PURE__ */ React.createElement("div", { className: "household-onboard-title" }, "One more step"), /* @__PURE__ */ React.createElement("div", { className: "household-onboard-subtitle" }, "Create a new household budget, or join one a family member already set up."), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-6 justify-center mb-20" }, /* @__PURE__ */ React.createElement(
-      "button",
+    return /* @__PURE__ */ React.createElement("div", { className: "household-onboard-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "household-onboard-inner" }, /* @__PURE__ */ React.createElement("div", { className: "household-onboard-header" }, /* @__PURE__ */ React.createElement("img", { src: LOGO_SRC, alt: "CashFlow", className: "household-onboard-logo" }), /* @__PURE__ */ React.createElement("div", { className: "household-onboard-email" }, "Signed in as ", email)), /* @__PURE__ */ React.createElement("div", { className: "household-onboard-card" }, /* @__PURE__ */ React.createElement("div", { className: "household-onboard-title" }, "One more step"), /* @__PURE__ */ React.createElement("div", { className: "household-onboard-subtitle" }, "Create a new household budget, or join one a family member already set up."), /* @__PURE__ */ React.createElement(
+      Segmented,
       {
-        onClick: () => {
-          setMode("create");
+        label: "Create or join a household",
+        className: "login-mode mb-20",
+        value: mode,
+        options: [{ value: "create", label: "Create household" }, { value: "join", label: "Join with invite code" }],
+        onChange: (v) => {
+          setMode(v);
           setError("");
-        },
-        className: "household-mode-btn",
-        style: {
-          background: mode === "create" ? "var(--stripe)" : "transparent",
-          color: mode === "create" ? "var(--text)" : "var(--textLt)"
         }
-      },
-      "Create household"
-    ), /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        onClick: () => {
-          setMode("join");
-          setError("");
-        },
-        className: "household-mode-btn",
-        style: {
-          background: mode === "join" ? "var(--stripe)" : "transparent",
-          color: mode === "join" ? "var(--text)" : "var(--textLt)"
-        }
-      },
-      "Join with invite code"
-    )), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "hh-name" }, "Your name"), /* @__PURE__ */ React.createElement(
+      }
+    ), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "hh-name" }, "Your name"), /* @__PURE__ */ React.createElement(
       "input",
       {
         id: "hh-name",
@@ -10596,265 +10870,6 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     )), /* @__PURE__ */ React.createElement("div", { className: "household-signout-wrap" }, /* @__PURE__ */ React.createElement("button", { onClick: signOut, className: "household-signout-btn" }, "Sign out"))));
   }
 
-  // src/components/entry-form-parts.tsx
-  var RECENT_CATS_KEY = "cf_recent_cats";
-  var CAT_BY_DESC_KEY = "cf_cat_by_desc";
-  var MAX_DESC_MEMORY = 300;
-  var readJson = (key2, fallback) => {
-    try {
-      const v = JSON.parse(localStorage.getItem(key2) || "null");
-      return v == null ? fallback : v;
-    } catch {
-      return fallback;
-    }
-  };
-  var descKey = (desc) => String(desc || "").trim().toLowerCase().replace(/\s+/g, " ");
-  function readRecentCategories() {
-    const v = readJson(RECENT_CATS_KEY, []);
-    return Array.isArray(v) ? v.filter((c) => typeof c === "string") : [];
-  }
-  function categoryForDescription(desc, categories) {
-    const k = descKey(desc);
-    if (!k) return "";
-    const map = readJson(CAT_BY_DESC_KEY, {});
-    const c = map && typeof map === "object" ? map[k] : "";
-    return typeof c === "string" && categories.includes(c) ? c : "";
-  }
-  function rememberCategory(desc, category) {
-    if (!category) return;
-    try {
-      const recent = [category, ...readRecentCategories().filter((c) => c !== category)].slice(0, 6);
-      localStorage.setItem(RECENT_CATS_KEY, JSON.stringify(recent));
-      const k = descKey(desc);
-      if (!k) return;
-      const map = readJson(CAT_BY_DESC_KEY, {});
-      const next = map && typeof map === "object" && !Array.isArray(map) ? { ...map } : {};
-      delete next[k];
-      next[k] = category;
-      const keys = Object.keys(next);
-      for (let i = 0; i < keys.length - MAX_DESC_MEMORY; i++) delete next[keys[i]];
-      localStorage.setItem(CAT_BY_DESC_KEY, JSON.stringify(next));
-    } catch {
-    }
-  }
-  function rankCategories(categories, query, recent = []) {
-    const all = [...new Set(categories)].sort((a, b) => a.localeCompare(b));
-    const q = query.trim().toLowerCase();
-    if (!q) {
-      const top = recent.filter((c) => all.includes(c)).slice(0, 3);
-      return [...top.map((name) => ({ name, recent: true })), ...all.filter((c) => !top.includes(c)).map((name) => ({ name, recent: false }))];
-    }
-    const score = (c) => {
-      const l = c.toLowerCase();
-      if (l.startsWith(q)) return 0;
-      if (l.split(/[\s/&,-]+/).some((w) => w.startsWith(q))) return 1;
-      return l.includes(q) ? 2 : -1;
-    };
-    return all.map((name) => ({ name, s: score(name) })).filter((x) => x.s >= 0).sort((a, b) => a.s - b.s || a.name.localeCompare(b.name)).map(({ name }) => ({ name, recent: false }));
-  }
-  function CategoryCombobox({ id, value, categories, onChange, invalid = false, className = "" }) {
-    const { categories: ctxCats, categoryColors } = useContext(CategoriesContext);
-    const colorOf = (c) => getCatColor(c, ctxCats && ctxCats.length ? ctxCats : categories, categoryColors || {});
-    const [open2, setOpen] = useState(false);
-    const [query, setQuery] = useState(null);
-    const [active, setActive] = useState(0);
-    const recent = useMemo(() => readRecentCategories(), [open2]);
-    const options = rankCategories(categories, query || "", recent);
-    const listRef = useRef(null);
-    const listId = id + "-list";
-    useEffect(() => {
-      setActive(0);
-    }, [query]);
-    useEffect(() => {
-      const el = listRef.current && listRef.current.querySelector(`[data-idx="${active}"]`);
-      if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
-    }, [active, open2]);
-    const pick = (name) => {
-      onChange(name);
-      setQuery(null);
-      setOpen(false);
-    };
-    const settle = () => {
-      if (query != null) {
-        const exact = categories.find((c) => c.toLowerCase() === query.trim().toLowerCase());
-        if (exact) onChange(exact);
-      }
-      setQuery(null);
-      setOpen(false);
-    };
-    const onKeyDown = (e) => {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        if (!open2) setOpen(true);
-        else setActive((a) => Math.min(a + 1, options.length - 1));
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setActive((a) => Math.max(a - 1, 0));
-      } else if (e.key === "Enter") {
-        if (open2 && options[active]) {
-          e.preventDefault();
-          pick(options[active].name);
-        }
-      } else if (e.key === "Escape") {
-        if (open2) {
-          e.preventDefault();
-          e.stopPropagation();
-          setQuery(null);
-          setOpen(false);
-        }
-      } else if (e.key === "Tab") {
-        if (open2 && query && options[0]) pick(options[active] ? options[active].name : options[0].name);
-        else settle();
-      }
-    };
-    const shown = query != null ? query : value;
-    const activeId = open2 && options[active] ? `${id}-opt-${active}` : void 0;
-    const firstPlain = options.findIndex((o) => !o.recent);
-    return /* @__PURE__ */ React.createElement("div", { className: "cat-combo" + (open2 ? " cat-combo--open" : "") }, /* @__PURE__ */ React.createElement(
-      "span",
-      {
-        className: "cat-combo-dot",
-        "aria-hidden": "true",
-        style: { background: value ? colorOf(value) : "transparent", borderColor: value ? "transparent" : "var(--border)" }
-      }
-    ), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        id,
-        role: "combobox",
-        "aria-expanded": open2,
-        "aria-controls": listId,
-        "aria-autocomplete": "list",
-        "aria-activedescendant": activeId,
-        "aria-invalid": invalid || void 0,
-        autoComplete: "off",
-        spellCheck: false,
-        className: className + " cat-combo-input",
-        placeholder: "Search categories",
-        value: shown,
-        onFocus: () => setOpen(true),
-        onClick: () => setOpen(true),
-        onBlur: settle,
-        onChange: (e) => {
-          setQuery(e.target.value);
-          setOpen(true);
-        },
-        onKeyDown
-      }
-    ), /* @__PURE__ */ React.createElement("span", { className: "cat-combo-chevron", "aria-hidden": "true" }, "▾"), open2 && /* @__PURE__ */ React.createElement("ul", { id: listId, role: "listbox", "aria-label": "Categories", className: "cat-combo-list", ref: listRef }, options.length === 0 && /* @__PURE__ */ React.createElement("li", { className: "cat-combo-empty", role: "presentation" }, "No category matches “", query, "”"), options.map((o, i) => /* @__PURE__ */ React.createElement(
-      "li",
-      {
-        key: o.name,
-        id: `${id}-opt-${i}`,
-        "data-idx": i,
-        role: "option",
-        "aria-selected": o.name === value,
-        className: "cat-combo-opt" + (i === active ? " is-active" : "") + (i === firstPlain && firstPlain > 0 ? " cat-combo-opt--after-recent" : ""),
-        onMouseDown: (e) => e.preventDefault(),
-        onMouseEnter: () => setActive(i),
-        onClick: () => pick(o.name)
-      },
-      /* @__PURE__ */ React.createElement("span", { className: "cat-combo-dot cat-combo-dot--opt", "aria-hidden": "true", style: { background: colorOf(o.name) } }),
-      /* @__PURE__ */ React.createElement("span", { className: "cat-combo-name" }, o.name),
-      o.recent && /* @__PURE__ */ React.createElement("span", { className: "cat-combo-tag" }, "Recent"),
-      o.name === value && /* @__PURE__ */ React.createElement("span", { className: "cat-combo-check", "aria-hidden": "true" }, "✓")
-    ))));
-  }
-  function Segmented({ label, value, options, onChange, className = "" }) {
-    const ref = useRef(null);
-    const onKeyDown = (e) => {
-      const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-      if (!step) return;
-      e.preventDefault();
-      const i = Math.max(0, options.findIndex((o) => o.value === value));
-      const next = options[(i + step + options.length) % options.length];
-      onChange(next.value);
-      requestAnimationFrame(() => {
-        const el = ref.current && ref.current.querySelector(`[data-value="${next.value}"]`);
-        if (el) el.focus();
-      });
-    };
-    const hasValue = options.some((o) => o.value === value);
-    return /* @__PURE__ */ React.createElement("div", { ref, role: "radiogroup", "aria-label": label, className: "segmented " + className, onKeyDown }, options.map((o, i) => {
-      const on = o.value === value;
-      return /* @__PURE__ */ React.createElement(
-        "button",
-        {
-          key: o.value,
-          type: "button",
-          role: "radio",
-          "aria-checked": on,
-          "data-value": o.value,
-          tabIndex: on || !hasValue && i === 0 ? 0 : -1,
-          className: "segmented-btn" + (on ? " is-on" : ""),
-          onClick: () => onChange(o.value)
-        },
-        o.label
-      );
-    }));
-  }
-  var SCHEDULE_PRESETS = [
-    { value: "once", label: "Once" },
-    { value: "weekly", label: "Weekly" },
-    { value: "biweekly", label: "Every 2 weeks" },
-    { value: "monthly", label: "Monthly" },
-    { value: "yearly", label: "Yearly" },
-    { value: "custom", label: "Custom…" }
-  ];
-  function presetOf(f) {
-    if (!f.repeats) return "once";
-    const n = parseInt(f.recurEvery, 10) || 1;
-    const extraDays = Array.isArray(f.recurDays) && f.recurDays.length > 1;
-    if (f.recurUnit === "week" && n === 1 && !extraDays) return "weekly";
-    if (f.recurUnit === "week" && n === 2) return "biweekly";
-    if (f.recurUnit === "month" && n === 1) return "monthly";
-    if (f.recurUnit === "year" && n === 1) return "yearly";
-    return "custom";
-  }
-  function presetPatch(preset, startWD) {
-    const days = startWD !== null ? [startWD] : [];
-    switch (preset) {
-      case "once":
-        return { repeats: false };
-      case "weekly":
-        return { repeats: true, recurUnit: "week", recurEvery: 1, recurDays: days };
-      case "biweekly":
-        return { repeats: true, recurUnit: "week", recurEvery: 2, recurDays: days };
-      case "monthly":
-        return { repeats: true, recurUnit: "month", recurEvery: 1, recurDays: [] };
-      case "yearly":
-        return { repeats: true, recurUnit: "year", recurEvery: 1, recurDays: [] };
-      default:
-        return null;
-    }
-  }
-  function nextOccurrence(f, from) {
-    if (!f || !f.startDate) return "";
-    if (!f.repeats) return f.startDate >= from ? f.startDate : "";
-    const y = parseInt(from.slice(0, 4), 10);
-    const probe = {
-      id: "next",
-      desc: "",
-      type: "expense",
-      amount: 0,
-      category: "",
-      notes: "",
-      startDate: f.startDate,
-      repeats: true,
-      recurUnit: f.recurUnit,
-      recurEvery: parseInt(f.recurEvery, 10) || 1,
-      recurDays: f.recurDays || [],
-      recurNth: f.recurNth,
-      recurEnd: f.recurEnd || "",
-      monthlyAmounts: null
-    };
-    for (const year of [y, y + 1, y + 2]) {
-      const evs = expandEntries([probe], year).map((ev) => localDateStr(ev.date)).filter((d) => d >= from).sort();
-      if (evs.length) return evs[0];
-    }
-    return "";
-  }
-
   // src/components/keypad.tsx
   var ROWS = [
     ["7", "8", "9", "÷"],
@@ -10894,13 +10909,13 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
   }
 
   // src/components/forms.tsx
-  function EntryForm({ initial, onSave, onCancel, categories, templates = [], onSaveTemplate = null, apiKey = "", isOffline = false }) {
+  function EntryForm({ initial, onSave, onCancel, categories, templates = [], onSaveTemplate = null, apiKey = "", isOffline = false, defaultType = "expense" }) {
     const { accounts: formAccounts } = useContext(HouseholdContext);
     const accounts = Array.isArray(formAccounts) && formAccounts.length ? formAccounts : [];
     const today = todayStr();
     const blank2 = {
       desc: "",
-      type: "expense",
+      type: defaultType,
       amount: "",
       category: "",
       notes: "",
@@ -10953,7 +10968,6 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     const [showMonthly, setShowMonthly] = useState(!!initial?.monthlyAmounts);
     const set = (patch) => setF((p) => ({ ...p, ...patch }));
     const [customOpen, setCustomOpen] = useState(false);
-    const [moreMenu, setMoreMenu] = useState(null);
     const catTouched = useRef(!!initial);
     const [nlText, setNlText] = useState("");
     const [nlBusy, setNlBusy] = useState(false);
@@ -11514,46 +11528,42 @@ ${text2}` }],
         min: initial.startDate.slice(0, 7),
         onChange: (e) => setApplyFromMonth(e.target.value || todayStr().slice(0, 7))
       }
-    ), /* @__PURE__ */ React.createElement("div", { className: "hint mt-4" }, applyFrom === "all" ? "Every date changes, past months and earlier years included." : applyFrom === "pick" ? "Months before the one you pick keep what they were." : "Months before this one keep what they were.")), /* @__PURE__ */ React.createElement("div", { className: "oem-footer-row" }, onSaveTemplate && /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        type: "button",
-        className: "ef-more-btn",
-        "aria-label": "More actions",
-        "aria-haspopup": "menu",
-        "aria-expanded": !!moreMenu,
-        title: "More actions",
-        onClick: (e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          setMoreMenu(moreMenu ? null : { x: r.left, y: r.bottom + 4 });
-        }
-      },
-      "⋯"
-    ), moreMenu && onSaveTemplate && /* @__PURE__ */ React.createElement(
-      ContextMenu,
-      {
-        x: moreMenu.x,
-        y: moreMenu.y,
-        onClose: () => setMoreMenu(null),
-        items: [{ label: "Save as template", icon: /* @__PURE__ */ React.createElement(Icon, { name: "save", size: 13 }), action: () => {
-          const amt = amountCents == null ? 0 : amountCents;
-          onSaveTemplate({
-            desc: f.desc,
-            type: f.type,
-            amount: amt,
-            category: f.category,
-            repeats: f.repeats,
-            recurEvery: parseInt(f.recurEvery) || 1,
-            recurUnit: f.recurUnit,
-            recurDays: f.recurDays || [],
-            notes: f.notes
-          });
-          toast(`Template "${f.desc || "Untitled"}" saved${templates.some((t) => t.desc === f.desc) ? " (replaced existing)" : ""}`);
-        } }]
-      }
-    ), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: onCancel }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary entry-form-save-btn", onClick: handleSave }, "Save Entry")));
+    ), /* @__PURE__ */ React.createElement("div", { className: "hint mt-4" }, applyFrom === "all" ? "Every date changes, past months and earlier years included." : applyFrom === "pick" ? "Months before the one you pick keep what they were." : "Months before this one keep what they were.")), /* @__PURE__ */ React.createElement(
+      "div",
+      { className: "oem-footer-row" },
+      // Its one action, named. A bare "⋯" hid the only thing behind it.
+      onSaveTemplate && /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          type: "button",
+          className: "ef-save-template",
+          "aria-label": "Save as template",
+          title: "Save these details to reuse for the next entry like it",
+          onClick: () => {
+            const amt = amountCents == null ? 0 : amountCents;
+            onSaveTemplate({
+              desc: f.desc,
+              type: f.type,
+              amount: amt,
+              category: f.category,
+              repeats: f.repeats,
+              recurEvery: parseInt(f.recurEvery) || 1,
+              recurUnit: f.recurUnit,
+              recurDays: f.recurDays || [],
+              notes: f.notes
+            });
+            toast(`Template "${f.desc || "Untitled"}" saved${templates.some((t) => t.desc === f.desc) ? " (replaced existing)" : ""}`);
+          }
+        },
+        /* @__PURE__ */ React.createElement(Icon, { name: "save", size: 13 }),
+        /* @__PURE__ */ React.createElement("span", { className: "ef-save-template-full" }, "Save as template"),
+        /* @__PURE__ */ React.createElement("span", { className: "ef-save-template-short" }, "Template")
+      ),
+      /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: onCancel }, "Cancel"),
+      /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary entry-form-save-btn", onClick: handleSave }, "Save Entry")
+    ));
   }
-  function AddEntryModal({ show, onClose, onSave, categories, templates = [], setTemplates = null, apiKey = "", isOffline = false }) {
+  function AddEntryModal({ show, onClose, onSave, categories, templates = [], setTemplates = null, apiKey = "", isOffline = false, defaultType = "expense" }) {
     useEffect(() => {
       if (!show) return void 0;
       const h = (e) => {
@@ -11567,6 +11577,7 @@ ${text2}` }],
       EntryForm,
       {
         initial: null,
+        defaultType,
         onSave: (data) => {
           onSave(data);
           onClose();
@@ -12031,17 +12042,19 @@ ${text2}` }],
       };
     }, [active]);
   }
-  var GridPagination = ({ pageInfo, setPage, pageSize, setPageSize, label = "rows", isMobile = false }) => {
-    const { total, totalPages, safePage, start, end } = pageInfo;
+  var GridPagination = ({ pageInfo, setPage, pageSize, setPageSize, label = "rows", isMobile = false, onLoadMore }) => {
+    const { total, totalPages, safePage, start, end, hasMore } = pageInfo;
     if (total === 0) return null;
+    const info = start > 0 ? `${start + 1}–${end} of ${total} ${label}` : end >= total ? `All ${total} ${label}` : `Showing ${end} of ${total} ${label}`;
+    const more = Math.min(pageSize === "all" ? total : pageSize, total - end);
     return /* @__PURE__ */ React.createElement(
       "div",
       {
         className: "grid-pagination" + (isMobile ? " grid-pagination--mobile" : ""),
         "data-noprint": true
       },
-      /* @__PURE__ */ React.createElement("div", { className: "grid-pagination-info" }, `${start + 1}–${end} of ${total} ${label}`),
-      /* @__PURE__ */ React.createElement("div", { className: "grid-pagination-controls" }, /* @__PURE__ */ React.createElement("label", { className: "grid-pagination-size" }, "Show", /* @__PURE__ */ React.createElement(
+      /* @__PURE__ */ React.createElement("div", { className: "grid-pagination-info" }, info, onLoadMore && hasMore && /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--secondary cf-btn--compact grid-pagination-more", onClick: onLoadMore }, `Load ${more} more`)),
+      /* @__PURE__ */ React.createElement("div", { className: "grid-pagination-controls" }, /* @__PURE__ */ React.createElement("label", { className: "grid-pagination-size" }, onLoadMore || isMobile ? "At a time" : "Show", /* @__PURE__ */ React.createElement(
         "select",
         {
           value: pageSize,
@@ -13320,6 +13333,33 @@ ${list}` }],
     const isCoarsePointer = useIsCoarsePointer();
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
+    const [datePreset, setDatePreset] = useState("any");
+    const DATE_PRESETS = [
+      { value: "any", label: "Any start date" },
+      { value: "month", label: "Starts this month" },
+      { value: "30", label: "Started in the last 30 days" },
+      { value: "year", label: "Starts this year" },
+      { value: "custom", label: "Custom range…" }
+    ];
+    const applyDatePreset = (v) => {
+      setDatePreset(v);
+      const now = /* @__PURE__ */ new Date();
+      if (v === "any") {
+        setDateFrom("");
+        setDateTo("");
+      } else if (v === "month") {
+        setDateFrom(localDateStr(new Date(now.getFullYear(), now.getMonth(), 1)));
+        setDateTo(localDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
+      } else if (v === "30") {
+        setDateFrom(localDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)));
+        setDateTo(localDateStr(now));
+      } else if (v === "year") {
+        const y = activeYear || now.getFullYear();
+        setDateFrom(`${y}-01-01`);
+        setDateTo(`${y}-12-31`);
+      }
+    };
+    const presetLabel = (DATE_PRESETS.find((p) => p.value === datePreset) || DATE_PRESETS[0]).label;
     const [dragCol, setDragCol] = useState(null);
     const [dragOver, setDragOver] = useState(null);
     const [showCsvImport, setShowCsvImport] = useState(false);
@@ -13542,7 +13582,7 @@ ${list}` }],
           return /* @__PURE__ */ React.createElement("td", { key: col });
       }
     };
-    const activeFilterCount = filterCats.length + filterScheds.length + filterStatus.length + (dateFrom ? 1 : 0) + (dateTo ? 1 : 0);
+    const activeFilterCount = filterCats.length + filterScheds.length + filterStatus.length + (datePreset === "custom" ? (dateFrom ? 1 : 0) + (dateTo ? 1 : 0) : datePreset !== "any" ? 1 : 0);
     const filterControls = /* @__PURE__ */ React.createElement(
       React.Fragment,
       null,
@@ -13585,7 +13625,16 @@ ${list}` }],
       // field it names, beside the *From* input. A label that wraps its control
       // can't come apart from it, and screen readers stop needing the
       // aria-label crutch.
-      /* @__PURE__ */ React.createElement("div", { className: "entries-daterange" }, /* @__PURE__ */ React.createElement("label", { className: "entries-daterange-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "From"), /* @__PURE__ */ React.createElement(
+      /* @__PURE__ */ React.createElement("div", { className: "entries-daterange" }, /* @__PURE__ */ React.createElement("label", { className: "entries-daterange-field entries-daterange-preset" }, /* @__PURE__ */ React.createElement(
+        "select",
+        {
+          "aria-label": "Start date",
+          className: "entries-date-input",
+          value: datePreset,
+          onChange: (e) => applyDatePreset(e.target.value)
+        },
+        DATE_PRESETS.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.value, value: p.value }, p.label))
+      )), datePreset === "custom" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "entries-daterange-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "From"), /* @__PURE__ */ React.createElement(
         DateField,
         {
           "aria-label": "From",
@@ -13603,12 +13652,13 @@ ${list}` }],
           onChange: (e) => setDateTo(e.target.value),
           className: "entries-date-input"
         }
-      )), (dateFrom || dateTo) && /* @__PURE__ */ React.createElement(
+      ))), datePreset === "custom" && /* @__PURE__ */ React.createElement(
         "button",
         {
           onClick: () => {
             setDateFrom("");
             setDateTo("");
+            setDatePreset("any");
           },
           "aria-label": "Clear date range",
           title: "Clear date range",
@@ -13681,8 +13731,9 @@ ${list}` }],
           ...filterCats.map((c) => ({ k: "c:" + c, label: c, off: () => setFilterCats(filterCats.filter((x) => x !== c)) })),
           ...filterScheds.map((c) => ({ k: "s:" + c, label: c === "recurring" ? "Recurring" : "One-time", off: () => setFilterScheds(filterScheds.filter((x) => x !== c)) })),
           ...filterStatus.map((c) => ({ k: "t:" + c, label: c === "active" ? "Active" : "Historical", off: () => setFilterStatus(filterStatus.filter((x) => x !== c)) })),
-          ...dateFrom ? [{ k: "from", label: "From " + dateFrom, off: () => setDateFrom("") }] : [],
-          ...dateTo ? [{ k: "to", label: "To " + dateTo, off: () => setDateTo("") }] : []
+          ...datePreset !== "custom" && datePreset !== "any" ? [{ k: "preset", label: presetLabel, off: () => applyDatePreset("any") }] : [],
+          ...datePreset === "custom" && dateFrom ? [{ k: "from", label: "From " + friendlyDate(dateFrom, _money.locale), off: () => setDateFrom("") }] : [],
+          ...datePreset === "custom" && dateTo ? [{ k: "to", label: "To " + friendlyDate(dateTo, _money.locale), off: () => setDateTo("") }] : []
         ];
         if (!chips.length) return null;
         return /* @__PURE__ */ React.createElement("div", { className: "filter-chips", role: "group", "aria-label": "Active filters" }, chips.map((c) => /* @__PURE__ */ React.createElement("button", { key: c.k, type: "button", className: "filter-chip", onClick: c.off, "aria-label": `Remove filter: ${c.label}` }, c.label, /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", className: "filter-chip-x" }, "✕"))), chips.length > 1 && /* @__PURE__ */ React.createElement("button", { type: "button", className: "link-btn-sm", onClick: () => {
@@ -13692,6 +13743,7 @@ ${list}` }],
           setFilterStatus([]);
           setDateFrom("");
           setDateTo("");
+          setDatePreset("any");
         } }, "Clear all"));
       })(),
       isMobile && showMobileFilters && /* @__PURE__ */ React.createElement(
@@ -13718,6 +13770,7 @@ ${list}` }],
                 setFilterStatus([]);
                 setDateFrom("");
                 setDateTo("");
+                setDatePreset("any");
               },
               className: "cf-btn cf-btn--secondary cf-btn--sm"
             },
@@ -13926,7 +13979,8 @@ ${list}` }],
           pageSize: pgSize,
           setPageSize: changePageSize,
           label: "entries",
-          isMobile
+          isMobile,
+          onLoadMore: isMobile ? () => setMobileLoaded((l) => l + 1) : void 0
         }
       )),
       confirmDelEntry !== null && delTargetEnd && /* @__PURE__ */ React.createElement(
@@ -14546,7 +14600,8 @@ ${list}` }],
         pageSize: pgSize,
         setPageSize: changePageSize,
         label: "events",
-        isMobile: true
+        isMobile: true,
+        onLoadMore: () => setMobileLoaded((l) => l + 1)
       }
     ));
     const [calSelDay, setCalSelDay] = useState(null);
@@ -15750,7 +15805,9 @@ ${list}` }],
           // arbitrary days. Name the 1st of each month and the day the horizon
           // opens; everything else prints nothing.
           day: fmtDate(d, today.getFullYear()),
-          tick: i === 0 && d.getDate() <= 25 || d.getDate() === 1 ? fmtDate(d, today.getFullYear()) : "",
+          // The first tick is "Today": the curve starts from now, and a bare
+          // date there read as one more month label.
+          tick: i === 0 && d.getDate() <= 25 ? "Today" : d.getDate() === 1 ? fmtDate(d, today.getFullYear()) : "",
           date: d,
           balance: bal
         });
@@ -15790,6 +15847,7 @@ ${list}` }],
       const lowAlt = curve.reduce((m, p) => Math.min(m, p.scenario), Infinity);
       return { end: last.scenario - last.balance, low: lowAlt - lowBase, lowAlt };
     }, [scenarioEvents, curve]);
+    const curveMin = useMemo(() => curve.reduce((m, p) => Math.min(m, p.balance, "scenario" in p && typeof p.scenario === "number" ? p.scenario : Infinity), Infinity), [curve]);
     const lowPoint2 = useMemo(() => {
       if (!curve.length) return null;
       let best = 0;
@@ -15821,7 +15879,8 @@ ${list}` }],
         pageSize: pgSize,
         setPageSize: changePageSize,
         label: "events",
-        isMobile: true
+        isMobile: true,
+        onLoadMore: () => setLoaded((l) => l + 1)
       }
     ));
     return /* @__PURE__ */ React.createElement("div", { className: "cf-page forecast-page" }, /* @__PURE__ */ React.createElement(Card, { className: "mb-16 forecast-setup" }, /* @__PURE__ */ React.createElement("div", { className: "forecast-header-row" }, /* @__PURE__ */ React.createElement("span", { className: "forecast-label" }, horizon, "-Day Forecast"), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, /* @__PURE__ */ React.createElement(
@@ -15895,122 +15954,132 @@ ${list}` }],
         className: "italic-hint mt-10"
       },
       "Change an amount or drop an entry, and the comparison appears here."
-    ))), futureEvents.length > 0 && /* @__PURE__ */ React.createElement(Card, { className: "mb-16" }, /* @__PURE__ */ React.createElement("div", { className: "forecast-chart-label" }, "Projected balance, day by day"), /* @__PURE__ */ React.createElement("div", { className: "curve-chart-wrap" }, /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 240 }, /* @__PURE__ */ React.createElement(
-      AreaChart,
-      {
-        data: curve,
-        onRange: (lo, hi) => setRange([lo, hi]),
-        margin: { top: 22, right: 8, bottom: 20, left: 4 },
-        ariaLabel: `Chart of the projected balance for each of the next ${horizon} days. It opens at ${fmt(curve[0].balance)} and ends at ${fmt(curve[curve.length - 1].balance)}` + (lowPoint2 && lowPoint2.index > 0 ? `, dipping to a low of ${fmt(lowPoint2.balance)} on ${fmtDate(lowPoint2.date, null)}` : "") + `. Your alert threshold is ${fmt(alertThreshold)}.` + goalMarks.map((m) => ` The goal ${m.name} is projected to be funded on ${fmtDate(m.date, null)}.`).join("") + (scenarioDelta ? ` A second, dashed line shows the what-if scenario: it ends ${fmt(scenarioDelta.end, true)} on that, with its low at ${fmt(scenarioDelta.lowAlt)}.` : "") + " The table below lists every event behind it."
-      },
-      /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: "var(--border)" }),
-      /* @__PURE__ */ React.createElement(
-        XAxis,
+    ))), futureEvents.length > 0 && /* @__PURE__ */ React.createElement(
+      Card,
+      { className: "mb-16" },
+      /* @__PURE__ */ React.createElement("div", { className: "forecast-chart-label" }, "Projected balance, day by day"),
+      /* @__PURE__ */ React.createElement("div", { className: "curve-chart-wrap" }, /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 240 }, /* @__PURE__ */ React.createElement(
+        AreaChart,
         {
-          dataKey: "day",
-          interval: 0,
-          tickFormatter: (v, i) => curve[i] ? curve[i].tick : "",
-          tick: DASH_AXIS_TICK_X,
-          tickMargin: 4
-        }
-      ),
-      /* @__PURE__ */ React.createElement(YAxis, { tickFormatter: fmtAxisK, tick: DASH_AXIS_TICK_Y, tickMargin: 6, width: 44, fit: true }),
-      /* @__PURE__ */ React.createElement(Tooltip, { content: ChartTip }),
-      /* @__PURE__ */ React.createElement(ReferenceLine, { y: 0, stroke: "var(--red)", strokeDasharray: "4 4" }),
-      // The threshold the danger banner is counting against, drawn where the
-      // curve can be read against it rather than described underneath.
-      /* @__PURE__ */ React.createElement(
-        ReferenceLine,
+          data: curve,
+          onRange: (lo, hi) => setRange([lo, hi]),
+          margin: { top: 22, right: 8, bottom: 20, left: 4 },
+          ariaLabel: `Chart of the projected balance for each of the next ${horizon} days. It opens at ${fmt(curve[0].balance)} and ends at ${fmt(curve[curve.length - 1].balance)}` + (lowPoint2 && lowPoint2.index > 0 ? `, dipping to a low of ${fmt(lowPoint2.balance)} on ${fmtDate(lowPoint2.date, null)}` : "") + `. Your alert threshold is ${fmt(alertThreshold)}.` + goalMarks.map((m) => ` The goal ${m.name} is projected to be funded on ${fmtDate(m.date, null)}.`).join("") + (scenarioDelta ? ` A second, dashed line shows the what-if scenario: it ends ${fmt(scenarioDelta.end, true)} on that, with its low at ${fmt(scenarioDelta.lowAlt)}.` : "") + " The table below lists every event behind it."
+        },
+        /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: "var(--border)" }),
+        /* @__PURE__ */ React.createElement(
+          XAxis,
+          {
+            dataKey: "day",
+            interval: 0,
+            tickFormatter: (v, i) => curve[i] ? curve[i].tick : "",
+            tick: DASH_AXIS_TICK_X,
+            tickMargin: 4
+          }
+        ),
+        /* @__PURE__ */ React.createElement(YAxis, { tickFormatter: fmtAxisK, tick: DASH_AXIS_TICK_Y, tickMargin: 6, width: 44, fit: true }),
+        /* @__PURE__ */ React.createElement(Tooltip, { content: ChartTip }),
+        /* @__PURE__ */ React.createElement(ReferenceLine, { y: 0, stroke: "var(--red)", strokeDasharray: "4 4" }),
+        // The threshold the danger banner is counting against, drawn where the
+        // curve can be read against it rather than described underneath.
+        /* @__PURE__ */ React.createElement(
+          ReferenceLine,
+          {
+            y: alertThreshold,
+            stroke: "var(--amberInk)",
+            strokeDasharray: "5 4",
+            label: `Alert ${fmt(alertThreshold)}`
+          }
+        ),
+        goalMarks.map((m) => /* @__PURE__ */ React.createElement(
+          ReferenceLine,
+          {
+            key: "goal-" + m.id,
+            x: m.day,
+            stroke: m.behind ? "var(--amberInk)" : "var(--greenDk)",
+            strokeDasharray: "1 3",
+            label: `◎ ${m.name}`
+          }
+        )),
+        lowPoint2 && lowPoint2.index > 0 && /* @__PURE__ */ React.createElement(
+          ReferenceLine,
+          {
+            x: lowPoint2.index,
+            stroke: lowPoint2.balance < 0 ? "var(--red)" : "var(--amberInk)",
+            strokeDasharray: "2 3",
+            label: `Low ${fmt(lowPoint2.balance)} · ${fmtDate(lowPoint2.date, null)}`
+          }
+        ),
+        rangeSum && /* @__PURE__ */ React.createElement(ReferenceArea, { x1: range[0], x2: range[1], fill: "var(--primary)" }),
+        /* @__PURE__ */ React.createElement(
+          Area,
+          {
+            type: "monotone",
+            dataKey: "balance",
+            name: scenarioEvents ? "As it stands" : "Balance",
+            stroke: "var(--primary)",
+            strokeWidth: 2,
+            fill: "var(--primary)",
+            gradient: true,
+            dot: false
+          }
+        ),
+        // Drawn as a line, not a second filled area: two overlapping fills read
+        // as a third colour where they cross, which is the region that matters.
+        scenarioEvents && /* @__PURE__ */ React.createElement(
+          Line,
+          {
+            type: "monotone",
+            dataKey: "scenario",
+            name: "What-if",
+            stroke: "var(--accent)",
+            strokeWidth: 2,
+            strokeDasharray: "6 4",
+            dot: false
+          }
+        ),
+        scenarioEvents && /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 12 } })
+      ))),
+      // The threshold line is drawn only when it falls inside the range the
+      // axis spans. A household far above it never saw the line, or any word
+      // about it, so the chart's lowest stretch is placed against it here.
+      curveMin > alertThreshold && /* @__PURE__ */ React.createElement("div", { className: "hint curve-thresh-note" }, `Lowest point: ${fmt(curveMin)}, ${fmt(curveMin - alertThreshold)} above your ${fmt(alertThreshold)} alert threshold.`),
+      /* @__PURE__ */ React.createElement("div", { className: "curve-compare", "aria-live": "polite" }, !range && !comparePick ? /* @__PURE__ */ React.createElement("div", { className: "curve-compare-pick" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Drag across the chart to compare two dates, or"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "curve-compare-link", onClick: () => {
+        setComparePick(true);
+        setRange([0, curve.length - 1]);
+      } }, "pick them")) : /* @__PURE__ */ React.createElement("div", { className: "curve-compare-pick" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Comparing"), /* @__PURE__ */ React.createElement(
+        "select",
         {
-          y: alertThreshold,
-          stroke: "var(--amberInk)",
-          strokeDasharray: "5 4",
-          label: `Alert ${fmt(alertThreshold)}`
-        }
-      ),
-      goalMarks.map((m) => /* @__PURE__ */ React.createElement(
-        ReferenceLine,
+          className: "field-input curve-compare-sel",
+          "aria-label": "Compare from",
+          value: range ? Math.min(range[0], range[1]) : "",
+          onChange: (e) => {
+            const a = Number(e.target.value);
+            const b = range ? Math.max(range[0], range[1]) : curve.length - 1;
+            setRange([a, Math.max(b, a + 1)]);
+          }
+        },
+        !range && /* @__PURE__ */ React.createElement("option", { value: "" }, "From…"),
+        curve.slice(0, -1).map((p, i) => /* @__PURE__ */ React.createElement("option", { key: i, value: i }, p.day))
+      ), /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "→"), /* @__PURE__ */ React.createElement(
+        "select",
         {
-          key: "goal-" + m.id,
-          x: m.day,
-          stroke: m.behind ? "var(--amberInk)" : "var(--greenDk)",
-          strokeDasharray: "1 3",
-          label: `◎ ${m.name}`
-        }
-      )),
-      lowPoint2 && lowPoint2.index > 0 && /* @__PURE__ */ React.createElement(
-        ReferenceLine,
-        {
-          x: lowPoint2.index,
-          stroke: lowPoint2.balance < 0 ? "var(--red)" : "var(--amberInk)",
-          strokeDasharray: "2 3",
-          label: `Low ${fmt(lowPoint2.balance)} · ${fmtDate(lowPoint2.date, null)}`
-        }
-      ),
-      rangeSum && /* @__PURE__ */ React.createElement(ReferenceArea, { x1: range[0], x2: range[1], fill: "var(--primary)" }),
-      /* @__PURE__ */ React.createElement(
-        Area,
-        {
-          type: "monotone",
-          dataKey: "balance",
-          name: scenarioEvents ? "As it stands" : "Balance",
-          stroke: "var(--primary)",
-          strokeWidth: 2,
-          fill: "var(--primary)",
-          gradient: true,
-          dot: false
-        }
-      ),
-      // Drawn as a line, not a second filled area: two overlapping fills read
-      // as a third colour where they cross, which is the region that matters.
-      scenarioEvents && /* @__PURE__ */ React.createElement(
-        Line,
-        {
-          type: "monotone",
-          dataKey: "scenario",
-          name: "What-if",
-          stroke: "var(--accent)",
-          strokeWidth: 2,
-          strokeDasharray: "6 4",
-          dot: false
-        }
-      ),
-      scenarioEvents && /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 12 } })
-    ))), /* @__PURE__ */ React.createElement("div", { className: "curve-compare", "aria-live": "polite" }, !range && !comparePick ? /* @__PURE__ */ React.createElement("div", { className: "curve-compare-pick" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Drag across the chart to compare two dates, or"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "curve-compare-link", onClick: () => {
-      setComparePick(true);
-      setRange([0, curve.length - 1]);
-    } }, "pick them")) : /* @__PURE__ */ React.createElement("div", { className: "curve-compare-pick" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Comparing"), /* @__PURE__ */ React.createElement(
-      "select",
-      {
-        className: "field-input curve-compare-sel",
-        "aria-label": "Compare from",
-        value: range ? Math.min(range[0], range[1]) : "",
-        onChange: (e) => {
-          const a = Number(e.target.value);
-          const b = range ? Math.max(range[0], range[1]) : curve.length - 1;
-          setRange([a, Math.max(b, a + 1)]);
-        }
-      },
-      !range && /* @__PURE__ */ React.createElement("option", { value: "" }, "From…"),
-      curve.slice(0, -1).map((p, i) => /* @__PURE__ */ React.createElement("option", { key: i, value: i }, p.day))
-    ), /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "→"), /* @__PURE__ */ React.createElement(
-      "select",
-      {
-        className: "field-input curve-compare-sel",
-        "aria-label": "Compare to",
-        value: range ? Math.max(range[0], range[1]) : "",
-        onChange: (e) => {
-          const b = Number(e.target.value);
-          const a = range ? Math.min(range[0], range[1]) : 0;
-          setRange([Math.min(a, b - 1), b]);
-        }
-      },
-      !range && /* @__PURE__ */ React.createElement("option", { value: "" }, "To…"),
-      curve.map((p, i) => i > 0 && /* @__PURE__ */ React.createElement("option", { key: i, value: i }, p.day))
-    ), range && /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--secondary cf-btn--tiny", onClick: () => {
-      setRange(null);
-      setComparePick(false);
-    } }, "Clear")), rangeSum && /* @__PURE__ */ React.createElement("div", { className: "curve-compare-sum", "data-testid": "curve-compare" }, /* @__PURE__ */ React.createElement("div", { className: "curve-compare-head" }, /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13" }, fmt(rangeSum.start)), " → ", /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13" }, fmt(rangeSum.end)), " ", /* @__PURE__ */ React.createElement("strong", { style: { color: rangeSum.change >= 0 ? "var(--greenDk)" : "var(--red)" } }, fmt(rangeSum.change, true)), /* @__PURE__ */ React.createElement("span", { className: "txl" }, ` over ${rangeSum.days} ${rangeSum.days === 1 ? "day" : "days"}`)), /* @__PURE__ */ React.createElement("div", { className: "curve-compare-lines" }, /* @__PURE__ */ React.createElement("span", null, "In ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13 c-greenDk" }, fmt(rangeSum.moneyIn))), /* @__PURE__ */ React.createElement("span", null, "Out ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13" }, fmt(rangeSum.moneyOut))), /* @__PURE__ */ React.createElement("span", null, `${rangeSum.count} ${rangeSum.count === 1 ? "payment" : "payments"}`), /* @__PURE__ */ React.createElement("span", null, "Lowest ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13", style: { color: rangeSum.low < 0 ? "var(--red)" : rangeSum.low < alertThreshold ? "var(--amberInk)" : "var(--text)" } }, fmt(rangeSum.low)), ` on ${fmtDate(rangeSum.lowDate, null)}`), rangeSum.biggest && /* @__PURE__ */ React.createElement("span", null, "Biggest: ", /* @__PURE__ */ React.createElement("b", null, rangeSum.biggest.desc), ` ${fmt(rangeSum.biggest.amount)}`))))), /* @__PURE__ */ React.createElement("div", { className: "forecast-exportbar-row" }, /* @__PURE__ */ React.createElement(
+          className: "field-input curve-compare-sel",
+          "aria-label": "Compare to",
+          value: range ? Math.max(range[0], range[1]) : "",
+          onChange: (e) => {
+            const b = Number(e.target.value);
+            const a = range ? Math.min(range[0], range[1]) : 0;
+            setRange([Math.min(a, b - 1), b]);
+          }
+        },
+        !range && /* @__PURE__ */ React.createElement("option", { value: "" }, "To…"),
+        curve.map((p, i) => i > 0 && /* @__PURE__ */ React.createElement("option", { key: i, value: i }, p.day))
+      ), range && /* @__PURE__ */ React.createElement("button", { type: "button", className: "cf-btn cf-btn--secondary cf-btn--tiny", onClick: () => {
+        setRange(null);
+        setComparePick(false);
+      } }, "Clear")), rangeSum && /* @__PURE__ */ React.createElement("div", { className: "curve-compare-sum", "data-testid": "curve-compare" }, /* @__PURE__ */ React.createElement("div", { className: "curve-compare-head" }, /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13" }, fmt(rangeSum.start)), " → ", /* @__PURE__ */ React.createElement("span", { className: "cf-text-mono-13" }, fmt(rangeSum.end)), " ", /* @__PURE__ */ React.createElement("strong", { style: { color: rangeSum.change >= 0 ? "var(--greenDk)" : "var(--red)" } }, fmt(rangeSum.change, true)), /* @__PURE__ */ React.createElement("span", { className: "txl" }, ` over ${rangeSum.days} ${rangeSum.days === 1 ? "day" : "days"}`)), /* @__PURE__ */ React.createElement("div", { className: "curve-compare-lines" }, /* @__PURE__ */ React.createElement("span", null, "In ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13 c-greenDk" }, fmt(rangeSum.moneyIn))), /* @__PURE__ */ React.createElement("span", null, "Out ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13" }, fmt(rangeSum.moneyOut))), /* @__PURE__ */ React.createElement("span", null, `${rangeSum.count} ${rangeSum.count === 1 ? "payment" : "payments"}`), /* @__PURE__ */ React.createElement("span", null, "Lowest ", /* @__PURE__ */ React.createElement("b", { className: "cf-text-mono-13", style: { color: rangeSum.low < 0 ? "var(--red)" : rangeSum.low < alertThreshold ? "var(--amberInk)" : "var(--text)" } }, fmt(rangeSum.low)), ` on ${fmtDate(rangeSum.lowDate, null)}`), rangeSum.biggest && /* @__PURE__ */ React.createElement("span", null, "Biggest: ", /* @__PURE__ */ React.createElement("b", null, rangeSum.biggest.desc), ` ${fmt(rangeSum.biggest.amount)}`))))
+    ), /* @__PURE__ */ React.createElement("div", { className: "forecast-exportbar-row" }, /* @__PURE__ */ React.createElement(
       ExportBar,
       {
         onAdd: addEntry ? () => setShowAddEntry(true) : null,
@@ -16125,7 +16194,8 @@ ${list}` }],
         pageSize: pgSize,
         setPageSize: changePageSize,
         label: "events",
-        isMobile: true
+        isMobile: true,
+        onLoadMore: () => setLoaded((l) => l + 1)
       }
     ))));
   }
@@ -16812,6 +16882,28 @@ Fill every field of the response schema. Rules:
     ].map(({ icon, label }) => /* @__PURE__ */ React.createElement("div", { key: label, className: "ai-feature-card" }, /* @__PURE__ */ React.createElement("div", { className: "ai-feature-icon" }, /* @__PURE__ */ React.createElement(Icon, { name: icon, size: 20 })), /* @__PURE__ */ React.createElement("div", { className: "ai-feature-label" }, label)))))));
   }
 
+  // src/lib/afford.ts
+  var dayKey2 = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  function affordCheck(days, amountCents, isoDate, threshold) {
+    if (!Array.isArray(days) || !days.length || !(amountCents > 0)) return { status: "none" };
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ""));
+    if (!m) return { status: "none" };
+    const want = dayKey2(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    const start = days.findIndex((d) => dayKey2(d.date) === want);
+    if (start < 0) return { status: "outside" };
+    let low = Infinity;
+    let lowDate = days[start].date;
+    for (let i = start; i < days.length; i++) {
+      const b = days[i].balance - amountCents;
+      if (b < low) {
+        low = b;
+        lowDate = days[i].date;
+      }
+    }
+    const status = low < 0 ? "short" : low < threshold ? "tight" : "ok";
+    return { status, low, lowDate, headroom: low - threshold };
+  }
+
   // src/lib/subscriptions.ts
   var SUB_WORDS = /subscri|stream|netflix|spotify|disney|prime|apple|icloud|google one|youtube|patreon|software|saas|\bapp\b|membership|gym|club|cloud|storage|vpn|news|magazine|music|video|tv\b|internet|phone|mobile|cell|wireless/i;
   var NOT_SUB_WORDS = /grocer|food|dining|restaurant|fuel|gas\b|gasoline|petrol|transport|transit|parking|rent|mortgage|loan|tax|child ?care|daycare|tuition|allowance|savings|transfer/i;
@@ -17062,6 +17154,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       return () => window.removeEventListener("keydown", h);
     }, [showCustomize]);
     const [obDraft, setObDraft] = useState("");
+    const [affordOpen, setAffordOpen] = useState(false);
+    const [affordAmt, setAffordAmt] = useState("");
+    const [affordDate, setAffordDate] = useState(() => todayStr());
     useEffect(() => {
       if (dashHidden.charts || dashHidden.incomeRow) {
         setDashHidden((prev) => {
@@ -17481,7 +17576,33 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             title: "Low point " + fmt(runway.low.balance)
           }
         )
-      ), /* @__PURE__ */ React.createElement("div", { className: "runway-scale" }, /* @__PURE__ */ React.createElement("span", null, "Today"), /* @__PURE__ */ React.createElement("span", null, MONTHS[runway.days[45].date.getMonth()], " ", runway.days[45].date.getDate()), /* @__PURE__ */ React.createElement("span", null, MONTHS[runway.end.getMonth()], " ", runway.end.getDate())), /* @__PURE__ */ React.createElement("div", { className: "runway-note" }, runway.negative > 0 ? /* @__PURE__ */ React.createElement("span", { className: "runway-note-bad" }, "Projected overdrawn on ", runway.negative, runway.negative === 1 ? " day" : " days") : runway.under > 0 ? /* @__PURE__ */ React.createElement("span", { className: "runway-note-warn" }, runway.under, runway.under === 1 ? " day" : " days", " below your ", fmt(alertThreshold), " threshold") : /* @__PURE__ */ React.createElement("span", null, "Above your ", fmt(alertThreshold), " threshold the whole way")), runway.projectedYear !== null && /* @__PURE__ */ React.createElement("div", { className: "runway-note runway-note-projected" }, /* @__PURE__ */ React.createElement("span", null, `From Jan 1 this is projected from your repeating entries — ${runway.projectedYear} isn't set up yet.`), onAddNextYear && /* @__PURE__ */ React.createElement("button", { className: "glance-action", onClick: () => onAddNextYear() }, `Add ${runway.projectedYear}`))),
+      ), /* @__PURE__ */ React.createElement("div", { className: "runway-scale" }, /* @__PURE__ */ React.createElement("span", null, "Today"), /* @__PURE__ */ React.createElement("span", null, MONTHS[runway.days[45].date.getMonth()], " ", runway.days[45].date.getDate()), /* @__PURE__ */ React.createElement("span", null, MONTHS[runway.end.getMonth()], " ", runway.end.getDate())), /* @__PURE__ */ React.createElement("div", { className: "runway-note" }, runway.negative > 0 ? /* @__PURE__ */ React.createElement("span", { className: "runway-note-bad" }, "Projected overdrawn on ", runway.negative, runway.negative === 1 ? " day" : " days") : runway.under > 0 ? /* @__PURE__ */ React.createElement("span", { className: "runway-note-warn" }, runway.under, runway.under === 1 ? " day" : " days", " below your ", fmt(alertThreshold), " threshold") : /* @__PURE__ */ React.createElement("span", null, "Above your ", fmt(alertThreshold), " threshold the whole way")), !affordOpen ? /* @__PURE__ */ React.createElement("button", { type: "button", className: "glance-action runway-afford-open", onClick: () => setAffordOpen(true) }, "Can I afford something?") : (() => {
+        const amt = Number(String(affordAmt).replace(/[^0-9.]/g, ""));
+        const r = affordCheck(runway.days, amt > 0 ? dollarsToCents(String(amt)) : 0, affordDate, alertThreshold);
+        const today = /* @__PURE__ */ new Date();
+        const when = (d) => !d ? "" : d.toDateString() === today.toDateString() ? "today" : "on " + MONTHS[d.getMonth()] + " " + d.getDate();
+        return /* @__PURE__ */ React.createElement("div", { className: "runway-afford", role: "group", "aria-label": "Can I afford it?" }, /* @__PURE__ */ React.createElement("div", { className: "runway-afford-head" }, /* @__PURE__ */ React.createElement("span", { className: "runway-afford-title" }, "Can I afford it?"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "link-btn-sm runway-afford-close", onClick: () => {
+          setAffordOpen(false);
+          setAffordAmt("");
+        }, "aria-label": "Close the affordability check" }, "✕")), /* @__PURE__ */ React.createElement("div", { className: "runway-afford-row" }, /* @__PURE__ */ React.createElement("label", { className: "runway-afford-field" }, /* @__PURE__ */ React.createElement("span", { className: "field-label" }, "Amount"), /* @__PURE__ */ React.createElement(
+          "input",
+          {
+            className: "field-input field-input--mono",
+            inputMode: "decimal",
+            placeholder: "e.g. 450",
+            value: affordAmt,
+            autoFocus: true,
+            onChange: (e) => setAffordAmt(e.target.value)
+          }
+        )), /* @__PURE__ */ React.createElement("label", { className: "runway-afford-field" }, /* @__PURE__ */ React.createElement("span", { className: "field-label" }, "On"), /* @__PURE__ */ React.createElement(
+          DateField,
+          {
+            value: affordDate,
+            min: todayStr(),
+            onChange: (e) => setAffordDate(e.target.value || todayStr())
+          }
+        ))), /* @__PURE__ */ React.createElement("div", { className: "runway-afford-answer", "aria-live": "polite" }, r.status === "none" ? /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Enter an amount to see what it does to the next 90 days.") : r.status === "outside" ? /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Pick a day in the next 90 days.") : r.status === "ok" ? /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("strong", { className: "c-greenDk" }, "Yes."), ` Your lowest balance after it would be ${fmt(r.low)} ${when(r.lowDate)}, ${fmt(r.headroom)} above your ${fmt(alertThreshold)} threshold.`) : r.status === "tight" ? /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("strong", { className: "c-amberInk" }, "Tight."), ` You'd dip to ${fmt(r.low)} ${when(r.lowDate)}, under your ${fmt(alertThreshold)} threshold but not overdrawn.`) : /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("strong", { className: "c-red" }, "Not by then."), ` You'd be overdrawn by ${fmt(-(r.low ?? 0))} ${when(r.lowDate)}. A later day may work.`)));
+      })(), runway.projectedYear !== null && /* @__PURE__ */ React.createElement("div", { className: "runway-note runway-note-projected" }, /* @__PURE__ */ React.createElement("span", null, `From Jan 1 this is projected from your repeating entries — ${runway.projectedYear} isn't set up yet.`), onAddNextYear && /* @__PURE__ */ React.createElement("button", { className: "glance-action", onClick: () => onAddNextYear() }, `Add ${runway.projectedYear}`))),
       // The hero (review §2.2): the one number people open a budget app for,
       // at display size, with what this month nets on the plan beneath it.
       balanceToday: () => /* @__PURE__ */ React.createElement("div", { className: "glance-tile glance-hero" }, /* @__PURE__ */ React.createElement("div", { className: "glance-tile-title" }, "Balance today"), /* @__PURE__ */ React.createElement(
@@ -18604,7 +18725,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       },
       done ? "✓" : n
     );
-    const quickAdd = () => window.dispatchEvent(new CustomEvent("cf:quickadd"));
+    const quickAdd = (type = "expense") => window.dispatchEvent(new CustomEvent("cf:quickadd", { detail: { type } }));
     const firstRunPanel = entries.length === 0 && /* @__PURE__ */ React.createElement(Card, { className: "firstrun-card" }, /* @__PURE__ */ React.createElement("div", { className: "firstrun-title" }, "Welcome — let's map out your cash flow"), /* @__PURE__ */ React.createElement("div", { className: "firstrun-subtitle" }, "Three quick steps and this dashboard comes to life."), /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-14" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, stepBadge(1, openBal !== 0), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-text" }, /* @__PURE__ */ React.createElement("strong", null, "Set your opening balance"), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-hint" }, "What's in the account today?")), /* @__PURE__ */ React.createElement("span", { className: "cf-row cf-gap-8" }, /* @__PURE__ */ React.createElement(
       "input",
       {
@@ -18629,7 +18750,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         onClick: () => setYearConfigs((prev) => prev.map((yc) => yc.year === activeYear ? { ...yc, openingBalance: dollarsToCents(obDraft) } : yc))
       },
       openBal !== 0 ? "Update" : "Set"
-    ))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, stepBadge(2, false), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-text" }, /* @__PURE__ */ React.createElement("strong", null, "Add your income"), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-hint" }, "Paycheques and anything else that comes in, with how often")), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--md", onClick: quickAdd }, "+ Add income")), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, stepBadge(3, false), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-text" }, /* @__PURE__ */ React.createElement("strong", null, "Add your bills"), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-hint" }, "Rent, utilities, loans — recurring entries fill the whole year")), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--md", onClick: quickAdd }, "+ Add bills"))), /* @__PURE__ */ React.createElement("div", { className: "firstrun-footer" }, /* @__PURE__ */ React.createElement("span", { className: "firstrun-footer-text" }, "Just looking around? Load clearly-marked fictional data — one tap removes it again."), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--md", onClick: loadSampleData }, "Load sample data")));
+    ))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, stepBadge(2, false), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-text" }, /* @__PURE__ */ React.createElement("strong", null, "Add your income"), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-hint" }, "Paycheques and anything else that comes in, with how often")), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--md", onClick: () => quickAdd("income") }, "+ Add income")), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, stepBadge(3, false), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-text" }, /* @__PURE__ */ React.createElement("strong", null, "Add your bills"), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-hint" }, "Rent, utilities, loans — recurring entries fill the whole year")), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--md", onClick: () => quickAdd("expense") }, "+ Add bills"))), /* @__PURE__ */ React.createElement("div", { className: "firstrun-footer" }, /* @__PURE__ */ React.createElement("span", { className: "firstrun-footer-text" }, "Just looking around? Load clearly-marked fictional data — one tap removes it again."), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--md", onClick: loadSampleData }, "Load sample data")));
     return /* @__PURE__ */ React.createElement(
       "div",
       { className: "cf-page dash-wrap dash-page" },
@@ -18951,7 +19072,14 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             i += 1;
           }
         }
-        const foot = /* @__PURE__ */ React.createElement("div", { key: "dash-foot", className: "dash-foot dash-customize-row", "data-noprint": true }, view === "today" && entries.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "dash-foot-reports", onClick: () => setTab("reports") }, `Reports — charts and ${activeYear} at a glance ›`), entries.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "dash-foot-customize", onClick: () => setShowCustomize(true) }, "⚙ Customize"));
+        const foot = /* @__PURE__ */ React.createElement(
+          "div",
+          { key: "dash-foot", className: "dash-foot dash-customize-row", "data-noprint": true },
+          // A doorway with something behind it: the year's totals and where
+          // most of it goes, rather than a bare link that read as unfinished.
+          view === "today" && entries.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "dash-foot-reports", onClick: () => setTab("reports") }, /* @__PURE__ */ React.createElement("span", { className: "dash-foot-reports-title" }, "Reports ›"), /* @__PURE__ */ React.createElement("span", { className: "dash-foot-reports-sub" }, `${activeYear}: ${fmt(totalIncome)} in · ${fmt(totalExpense)} out`, catTotals.length > 0 && ` · most on ${catTotals[0][0]}`)),
+          entries.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "dash-foot-customize", onClick: () => setShowCustomize(true) }, view === "today" ? "⚙ Customize Today" : "⚙ Customize")
+        );
         return [...rows, foot];
       })()
     );
@@ -20451,21 +20579,22 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           years: [.../* @__PURE__ */ new Set([...(yearConfigs || []).map((yc) => Number(yc.year)), (/* @__PURE__ */ new Date()).getFullYear()])].sort()
         }
       ) },
-      reset: { title: "Target budget reset", value: () => String(activeYear), render: () => /* @__PURE__ */ React.createElement(
+      reset: { title: "Envelope targets from your plan", value: () => String(activeYear), render: () => /* @__PURE__ */ React.createElement(
         Card,
         {
           id: "sec-reset",
           className: "mb-20"
         },
-        /* @__PURE__ */ React.createElement(SectionTitle, null, "Target Budget Reset — ", activeYear),
-        /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmTgtReset(true), className: "reset-targets-btn" }, "↺ Reset Targets to Actuals"),
+        /* @__PURE__ */ React.createElement(SectionTitle, null, "Envelope targets from your plan — ", activeYear),
+        /* @__PURE__ */ React.createElement("p", { className: "hint mb-12" }, `Sets every envelope's target, month by month, to what your entries plan to spend in that category in ${activeYear}. A quick starting point when you're new to envelopes; you can undo it straight after.`),
+        /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmTgtReset(true), className: "reset-targets-btn" }, "↺ Set targets to what's planned"),
         /* @__PURE__ */ React.createElement("div", { role: "status", "aria-live": "polite" }, tgtResetMsg && /* @__PURE__ */ React.createElement("div", { className: "success-text-mt10" }, tgtResetMsg)),
         confirmTgtReset && /* @__PURE__ */ React.createElement(
           ConfirmDialog,
           {
             title: `Reset all ${activeYear} targets?`,
             message: `This replaces every monthly budget target for ${activeYear} with the actual expense totals per category for each month. Existing targets for ${activeYear} will be overwritten. Other years are unaffected.`,
-            confirmLabel: "Reset Targets",
+            confirmLabel: "Set targets",
             onConfirm: () => {
               const prevTargets = budgetTargets;
               const byMonthCat = {};
@@ -21283,7 +21412,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const [password, setPassword] = useState("");
     const [remember, setRemember] = useState(() => {
       try {
-        return !!localStorage.getItem("cf_saved_email");
+        if (localStorage.getItem("cf_saved_email")) return true;
+        return !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
       } catch (e) {
         return false;
       }
@@ -21361,102 +21491,101 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     if (!configured) {
       return /* @__PURE__ */ React.createElement("div", { className: "household-onboard-wrap text-center" }, /* @__PURE__ */ React.createElement("img", { src: LOGO_SRC, alt: "CashFlow", className: "login-notconfigured-logo" }), /* @__PURE__ */ React.createElement("div", { className: "login-notconfigured-title" }, "Supabase isn't configured yet"), /* @__PURE__ */ React.createElement("div", { className: "login-notconfigured-desc" }, "Create a free project at supabase.com, run supabase/schema.sql in its SQL editor, then paste your project URL and anon key into src/lib/supabase-config.js and rebuild."));
     }
-    return /* @__PURE__ */ React.createElement("div", { className: "household-onboard-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "household-onboard-inner" }, /* @__PURE__ */ React.createElement("div", { className: "login-header" }, /* @__PURE__ */ React.createElement("img", { src: LOGO_SRC, alt: "CashFlow", className: "household-onboard-logo" }), /* @__PURE__ */ React.createElement("div", { className: "household-onboard-email" }, "Personal budget & cash flow tracker")), /* @__PURE__ */ React.createElement("div", { className: "household-onboard-card" }, /* @__PURE__ */ React.createElement("div", { className: "household-onboard-title" }, mode === "signin" ? "Sign in to your account" : mode === "signup" ? "Create your account" : "Reset your password"), mode !== "forgot" && /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-6 justify-center mb-20" }, /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        onClick: () => {
-          setMode("signin");
-          setError("");
-          setInfo("");
-        },
-        className: "household-mode-btn",
-        style: {
-          background: mode === "signin" ? "var(--stripe)" : "transparent",
-          color: mode === "signin" ? "var(--text)" : "var(--textLt)"
-        }
-      },
-      "Sign in"
-    ), /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        onClick: () => {
-          setMode("signup");
-          setError("");
-          setInfo("");
-        },
-        className: "household-mode-btn",
-        style: {
-          background: mode === "signup" ? "var(--stripe)" : "transparent",
-          color: mode === "signup" ? "var(--text)" : "var(--textLt)"
-        }
-      },
-      "Create account"
-    )), mode === "forgot" && /* @__PURE__ */ React.createElement("div", { className: "household-onboard-subtitle mb-16" }, "Enter the email on your account and we'll send you a link to reset your password."), /* @__PURE__ */ React.createElement("div", { className: "mb-16" }, /* @__PURE__ */ React.createElement("label", { className: "auth-field-label" }, "Email address"), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        type: "email",
-        autoComplete: "email",
-        autoFocus: mode === "forgot",
-        value: email,
-        onChange: (e) => {
-          setEmail(e.target.value);
-          setError("");
-        },
-        onKeyDown: (e) => {
-          if (mode === "forgot") {
-            if (e.key === "Enter") attemptLogin();
-            return;
+    return /* @__PURE__ */ React.createElement("div", { className: "household-onboard-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "household-onboard-inner" }, /* @__PURE__ */ React.createElement("div", { className: "login-header" }, /* @__PURE__ */ React.createElement("img", { src: LOGO_SRC, alt: "CashFlow", className: "household-onboard-logo" }), /* @__PURE__ */ React.createElement("div", { className: "household-onboard-email" }, "Personal budget & cash flow tracker")), /* @__PURE__ */ React.createElement(
+      "div",
+      { className: "household-onboard-card" },
+      /* @__PURE__ */ React.createElement("div", { className: "household-onboard-title" }, mode === "signin" ? "Sign in to your account" : mode === "signup" ? "Create your account" : "Reset your password"),
+      // One full-width switch rather than two loose words: the two modes
+      // read as plain text and the second was easy to miss.
+      mode !== "forgot" && /* @__PURE__ */ React.createElement(
+        Segmented,
+        {
+          label: "Sign in or create an account",
+          className: "login-mode mb-20",
+          value: mode,
+          options: [{ value: "signin", label: "Sign in" }, { value: "signup", label: "Create account" }],
+          onChange: (v) => {
+            setMode(v);
+            setError("");
+            setInfo("");
           }
-          return e.key === "Enter" && document.getElementById("pw-input")?.focus();
-        },
-        placeholder: "your@email.com",
-        className: "auth-input"
-      }
-    )), mode !== "forgot" && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "auth-field-label" }, "Password"), /* @__PURE__ */ React.createElement("div", { className: "relative" }, /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        id: "pw-input",
-        type: showPw ? "text" : "password",
-        autoComplete: mode === "signin" ? "current-password" : "new-password",
-        value: password,
-        onChange: (e) => {
-          setPassword(e.target.value);
-          setError("");
-        },
-        onKeyDown: (e) => e.key === "Enter" && attemptLogin(),
-        placeholder: mode === "signin" ? "Enter your password" : "At least 8 characters",
-        className: "auth-input auth-input--pw"
-      }
-    ), /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        onClick: () => setShowPw((v) => !v),
-        "aria-label": showPw ? "Hide password" : "Show password",
-        className: "auth-pw-toggle"
-      },
-      /* @__PURE__ */ React.createElement(Icon, { name: showPw ? "eye-off" : "eye", size: 17 })
-    ))), mode === "signin" && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: goToForgot, className: "ai-settings-link" }, "Forgot password?")), mode !== "forgot" && /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 mb-20" }, /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        type: "checkbox",
-        id: "remember-chk",
-        checked: remember,
-        onChange: (e) => setRemember(e.target.checked),
-        className: "remember-checkbox"
-      }
-    ), /* @__PURE__ */ React.createElement("label", { htmlFor: "remember-chk", className: "remember-label" }, "Remember my email")), error && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm mb-16", "data-tone": "critical", role: "alert" }, error), /* @__PURE__ */ React.createElement("div", { role: "status", "aria-live": "polite" }, info && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm mb-16", "data-tone": "good", role: "status" }, info)), /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        onClick: attemptLogin,
-        disabled: loading,
-        className: "auth-submit-btn",
-        style: {
-          cursor: loading ? "wait" : "pointer",
-          opacity: loading ? 0.7 : 1
         }
-      },
-      loading ? mode === "signin" ? "Signing in…" : mode === "signup" ? "Creating account…" : "Sending reset link…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"
-    ), mode === "forgot" && /* @__PURE__ */ React.createElement("div", { className: "mt-14 text-center" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: backToSignIn, className: "ai-settings-link" }, "← Back to sign in"))), mode !== "forgot" && /* @__PURE__ */ React.createElement("div", { className: "login-footer-note" }, "Your data is private to your household.", /* @__PURE__ */ React.createElement("br", null), "Family members can join your household with an invite code after signing in.")));
+      ),
+      mode === "forgot" && /* @__PURE__ */ React.createElement("div", { className: "household-onboard-subtitle mb-16" }, "Enter the email on your account and we'll send you a link to reset your password."),
+      /* @__PURE__ */ React.createElement("div", { className: "mb-16" }, /* @__PURE__ */ React.createElement("label", { className: "auth-field-label" }, "Email address"), /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          type: "email",
+          autoComplete: "email",
+          autoFocus: mode === "forgot",
+          value: email,
+          onChange: (e) => {
+            setEmail(e.target.value);
+            setError("");
+          },
+          onKeyDown: (e) => {
+            if (mode === "forgot") {
+              if (e.key === "Enter") attemptLogin();
+              return;
+            }
+            return e.key === "Enter" && document.getElementById("pw-input")?.focus();
+          },
+          placeholder: "your@email.com",
+          className: "auth-input"
+        }
+      )),
+      mode !== "forgot" && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "auth-field-label" }, "Password"), /* @__PURE__ */ React.createElement("div", { className: "relative" }, /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          id: "pw-input",
+          type: showPw ? "text" : "password",
+          autoComplete: mode === "signin" ? "current-password" : "new-password",
+          value: password,
+          onChange: (e) => {
+            setPassword(e.target.value);
+            setError("");
+          },
+          onKeyDown: (e) => e.key === "Enter" && attemptLogin(),
+          placeholder: mode === "signin" ? "Enter your password" : "At least 8 characters",
+          className: "auth-input auth-input--pw"
+        }
+      ), /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          onClick: () => setShowPw((v) => !v),
+          "aria-label": showPw ? "Hide password" : "Show password",
+          className: "auth-pw-toggle"
+        },
+        /* @__PURE__ */ React.createElement(Icon, { name: showPw ? "eye-off" : "eye", size: 17 })
+      ))),
+      mode === "signin" && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: goToForgot, className: "ai-settings-link" }, "Forgot password?")),
+      mode !== "forgot" && /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 mb-20" }, /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          type: "checkbox",
+          id: "remember-chk",
+          checked: remember,
+          onChange: (e) => setRemember(e.target.checked),
+          className: "remember-checkbox"
+        }
+      ), /* @__PURE__ */ React.createElement("label", { htmlFor: "remember-chk", className: "remember-label" }, "Remember my email")),
+      error && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm mb-16", "data-tone": "critical", role: "alert" }, error),
+      /* @__PURE__ */ React.createElement("div", { role: "status", "aria-live": "polite" }, info && /* @__PURE__ */ React.createElement("div", { className: "notice notice--sm mb-16", "data-tone": "good", role: "status" }, info)),
+      /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          onClick: attemptLogin,
+          disabled: loading,
+          className: "auth-submit-btn",
+          style: {
+            cursor: loading ? "wait" : "pointer",
+            opacity: loading ? 0.7 : 1
+          }
+        },
+        loading ? mode === "signin" ? "Signing in…" : mode === "signup" ? "Creating account…" : "Sending reset link…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"
+      ),
+      mode === "forgot" && /* @__PURE__ */ React.createElement("div", { className: "mt-14 text-center" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: backToSignIn, className: "ai-settings-link" }, "← Back to sign in"))
+    ), mode !== "forgot" && /* @__PURE__ */ React.createElement("div", { className: "login-footer-note" }, "Your data is private to your household.", /* @__PURE__ */ React.createElement("br", null), "Family members can join your household with an invite code after signing in.")));
   }
   function LockScreen({ sessionUser, onUnlock, onSignOut }) {
     const [hasBiometric] = useState(() => !!getBiometricCredId(sessionUser.id));
@@ -23557,7 +23686,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { p: "Marking a row paid is a tick-off; it does not change any amount. Recording a different figure is a separate step, and it deliberately does not touch next month's plan." },
         { steps: [
           ["Open the occurrence", "Click the row in the List grid — or right-click it (long-press on a phone, or the ⋮ button) and choose Edit this occurrence."],
-          ["Fill in Amount paid", "Leave it blank and the occurrence counts as paid exactly as scheduled. Fill it in and your running balance and Envelopes use the real figure."],
+          ["Paid a different amount?", "Leave it blank and the occurrence counts as paid exactly as scheduled. Fill it in and your running balance and Envelopes use the real figure."],
           ["Save", "Only that date changes. The entry still says what you expect to pay, so next month is unaffected."]
         ] },
         { p: "You → Audit lists the twenty most recent overrides, each with a one-click revert, if you want to check or undo what has been changed. In a household with more than one member each one names who made it, and the occurrence editor says so too — so “who moved the rent to the 3rd?” has an answer. Entries carry their author the same way; open one and the form says who added it. Changes made before this existed have no author recorded and simply show nothing." },
@@ -23641,7 +23770,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { sub: "Reconciling to your bank" },
         { p: "Every balance in the app is projected: the year's opening balance, plus everything scheduled since. Reality drifts from that — cash spent, a rounding, a purchase nobody entered — so Today's “Balance today” tile has a Reconcile link. Enter what your account actually shows and the difference is recorded as a dated adjustment on today." },
         { p: "The adjustment is a transfer, not an expense, so it moves the balance without counting as spending: it stays out of your income and expense totals, out of Envelopes and out of the category charts. It sits in the ledger on the day you made it and can be deleted like any other entry. Reconciling this way is why you never have to go back and edit January's opening balance, which would rewrite every month behind it." },
-        { p: "To record that a bill actually cost something different, open Edit this occurrence and fill in Amount paid. Leaving it blank means “paid as scheduled”. An actual updates your running balance and Envelopes totals without editing the plan, so next month still shows the amount you expect to pay." },
+        { p: "To record that a bill actually cost something different, open Edit this occurrence, choose Paid a different amount? and fill in Amount paid. Leaving it blank means “paid as scheduled”. An actual updates your running balance and Envelopes totals without editing the plan, so next month still shows the amount you expect to pay." },
         { sub: "Getting entries in faster" },
         { defs: [
           ["Templates", "Save a filled-in entry form as a template from the form's ⋯ menu, then reuse it. Settings → Templates lists what you have saved."],
@@ -23792,7 +23921,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["Manage Categories", "Add, rename, recolour, reorder and remove categories. Renaming applies to new entries; existing entries keep the category name they were saved with."],
           ["Statutory Holidays", "The dates behind the payroll deposit marker, one budget year at a time. A year starts from British Columbia's rules — marked “built-in” — and switches to a list of your own the moment you add, edit or remove a date. “Fetch from canada-holidays.ca” pulls that year's published dates on demand, keeping anything you added by hand and replacing the rest; “Reset to built-in” throws the stored list away and goes back to the rules. The list is part of your household data, so it syncs and is included in a backup."],
           ["Security", "Auto-lock hides the app behind a lock screen after 5, 15 or 30 minutes in the background. On a phone that supports it you can unlock with your fingerprint or face instead of your password; the registration is per device."],
-          ["Target Budget Reset", "Sets every category's monthly target to the expenses already scheduled for that month. It overwrites all existing targets for the year — a starting point to fine-tune, not an undoable tweak."],
+          ["Envelope targets from your plan", "Sets every category's monthly target to the expenses already scheduled for that month. It overwrites all existing targets for the year — a starting point to fine-tune. Undo is offered straight after."],
           ["Danger Zone", "Clears this device's local cache. Data in Supabase is not affected and the app reloads from the cloud straight after; on a device with no cloud sync this is not recoverable."]
         ] },
         { sub: "Household" },
@@ -26397,7 +26526,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     categories: "Categories",
     money: "Currency & format",
     holidays: "Statutory holidays",
-    reset: "Target budget reset",
+    reset: "Envelope targets from your plan",
     appearance: "Appearance",
     threshold: "Alert threshold",
     notifications: "Notifications",
@@ -26410,9 +26539,28 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     security: "Security",
     danger: "Danger zone"
   };
-  function rankCommands(cmds, query) {
+  var RECENT_KEY = "cf_palette_recent";
+  var RECENT_MAX = 5;
+  function readRecent() {
+    try {
+      const v = JSON.parse(safeStorage.get(RECENT_KEY) || "[]");
+      return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, RECENT_MAX) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function rememberRecent(id, prev = readRecent()) {
+    const next = [id, ...prev.filter((x) => x !== id)].slice(0, RECENT_MAX);
+    safeStorage.set(RECENT_KEY, JSON.stringify(next));
+    return next;
+  }
+  function rankCommands(cmds, query, recent = []) {
     const q = query.trim().toLowerCase();
-    if (!q) return cmds.filter((c) => c.group !== "Entries");
+    if (!q) {
+      const recentCmds = recent.map((id) => cmds.find((c) => c.id === id)).filter((c) => !!c).map((c) => ({ ...c, group: "Recent" }));
+      const shown = new Set(recentCmds.map((c) => c.id));
+      return [...recentCmds, ...cmds.filter((c) => c.group !== "Entries" && !shown.has(c.id))];
+    }
     const words = q.split(/\s+/);
     const scored = [];
     for (const c of cmds) {
@@ -26485,6 +26633,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       Object.entries(youTitles).forEach(([s, t]) => place("you/" + s, "Settings · " + t, "you", s));
       place("help", "Help", "help");
       out.push({ id: "do:add", label: "Add an entry…", group: "Do", hint: "N", run: () => window.dispatchEvent(new CustomEvent("cf:quickadd")) });
+      out.push({ id: "do:add-income", label: "Add income…", group: "Do", run: () => window.dispatchEvent(new CustomEvent("cf:quickadd", { detail: { type: "income" } })) });
+      out.push({ id: "do:add-transfer", label: "Add a transfer…", group: "Do", run: () => window.dispatchEvent(new CustomEvent("cf:quickadd", { detail: { type: "transfer" } })) });
       out.push({ id: "do:ask", label: "Ask your budget…", group: "Do", run: () => {
         try {
           sessionStorage.setItem("cf_ask_focus", "1");
@@ -26507,13 +26657,15 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       });
       return out;
     }, [years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, toggleDark, findEntry]);
-    const results = useMemo(() => rankCommands(commands, q).slice(0, 12), [commands, q]);
+    const [recent, setRecent] = useState(() => readRecent());
+    const results = useMemo(() => rankCommands(commands, q, recent).slice(0, 12), [commands, q, recent]);
     useEffect(() => setSel(0), [q]);
     if (!open2) return null;
     const run = (c) => {
       if (!c) return;
       setOpen(false);
       returnFocus.current = null;
+      setRecent(rememberRecent(c.id, recent));
       c.run();
     };
     const onKeyDown = (e) => {
@@ -26807,6 +26959,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const [aiApiKey, setAiApiKey] = useLS("cf_ai_key", "");
     const { tab, setTab, flowSub, setFlowSub, planSub, setPlanSub, youSub, setYouSub } = useRoute();
     const [showQuickAdd, setShowQuickAdd] = useState(false);
+    const [quickAddType, setQuickAddType] = useState("expense");
     useDialogFocus();
     const isOffline = useOnlineStatus();
     const [, setAiProxyReady] = useState(false);
@@ -26947,7 +27100,11 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       return () => mq.removeEventListener("change", handler);
     }, []);
     useEffect(() => {
-      const h = () => setShowQuickAdd(true);
+      const h = (e) => {
+        const t = e.detail?.type;
+        setQuickAddType(t === "income" || t === "transfer" ? t : "expense");
+        setShowQuickAdd(true);
+      };
       window.addEventListener("cf:quickadd", h);
       try {
         if (new URLSearchParams(location.search).get("add") === "1") {
@@ -27025,6 +27182,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         AddEntryModal,
         {
           show: showQuickAdd,
+          defaultType: quickAddType,
           onClose: () => setShowQuickAdd(false),
           onSave: addEntry,
           categories,

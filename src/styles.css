@@ -253,7 +253,7 @@
              LIGHT/DARK mirror in app-data.js, which is keyed that way. */
           --inkOnDanger:#FFFFFF;
           --inkOnSuccess:#FFFFFF;
-          /* White at six strengths, for ink and hairlines on the dark
+          /* White at seven strengths, for ink and hairlines on the dark
              chrome (header, footer, sign-in, sheets, chart tooltips), which
              is dark in both themes. Literal values: these are the bottom of
              the chain. They once read `--on-dark-30:var(--on-dark-30)` — a
@@ -262,7 +262,7 @@
              dark green. tests/theme-tokens.mjs now fails on any cycle. */
           --on-dark-08:rgba(255,255,255,0.08); --on-dark-16:rgba(255,255,255,0.16);
           --on-dark-30:rgba(255,255,255,0.30); --on-dark-45:rgba(255,255,255,0.45);
-          --on-dark-60:rgba(255,255,255,0.60); --on-dark-85:rgba(255,255,255,0.85);
+          --on-dark-60:rgba(255,255,255,0.60); --on-dark-70:rgba(255,255,255,0.70); --on-dark-85:rgba(255,255,255,0.85);
           /* Scrims and the shadow ink used by the handful of bespoke,
              directional box-shadows the --shadow* tokens do not cover. These
              keep one value across both themes, as they did before; making
@@ -671,7 +671,7 @@
           cursor:pointer;color:var(--ink-on-accent);transition:all var(--dur-base);}
         .header-search{display:flex;align-items:center;gap:var(--space-6);background:var(--on-dark-08);
           border-radius:var(--radius-20);padding:var(--space-6) var(--space-12);border:1px solid var(--on-dark-16);}
-        .header-search-icon{color:var(--on-dark-45);flex-shrink:0;}
+        .header-search-icon{color:var(--on-dark-70);flex-shrink:0;}
         /* Offline chip. Amber rather than red: being offline is a state to
            know about, not a failure — the edit is safely on the device. Sits
            in the header cluster so it survives the ≤900px breakpoint that
@@ -691,6 +691,9 @@
           color:var(--ink-on-accent);width:130px;caret-color:var(--amberInk);
           transition:width var(--dur-base) var(--ease-default);}
         .header-search:focus-within .header-search-input{width:230px;}
+        /* The browser's default placeholder grey fell under 4.5:1 on the dark
+           header. White at 70% clears it in both themes (60% is 4.4:1 in light). */
+        .header-search-input::placeholder{color:var(--on-dark-70);opacity:1;}
         .header-search-clear{background:transparent;border:none;cursor:pointer;
           color:var(--on-dark-60);font-size:var(--fs-md);padding:0;line-height:1;}
         .alert-bell-btn{position:relative;border:1px solid;border-radius:var(--radius-8);width:36px;height:36px;
@@ -887,8 +890,6 @@
         .household-onboard-title{font-size:var(--fs-2xl);font-weight:700;color:var(--text);margin-bottom:var(--space-8);text-align:center;}
         .household-onboard-subtitle{font-size:var(--fs-sm);color:var(--textMid);text-align:center;
           margin-bottom:var(--space-20);line-height:1.5;}
-        .household-mode-btn{font-size:var(--fs-xs);font-weight:600;padding:var(--space-4) var(--space-10);border-radius:var(--radius-6);
-          border:none;cursor:pointer;}
         .household-onboard-error{margin-top:var(--space-8);margin-bottom:var(--space-8);}
         .household-submit-btn{width:100%;font-family:var(--font-ui);font-size:var(--fs-lg);font-weight:700;
           padding:var(--space-12);border-radius:var(--radius-8);border:none;background:var(--primary);color:var(--ink-on-accent);
@@ -963,8 +964,9 @@
         .login-notconfigured-title{color:var(--ink-on-accent);font-size:var(--fs-lg);font-weight:600;margin-bottom:var(--space-8);}
         .login-notconfigured-desc{color:var(--on-dark-60);font-size:var(--fs-sm);max-width:360px;line-height:1.6;}
         .login-header{text-align:center;margin-bottom:36px;}
-        .auth-field-label{display:block;font-size:var(--fs-xs);font-weight:600;color:var(--textMid);
-          text-transform:uppercase;letter-spacing:0.08em;margin-bottom:var(--space-6);}
+        /* Sentence case, like every other form label: the letter-spaced
+           capitals are kept for section headings. */
+        .auth-field-label{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--textMid);margin-bottom:var(--space-6);}
         .auth-input{width:100%;font-family:var(--font-ui);font-size:var(--fs-lg);padding:var(--space-10) var(--space-14);
           border:1.5px solid var(--border);border-radius:var(--radius-8);background:var(--inputBg);color:var(--text);
           outline:none;box-sizing:border-box;}
@@ -1045,6 +1047,8 @@
         .segmented-btn{appearance:none;border:0;background:transparent;color:var(--textMid);font:inherit;font-size:var(--fs-sm);font-weight:600;
           padding:var(--space-8) var(--space-16);border-radius:var(--radius-8);cursor:pointer;min-height:36px;transition:background var(--dur-base),color var(--dur-base),box-shadow var(--dur-base);}
         .segmented-btn:hover{color:var(--text);}
+        .segmented.login-mode{display:flex;width:100%;}
+        .segmented.login-mode .segmented-btn{flex:1 1 0;}
         .segmented-btn.is-on{background:var(--bgCard);color:var(--text);box-shadow:var(--shadowSm);}
         .ef-amount-wrap{position:relative;display:flex;align-items:center;}
         .ef-amount-sym{position:absolute;left:var(--space-14);font-size:var(--fs-5xl);font-weight:600;color:var(--textLt);pointer-events:none;}
@@ -1072,9 +1076,6 @@
         .ef-chip:hover{border-color:var(--primary);color:var(--text);}
         .ef-chip.is-on{background:var(--primary);border-color:var(--primary);color:#fff;}
         .ef-schedule-chips + .recur-summary-chip{display:block;font-family:var(--font-ui);font-size:var(--fs-sm);}
-        .ef-more-btn{appearance:none;margin-right:auto;min-width:44px;min-height:40px;border-radius:var(--radius-8);border:1px solid var(--border);background:transparent;
-          color:var(--textMid);font-size:var(--fs-xl);line-height:1;cursor:pointer;}
-        .ef-more-btn:hover{color:var(--text);border-color:var(--textLt);}
         .ef-save-template-short{display:none;}
         .ef-save-template{font-size:var(--fs-xs);font-weight:600;padding:var(--space-10) var(--space-14);border-radius:var(--radius-8);border:1px dashed var(--border);cursor:pointer;margin-right:auto;background:transparent;color:var(--textMid);display:inline-flex;align-items:center;gap:var(--space-6);}
         .csv-title{font-size:var(--fs-lg);font-weight:700;color:var(--text);}
@@ -1180,6 +1181,8 @@
         .entries-daterange{display:flex;align-items:flex-end;gap:var(--space-8);flex-wrap:nowrap;flex-shrink:0;}
         .entries-daterange-field{display:flex;flex-direction:column;gap:var(--space-4);min-width:0;flex:1 1 130px;}
         .entries-daterange-field .entries-date-input{width:100%;}
+        .entries-daterange-preset{flex:0 1 auto;}
+        select.entries-date-input{min-height:34px;cursor:pointer;}
         /* The placeholder is deliberately empty unless a header search is
            active, which left this as an unlabelled empty pill — the aria-label
            covers screen readers but sighted users got no cue at all. The
@@ -1559,7 +1562,11 @@
         .budget-card-checkbtn{flex-shrink:0;margin-top:var(--space-2);width:22px;height:22px;border-radius:var(--radius-6);cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-on-accent);font-size:var(--fs-sm);line-height:1;}
         .budget-card-menu-btn{margin-top:var(--space-2);margin-left:calc(var(--space-6) * -1);}
         .budget-day-cell{padding:var(--space-8) var(--space-6) var(--space-8) var(--space-8);white-space:nowrap;cursor:grab;touch-action:none;user-select:none;vertical-align:middle;}
-        .drag-dots{opacity:0.3;font-size:var(--fs-3xs);margin-left:var(--space-2);}
+        /* The grip that says a row can be dragged to another day. Always on,
+           it read as part of the date ("13 ⠿"); now it shows with the row
+           under the pointer or holding focus. */
+        .drag-dots{opacity:0;font-size:var(--fs-3xs);margin-left:var(--space-2);transition:opacity var(--dur-fast) var(--ease-default);}
+        tr:hover .drag-dots,tr:focus-within .drag-dots{opacity:0.45;}
         .budget-desc-td{font-size:var(--fs-sm);padding:var(--space-8) var(--space-14);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .attach-indicator{margin-left:var(--space-6);display:inline-flex;}
         .override-mark{margin-left:var(--space-6);font-size:var(--fs-3xs);color:var(--amberInk);font-weight:700;}
@@ -2150,6 +2157,7 @@
         .keypad-key--op{background:var(--inputBg);color:var(--text);font-size:var(--fs-xl);}
         .keypad-key--quiet{font-size:var(--fs-sm);color:var(--textMid);}
         .keypad-key--done{background:var(--primary);border-color:var(--primary);color:var(--ink-on-accent);font-size:var(--fs-md);}
+        .curve-thresh-note{margin:var(--space-2) 0 var(--space-8);font-size:var(--fs-xs);color:var(--textMid);}
         .curve-compare{margin-bottom:var(--space-4);display:flex;flex-direction:column;gap:var(--space-8);}
         .curve-compare-pick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6) var(--space-8);}
         .field-input.curve-compare-sel{width:auto;min-width:7rem;padding:var(--space-6) var(--space-8);}
@@ -2573,6 +2581,8 @@
           border:1px solid color-mix(in srgb, var(--border) 60%, transparent);border-radius:var(--radius-16);
           background:var(--bgCard);box-shadow:var(--shadowCard);color:var(--primaryInk);font:inherit;
           font-size:var(--fs-sm);font-weight:600;cursor:pointer;}
+        .dash-foot-reports-title{display:block;}
+        .dash-foot-reports-sub{display:block;margin-top:var(--space-2);font-size:var(--fs-xs);font-weight:400;color:var(--textMid);}
         .dash-foot-customize{flex:0 0 auto;min-height:44px;padding:var(--space-12) var(--space-16);
           border:1px solid var(--border);border-radius:var(--radius-10);background:transparent;
           color:var(--textMid);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer;
@@ -2672,6 +2682,15 @@
         .runway-note{margin-top:var(--space-8);font-size:var(--fs-sm);color:var(--textMid);}
         .runway-note-warn{color:var(--amberInk);font-weight:600;}
         .runway-note-bad{color:var(--red);font-weight:600;}
+        /* "Can I afford it?" inside the 90-day card. */
+        .runway-afford-open{margin-top:var(--space-8);}
+        .runway-afford{margin-top:var(--space-12);padding-top:var(--space-12);border-top:1px solid var(--border);}
+        .runway-afford-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-10);}
+        .runway-afford-field{display:flex;flex-direction:column;flex:1 1 150px;max-width:220px;min-width:0;}
+        .runway-afford-field .field-label{margin-bottom:var(--space-4);}
+        .runway-afford-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-8);}
+        .runway-afford-title{font-size:var(--fs-sm);font-weight:600;color:var(--text);}
+        .runway-afford-answer{margin-top:var(--space-10);font-size:var(--fs-sm);color:var(--text);}
         .runway-note-projected{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-4) var(--space-12);}
         .runway-note-projected .glance-action{margin-top:0;font-size:var(--fs-sm);}
         /* KPI stat card */
@@ -2938,7 +2957,7 @@
         /* Mobile has no Prev/Next (infinite scroll instead). The extra bottom
            padding this used to carry for nav clearance is now handled once, by
            .app-scroll, so every element gets it rather than just this one. */
-        .grid-pagination-info{font-size:var(--fs-xs);color:var(--textLt);}
+        .grid-pagination-info{font-size:var(--fs-xs);color:var(--textLt);display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-8) var(--space-12);}
         .grid-pagination-controls{display:flex;align-items:center;gap:var(--space-10);}
         .grid-pagination-size{display:flex;align-items:center;gap:var(--space-6);font-size:var(--fs-xs);color:var(--textMid);}
         .grid-pagination-size select{font-size:var(--fs-xs);padding:var(--space-4) var(--space-8);border:1px solid var(--border);
@@ -3335,7 +3354,7 @@
           .reset-targets-btn,.ai-generate-btn,
           .quicklink-pill,.oem-remove-btn,.oem-reset-btn,
           .clear-key-btn,.copy-year-btn,.year-active-btn,.gotit-btn,
-          .household-mode-btn,.debt-restore-btn,.revert-btn{min-height:44px;}
+          .debt-restore-btn,.revert-btn{min-height:44px;}
           .filter-pill-btn,.filter-pill-option-row,.filter-pill-all-row{min-height:44px;}
           /* The collapsed stack is one button carrying every notice, and it
              came out 42px — under the floor, and only reachable once a
@@ -3994,7 +4013,7 @@
              rows that also carry an overage note, and two categories at the
              same percentage would render bars of different lengths. */
           .bva-body>.context-menu-cursor{
-            display:grid;grid-template-columns:170px minmax(90px,1fr) 280px 28px;
+            display:grid;grid-template-columns:170px minmax(90px,1fr) 232px 28px;
             align-items:center;column-gap:var(--space-16);}
           .bva-body>.context-menu-cursor>.bva-row{display:contents;}
           .bva-body>.context-menu-cursor>.bva-row>.cat-chip{grid-area:1/1;justify-self:start;}

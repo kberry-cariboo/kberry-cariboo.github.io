@@ -21,8 +21,10 @@ import { AmountKeypad } from "./keypad.js";
     onSaveTemplate?: any;
     apiKey?: string;
     isOffline?: boolean;
+    // For a new entry: which type it starts as ("+ Add income" opens on Income).
+    defaultType?: "expense" | "income" | "transfer";
   }
-  export function EntryForm({ initial, onSave, onCancel, categories, templates = [], onSaveTemplate = null, apiKey = "", isOffline = false }: EntryFormProps) {
+  export function EntryForm({ initial, onSave, onCancel, categories, templates = [], onSaveTemplate = null, apiKey = "", isOffline = false, defaultType = "expense" }: EntryFormProps) {
     // Off the household context rather than a prop: the form is opened from
     // six places and threading the account list through all of them is how one
     // of them ends up without it.
@@ -31,7 +33,7 @@ import { AmountKeypad } from "./keypad.js";
     const today = todayStr();
     const blank = {
       desc: "",
-      type: "expense",
+      type: defaultType,
       amount: "",
       category: "",
       notes: "",
@@ -86,7 +88,6 @@ import { AmountKeypad } from "./keypad.js";
     // "Custom…" stays chosen once picked, even when what it holds happens to
     // match a preset — otherwise the fields would vanish mid-edit.
     const [customOpen, setCustomOpen] = useState(false);
-    const [moreMenu, setMoreMenu] = useState<{ x: number; y: number } | null>(null);
     // Set once the user picks a category, so the remembered category for a
     // description never overwrites a choice they made.
     const catTouched = useRef(!!initial);
@@ -714,25 +715,13 @@ import { AmountKeypad } from "./keypad.js";
         <div className="hint mt-4">{applyFrom === "all" ? "Every date changes, past months and earlier years included." : applyFrom === "pick" ? "Months before the one you pick keep what they were." : "Months before this one keep what they were."}</div>
       </div>}
       <div className="oem-footer-row">
-        {onSaveTemplate && <button
+        {// Its one action, named. A bare "⋯" hid the only thing behind it.
+        onSaveTemplate && <button
           type="button"
-          className="ef-more-btn"
-          aria-label="More actions"
-          aria-haspopup="menu"
-          aria-expanded={!!moreMenu}
-          title="More actions"
-          onClick={(e) => {
-      const r = e.currentTarget.getBoundingClientRect();
-      setMoreMenu(moreMenu ? null : { x: r.left, y: r.bottom + 4 });
-    }}
-        >
-          ⋯
-        </button>}
-        {moreMenu && onSaveTemplate && <ContextMenu
-          x={moreMenu.x}
-          y={moreMenu.y}
-          onClose={() => setMoreMenu(null)}
-          items={[{ label: "Save as template", icon: <Icon name="save" size={13} />, action: () => {
+          className="ef-save-template"
+          aria-label="Save as template"
+          title="Save these details to reuse for the next entry like it"
+          onClick={() => {
       const amt = amountCents == null ? 0 : amountCents;
         onSaveTemplate({
           desc: f.desc,
@@ -746,8 +735,12 @@ import { AmountKeypad } from "./keypad.js";
           notes: f.notes
         });
         toast(`Template "${f.desc || "Untitled"}" saved${templates.some((t) => t.desc === f.desc) ? " (replaced existing)" : ""}`);
-          } }]}
-        />}
+          }}
+        >
+          <Icon name="save" size={13} />
+          <span className="ef-save-template-full">Save as template</span>
+          <span className="ef-save-template-short">Template</span>
+        </button>}
         <button className="cf-btn cf-btn--secondary" onClick={onCancel}>Cancel</button>
         <button className="cf-btn cf-btn--primary entry-form-save-btn" onClick={handleSave}>
           Save Entry
@@ -764,11 +757,12 @@ import { AmountKeypad } from "./keypad.js";
     setTemplates?: any;
     apiKey?: string;
     isOffline?: boolean;
+    defaultType?: "expense" | "income" | "transfer";
   }
   // Shared "Add Entry" modal \u2014 wraps EntryForm in the same modal chrome used
   // wherever an explicit Add button (top-right, next to CSV/PDF) needs to
   // open a blank entry form.
-  export function AddEntryModal({ show, onClose, onSave, categories, templates = [], setTemplates = null, apiKey = "", isOffline = false }: AddEntryModalProps) {
+  export function AddEntryModal({ show, onClose, onSave, categories, templates = [], setTemplates = null, apiKey = "", isOffline = false, defaultType = "expense" }: AddEntryModalProps) {
     // Escape closes, the backdrop doesn't — the same bargain every other
     // overlay here strikes. It matters more now: this modal is mounted at app
     // level and opens over whatever you were reading, so the way out has to be
@@ -788,6 +782,7 @@ import { AmountKeypad } from "./keypad.js";
         <div className="modal-title-lg">Add Entry</div>
         <EntryForm
           initial={null}
+          defaultType={defaultType}
           onSave={(data) => {
             onSave(data);
             onClose();
