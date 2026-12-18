@@ -1,0 +1,31 @@
+# Response headers for hosts that read a _headers file (Cloudflare Pages,
+# Netlify). GitHub Pages can't send any of these, which is why the review
+# recommended moving. The page's own Content-Security-Policy stays a <meta>
+# built by build.js (it pins each inline script by hash); the header below
+# adds only what a <meta> cannot carry, and browsers enforce both.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), midi=()
+
+# The page and the worker must be revalidated every time: a stale sw.js is
+# how an installed app gets stuck on an old build.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.json
+  Cache-Control: no-cache
+
+# Fonts and images keep their names between builds, so a week rather than
+# "immutable": a changed file still reaches everyone.
+/fonts/*
+  Cache-Control: public, max-age=604800
+/images/*
+  Cache-Control: public, max-age=604800

@@ -12,7 +12,7 @@ import { roundMoney } from "../lib/format.js";
   // amortization step (accrue interest, then apply payment capped at the
   // remaining balance) used by both PlanView's Debt Payoff Tracker and
   // DashboardView's Debt Snapshot widget.
-  export const projectPayoffBalances = (bal, rate, pmt, months) => {
+  export const projectPayoffBalances = (bal: number, rate: number, pmt: number, months: number) => {
     const r = rate / 100 / 12;
     const points = [bal];
     let b = bal;

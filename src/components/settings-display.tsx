@@ -48,6 +48,9 @@ import type { SettingsModel } from "./settings-model.js";
   }
   export function renderNotificationsPage(m: SettingsModel) {
     const { notifyEnabled, enableNotifications, disableNotifications, notifPerm, notifyHour, setNotifyHour, pushState, completed, calendarFlows, calendarFeed, calIncludeIncome, setCalIncludeIncome, feedBusy, feedErr, confirmFeedRotate, setConfirmFeedRotate, feedAction, canWrite, notifSupported } = m;
+    // Read once here: the copy button's handler runs later, where the guard
+    // around it no longer narrows calendarFeed.
+    const feedToken = calendarFeed && calendarFeed.feed ? calendarFeed.feed.token : "";
     return <><Card
         id="sec-notifications"
         className="mb-20"
@@ -135,7 +138,7 @@ import type { SettingsModel } from "./settings-model.js";
             <div className="cal-feed-url">
               <input className="field-input" readOnly aria-label="Calendar link" value={feedUrl(calendarFeed.feed.token)} onFocus={(e) => e.target.select()} />
               <button className="cf-btn cf-btn--secondary cf-btn--md" onClick={() => {
-                const url = feedUrl(calendarFeed.feed.token);
+                const url = feedUrl(feedToken);
                 (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
                   () => toast("Link copied. In Google Calendar on the web: Other calendars \u2192 From URL.", "success"),
                   () => toast("Couldn't copy \u2014 select the link and copy it.", "error"));
@@ -176,7 +179,7 @@ import type { SettingsModel } from "./settings-model.js";
           title="Make a new link?"
           message="The current link stops working straight away, and every calendar subscribed to it stops updating. Subscribe again with the new one."
           confirmLabel="New link"
-          onConfirm={() => { setConfirmFeedRotate(false); feedAction(() => calendarFeed.turnOn(calIncludeIncome, true), "New link made. Subscribe your calendar to it."); }}
+          onConfirm={() => { setConfirmFeedRotate(false); feedAction(() => calendarFeed ? calendarFeed.turnOn(calIncludeIncome, true) : Promise.resolve(false), "New link made. Subscribe your calendar to it."); }}
           onCancel={() => setConfirmFeedRotate(false)}
         />}
       </Card></>;

@@ -2,7 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "../lib/runtime.js";
   // The header search: its text, what it will search from where you are, and
   // taking you to the ledger when a search starts somewhere that can't show
   // results. Moved out of App as is.
-  export function useGlobalSearch({ tab, flowSub, activeYear, setTab, setFlowSub }) {
+  export interface GlobalSearchArgs {
+    tab: string;
+    flowSub: string;
+    activeYear: number;
+    setTab: (tab: string) => void;
+    setFlowSub: (sub: string) => void;
+  }
+  export function useGlobalSearch({ tab, flowSub, activeYear, setTab, setFlowSub }: GlobalSearchArgs) {
     const [globalSearch, setGlobalSearch] = useState("");
     const prevSearchRef = useRef("");
     useEffect(() => {

@@ -21,9 +21,9 @@ import { useEffect } from "../lib/runtime.js";
       // activeElement and the trigger is gone. Tracking the last thing
       // focused *outside* any overlay is immune to that ordering — focus
       // landing inside a dialog never overwrites it.
-      let lastOutside = null;
-      const onFocusIn = (e) => {
-        const el = e.target;
+      let lastOutside: HTMLElement | null = null;
+      const onFocusIn = (e: FocusEvent) => {
+        const el = e.target as HTMLElement | null;
         if (el && el.closest && el !== document.body && !el.closest(OVERLAY)) lastOutside = el;
       };
       document.addEventListener("focusin", onFocusIn);
@@ -52,7 +52,7 @@ import { useEffect } from "../lib/runtime.js";
       };
     }, []);
     useEffect(() => {
-      const trap = (e) => {
+      const trap = (e: KeyboardEvent) => {
         if (e.key !== "Tab") return;
         try {
           const overlays = document.querySelectorAll(".modal-overlay");

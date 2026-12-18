@@ -925,7 +925,7 @@ import type { PlanModel } from "./plan-model.js";
         const rate = parseFloat(debtData[key]?.rate) || 0;
         const pmt = isAuto ? monthlyPmt : parseFloat(debtData[key]?.payment) || 0;
         const { monthsLeft, totalInterest, payoffDate } = calcPayoff(bal, rate, pmt);
-        const payoffTrend = monthsLeft > 1 ? projectPayoffBalances(bal, rate, pmt, monthsLeft) : null;
+        const payoffTrend = monthsLeft != null && monthsLeft > 1 ? projectPayoffBalances(bal, rate, pmt, monthsLeft) : null;
         // One flat row, not a card in a card in a page. The balance used to
         // be printed twice — once beside the sparkline, once again in a
         // three-column stat grid below it — and the three nested boxes cost

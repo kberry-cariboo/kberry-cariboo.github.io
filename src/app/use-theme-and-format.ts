@@ -5,7 +5,13 @@ import { setMoneyFormat } from "../lib/format.js";
   // the money format fmt() uses — with the one forced re-render a currency
   // change needs, since fmt()'s output changing is invisible to React. Moved
   // out of App as is.
-  export function useThemeAndFormat({ darkMode, sessionUser, locale, currency }) {
+  export interface ThemeAndFormatArgs {
+    darkMode: boolean;
+    sessionUser: unknown;
+    locale: string;
+    currency: string;
+  }
+  export function useThemeAndFormat({ darkMode, sessionUser, locale, currency }: ThemeAndFormatArgs) {
     // fmt() reads module state, so React has no idea its output changed when
     // the currency does. This is the one re-render that has to be forced.
     const [, setMoneyTick] = useState(0);

@@ -47,9 +47,10 @@ every inline script by hash. `npm audit` reports no vulnerabilities.
   sits in `localStorage`. The CSP limits where it can be sent, but the
   proxy is the right default. Consider hiding the direct-key option behind
   "Advanced".
-- **No clickjacking header.** GitHub Pages can't send `frame-ancestors`, and a
+- ◐ **No clickjacking header.** GitHub Pages can't send `frame-ancestors`, and a
   meta tag can't set it. Moving hosting to Cloudflare Pages or Netlify would
-  allow real headers (`frame-ancestors`, HSTS, `Permissions-Policy`).
+  allow real headers (`frame-ancestors`, HSTS, `Permissions-Policy`). The repo is
+  now ready for that (see Part G); the move itself waits on the new account.
 - ✅ **Unvalidated AI objects.** The AI proxy passes the `thinking` and
   `output_config` objects through as sent. Allow-list their keys.
 - ✅ **Untested Deno code.** `send-notifications` has no unit test of its own. Its
@@ -243,9 +244,9 @@ All ten are done (see Part D). The rest of Part B is done too, including the lar
 | ✅ Split the four very large views (Dashboard ~2,475 lines, Settings ~1,770, Budget ~1,750, Plan ~1,500) into sections with their own files. Each view is now a `use…Model` hook (its state and derived figures) plus section files that take the model: `dashboard-today`/`dashboard-reports`, `settings-money`/`-display`/`-sharing`/`-advanced`, `budget-list`/`budget-envelopes`, `plan-goals`/`plan-debts` | Review, testing and render cost all scale with file size | L |
 | ✅ Break up `auth-misc.tsx` (MoneyInput, LoginView, LockScreen, SelfTestView, sub-tabs) and `misc-ui.tsx` (Icon, modals, nav). Now eleven files, one job each: `auth`, `money-input`, `toasts`, `self-test`, `sub-tabs`, `icon`, `nav`, `notices`, `modals`, `reconcile`, `occurrence-editor` | Grab-bag files hide ownership and resist the layering test | M |
 | ✅ Split `tests/regression.mjs` (8,900 lines) by feature, with shared fixtures. 22 area files under `tests/regression/` plus `harness.mjs`; `regression.mjs` runs them in a fixed order, so shards and the name filter work as before | Faster failure triage and parallel runs | M |
-| Keep ratcheting strict-mode errors (2,264 left; the splits fixed the small files outright) | The ratchet only stops growth. Pick one file a week | ongoing |
+| Keep ratcheting strict-mode errors (2,182 left; the splits fixed the small files outright) | The ratchet only stops growth. Pick one file a week | ongoing |
 | ✅ Unit-test `send-notifications` with Deno's test runner in CI | The bug fixed in §A.1 would have been caught | S |
-| Move hosting off GitHub Pages | Real security headers (see §A.1) | M |
+| ◐ Move hosting off GitHub Pages. Packaging, headers and tests are in the repo; creating the Cloudflare Pages or Netlify site is left to do | Real security headers (see §A.1) | M |
 | ✅ Date formatting in the Edge Function uses a hard-coded `en-CA` locale | Use the household's locale setting | S |
 
 ---
@@ -331,5 +332,8 @@ All ten are done (see Part D). The rest of Part B is done too, including the lar
 | Deploying from the dashboard | Each function also comes as one self-contained file in `supabase/deploy/`, for the dashboard's editor, which cannot add `../_shared/`. A test fails if a bundle falls behind its source |
 | Floating widgets over grids | From 1200px wide the app header stays pinned. Table headings pinned at the very top of the window, underneath it, and the month summary on Flow → List floated over the ledger. The month summary now scrolls with the page, and the headings of the ledger, Curve table and Entries stop just under the header (`--sticky-top`). Below 1200px the header scrolls away and the headings pin at the top, as before. A regression test checks all three grids at 1440px and 1000px, and fails on the old CSS |
 
-**Still open:** moving hosting off GitHub Pages (real security headers), and continuing the strict-mode ratchet (2,256 left).
+| Hosting with real headers | `node scripts/build-site.mjs` packages the published files into `dist/` with `hosting/_headers`: `frame-ancestors 'none'` and `X-Frame-Options`, HSTS, `nosniff`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, a `Permissions-Policy` that turns off camera, microphone, location, payment and device APIs, and `no-cache` on the page and service worker. Cloudflare Pages and Netlify both read that file (`netlify.toml` is included). `tests/site-dist.mjs` checks the package, and a browser test serves it under those headers, checks the app and service worker run, and confirms another site can't frame it. README → Hosting has the setup steps and the checklist for after the move |
+| Strict typing | The small hooks and helpers are now fully strict, along with the alerts episode type: 2,256 errors down to 2,182 |
+
+**Still open:** creating the new site and switching over (README → Hosting), and continuing the strict-mode ratchet (2,182 left).
 

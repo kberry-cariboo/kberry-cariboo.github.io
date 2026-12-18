@@ -1,0 +1,5 @@
+# Netlify: deploy the packaged site, not the repository root. (Cloudflare
+# Pages takes the same two settings in its dashboard; see README → Hosting.)
+[build]
+  command = "node scripts/build-site.mjs"
+  publish = "dist"

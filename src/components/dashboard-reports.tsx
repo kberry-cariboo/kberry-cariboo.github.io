@@ -725,7 +725,7 @@ import type { DashModel } from "./dashboard-model.js";
             return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
           })() : null;
           const pct = totalBalance > 0 ? Math.round(bal / totalBalance * 100) : 0;
-          const payoffTrend = monthsLeft > 1 ? projectPayoffBalances(bal, rate, pmt, monthsLeft) : null;
+          const payoffTrend = monthsLeft != null && monthsLeft > 1 ? projectPayoffBalances(bal, rate, pmt, monthsLeft) : null;
           return <div key={key}>
             <div className="debtsnap-row-top">
               <div className="cf-row cf-gap-8">

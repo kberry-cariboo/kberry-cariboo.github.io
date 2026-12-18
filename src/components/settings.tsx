@@ -81,17 +81,17 @@ import type { SettingsViewProps } from "./settings-model.js";
             </div>;
           })}
         </div>}
-    </div>;;
+    </div>;
   }
   export class ErrorBoundary extends React.Component<{ children?: React.ReactNode }, { err: Error | null }> {
-    constructor(props) {
+    constructor(props: { children?: React.ReactNode }) {
       super(props);
       this.state = { err: null };
     }
-    static getDerivedStateFromError(e) {
+    static getDerivedStateFromError(e: Error) {
       return { err: e };
     }
-    componentDidCatch(e, info) {
+    componentDidCatch(e: Error, info: React.ErrorInfo) {
       console.error("CashFlow render error:", e, info);
     }
     render() {

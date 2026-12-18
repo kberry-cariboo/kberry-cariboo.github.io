@@ -8,7 +8,14 @@ import { type FeedState, disableFeed, enableFeed, feedIcs, feedSignature, loadFe
   // but only when the events themselves changed, so opening the app on a quiet
   // day costs one read and no write. Viewers never publish (the server would
   // refuse anyway); any member who can edit keeps it fresh.
-  export function useCalendarFeed({ household, canWrite, calendarFlows, completed }) {
+  export interface CalendarFeedArgs {
+    household: unknown;
+    canWrite: boolean;
+    /** The events ahead, keyed by year, for the next `days` days. */
+    calendarFlows: ((days: number) => Record<string, any[]>) | null;
+    completed: Record<string, boolean>;
+  }
+  export function useCalendarFeed({ household, canWrite, calendarFlows, completed }: CalendarFeedArgs) {
     const [feed, setFeed] = useState<FeedState | null>(null);
     const [loaded, setLoaded] = useState(false);
     useEffect(() => {

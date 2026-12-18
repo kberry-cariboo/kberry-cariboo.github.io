@@ -5,7 +5,12 @@ import { useIsCoarsePointer, useLS } from "../lib/app-data.js";
   // offers. Moved out of App as is; LOCK_KEY is module-level so the lock
   // screen's unlock (still rendered by App) stamps the same marker.
   export const LOCK_KEY = "cf_last_active_at";
-  export function useIdleLock({ sessionUser, session, authLoading }) {
+  export interface IdleLockArgs {
+    sessionUser: { id: string } | null;
+    session: unknown;
+    authLoading: boolean;
+  }
+  export function useIdleLock({ sessionUser, session, authLoading }: IdleLockArgs) {
     const [lockTimeout, setLockTimeout] = useLS("cf_lock_timeout", 15);
     // Biometric setup is only offered on touch devices; the menu shortcut also
     // disappears once a credential is registered (managed from Settings after that).

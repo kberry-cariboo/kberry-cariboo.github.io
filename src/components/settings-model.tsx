@@ -204,7 +204,7 @@ import type { Account, Entry, Goal, Member, OverridesByYear, YearConfig } from "
     const [showAiKey, setShowAiKey] = useState(false);
     const [inviteCode, setInviteCode] = useState("");
     // Which way out is being confirmed: { kind: "owner" | "remove" | "leave" | "delete", member }.
-    const [lifecycle, setLifecycle] = useState(null);
+    const [lifecycle, setLifecycle] = useState<{ kind: string; member?: any } | null>(null);
     const [lifecycleMsg, setLifecycleMsg] = useState("");
     const runLifecycle = async () => {
       const { kind, member } = lifecycle || {};

@@ -20,14 +20,14 @@ import { LEGACY_FLOW_SUBS, ROUTE_FLOW_SUBS, parseTabHash, useLS, viewDocTitle } 
     const [flowSubRaw, setFlowSub] = useLS("cf_budget_subtab", "list");
     // The key keeps its old name on purpose: renaming a storage key silently
     // resets every existing device on upgrade. Only the value vocabulary moved.
-    const flowSub = ROUTE_FLOW_SUBS.includes(flowSubRaw) ? flowSubRaw : (LEGACY_FLOW_SUBS[flowSubRaw] || "list");
+    const flowSub: string = ROUTE_FLOW_SUBS.includes(flowSubRaw) ? flowSubRaw : ((LEGACY_FLOW_SUBS as Record<string, string>)[flowSubRaw] || "list");
     const [planSub, setPlanSub] = useLS("cf_plan_subtab", "goals");
     // Deliberately not useLS, unlike the other two. Flow and Plan remember
     // which lens you read them in, because that is a preference. Settings is a
     // directory: opening it should show the directory, not drop you back
     // inside whichever page you were last in. The route carries it instead, so
     // Back works and a link to a settings page is a link.
-    const [youSub, setYouSub] = useState(null);
+    const [youSub, setYouSub] = useState<string | null>(null);
     const hashSyncGuard = useRef(false);
     const hashInitialized = useRef(false);
     useEffect(() => {

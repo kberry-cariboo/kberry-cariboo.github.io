@@ -33,7 +33,8 @@ const AREAS = [
   'data-flows',
   'phone-layout',
   'unvisited-features',
-  'edge-cases'
+  'edge-cases',
+  'hosting'
 ];
 // One at a time, in order: each file's tests are top-level awaits.
 for (const area of AREAS) await import('./regression/' + area + '.mjs');

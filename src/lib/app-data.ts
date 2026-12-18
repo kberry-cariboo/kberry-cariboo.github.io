@@ -3,7 +3,7 @@ import { DEFAULT_ACCOUNT_ID, DEFAULT_ACCOUNT_NAME, centsToDollars } from "./migr
 import { parseDate } from "./dates.js";
 import { MINUS, fmt, roundMoney } from "./format.js";
 import { toast } from "./toast.js";
-import type { Account, Member } from "../types.js";
+import type { Account, FlowEvent, Member } from "../types.js";
   export interface CategoriesContextValue {
     categories: string[];
     categoryColors: Record<string, string>;
@@ -389,13 +389,17 @@ import type { Account, Member } from "../types.js";
 //
 // `flow` is chronological and carries a running `balance` per event (see
 // computeFlow). Returns [] when nothing dips.
-export function lowBalanceEpisodes(flow, alertThreshold, horizonDays = RUNWAY_DAYS) {
+// One event as this reads it: computeFlow's event with the running balance
+// and the date it adds.
+type BalanceEvent = FlowEvent & { date: Date; balance: number; month: number; day: number };
+export function lowBalanceEpisodes(flow: BalanceEvent[], alertThreshold: number, horizonDays = RUNWAY_DAYS) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const end = new Date(today);
   end.setDate(today.getDate() + horizonDays);
-  const episodes = [];
-  let cur = null;
+  type Open = { start: BalanceEvent; low: BalanceEvent; events: BalanceEvent[]; recover: BalanceEvent | null };
+  const episodes: Open[] = [];
+  let cur: Open | null = null;
   for (const ev of flow) {
     if (!ev.date || ev.date < today || ev.date > end) continue;
     if (ev.balance < alertThreshold) {

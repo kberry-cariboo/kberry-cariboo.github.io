@@ -278,6 +278,11 @@ jobs:
       - name: Check the one-file function bundles are current
         run: node tests/functions-bundle.mjs
 
+      # dist/ is what Cloudflare Pages or Netlify would publish: every file the
+      # app loads, nothing else, and a _headers file that parses.
+      - name: Check the packaged site and its headers
+        run: node tests/site-dist.mjs
+
       # Browser-free: every chart is given a written summary (the chart rule).
       - name: Check every chart has a text summary
         run: node tests/chart-a11y.mjs

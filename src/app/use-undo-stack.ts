@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "../lib/runtime.js";
   // The undo toast's stack: each entry a label and the function that puts
   // things back. Moved out of App as is.
+  export interface UndoItem { label: string; revert: () => void; }
   export function useUndoStack() {
-    const [undoStack, setUndoStack] = useState([]);
+    const [undoStack, setUndoStack] = useState<UndoItem[]>([]);
     // An undoable action is a label for the toast plus the function that puts
     // things back.
     //
@@ -14,12 +15,12 @@ import { useCallback, useEffect, useRef, useState } from "../lib/runtime.js";
     // through the one case that destructive things here are recoverable.
     // Holding the revert instead puts that knowledge with the caller, which
     // is the only place that knows what it just changed.
-    const pushUndo = useCallback((label, revert) => {
+    const pushUndo = useCallback((label: string, revert: () => void) => {
       setUndoStack((prev) => [...prev.slice(-9), { label, revert }]);
     }, []);
     // The global shortcut handler mounts once; without this it would close
     // over an empty stack forever.
-    const undoStackRef = useRef([]);
+    const undoStackRef = useRef<UndoItem[]>([]);
     useEffect(() => {
       undoStackRef.current = undoStack;
     }, [undoStack]);

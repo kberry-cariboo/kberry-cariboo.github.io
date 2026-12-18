@@ -19,7 +19,7 @@
   // two different entries can share a description ("Insurance" for the car and
   // the house) and should not be added together, while one entry's occurrences
   // should be, even if a per-date override renamed one of them.
-  export function categoryDetail(flow, category) {
+  export function categoryDetail(flow: unknown, category: string) {
     const events = (Array.isArray(flow) ? flow : []).filter(
       (e) => e && e.type === "expense" && (e.category || "") === category
     );
@@ -49,7 +49,7 @@
     const rows = [...groups.values()].sort((a, b) => b.total - a.total || a.desc.localeCompare(b.desc));
     // Occurrences in date order within a row, because that is the only order
     // that reads as a history.
-    rows.forEach((r) => r.occurrences.sort((a, b) => (a.month - b.month) || (a.day - b.day)));
+    rows.forEach((r) => r.occurrences.sort((a: { month: number; day: number }, b: { month: number; day: number }) => (a.month - b.month) || (a.day - b.day)));
     return {
       category,
       rows,

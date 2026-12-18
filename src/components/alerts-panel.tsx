@@ -5,6 +5,7 @@ import { MONTHS, lowBalanceEpisodes } from "../lib/app-data.js";
 import { Sparkline } from "./primitives.js";
 import { Icon } from "./icon.js";
 import type { FlowRow } from "../types.js";
+  type Episode = ReturnType<typeof lowBalanceEpisodes>[number];
   export interface AlertsPanelProps {
     flow: FlowRow[];
     alertThreshold: any;
@@ -19,16 +20,16 @@ import type { FlowRow } from "../types.js";
   export function AlertsPanel({ flow, alertThreshold, setTab, findings = [], gotoForecast = () => {
   } }: AlertsPanelProps) {
     const episodes = lowBalanceEpisodes(flow, alertThreshold);
-    const dateLabel = (ev) => MONTHS[ev.month] + " " + ev.day;
+    const dateLabel = (ev: { month: number; day: number }) => MONTHS[ev.month] + " " + ev.day;
 
-    const renderEpisode = (ep) => {
+    const renderEpisode = (ep: Episode) => {
       const worst = ep.tone === "critical";
       // The sentence a person would say. Everything else on the card is
       // detail under it, not a second version of it.
       const headline = worst
         ? "Below zero from " + dateLabel(ep.start)
         : "Below your " + fmt(alertThreshold) + " buffer from " + dateLabel(ep.start);
-      const series = ep.events.map((e) => e.balance);
+      const series = ep.events.map((e: { balance: number }) => e.balance);
       return <button key={ep.id} type="button" className="episode" data-tone={ep.tone} onClick={gotoForecast}>
         <div className="episode-head">
           <span className="episode-title">{headline}</span>
@@ -54,14 +55,14 @@ import type { FlowRow } from "../types.js";
           <span>
             {ep.openEnded
             ? "Still below at the end of the 90 days"
-            : "Back above on " + dateLabel(ep.recover)}
+            : "Back above on " + (ep.recover ? dateLabel(ep.recover) : "")}
           </span>
         </div>
         {// What takes it under — the entries on the crossing day itself, not
         // every entry that happens while it is already under.
         ep.trigger.length > 0 && <div className="episode-trigger">
           {ep.trigger.length === 1 ? "Takes it under: " : "Take it under: "}
-          {ep.trigger.map((t, i) => <span key={t.id}>
+          {ep.trigger.map((t: Episode["trigger"][number], i: number) => <span key={t.id}>
             {i > 0 ? ", " : ""}
             <strong>{t.desc}</strong>
             {" "}
