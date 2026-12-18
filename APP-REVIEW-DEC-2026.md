@@ -520,6 +520,16 @@ Ranked by value for effort, given what the app already computes.
 >   names (not only members), optionally started from a budget payment.
 >   Balances are simplified to the fewest payments; *Settle up* records one.
 >   New `shared_items` and `shared_shares` tables — **run `supabase/schema.sql`**.
+> - **Receipt inbox (v204)** (`src/lib/receipt-inbox.ts`): the installed app is
+>   an Android share target (`manifest.json` `share_target`); the service
+>   worker catches the POST, parks the images in a `cf-share-inbox` cache and
+>   redirects to `?receipts=1`, where the page moves them into an on-device
+>   inbox (IndexedDB). *Add photos* covers iOS and desktop. Each receipt is read
+>   by AI or typed in, matched to unpaid bills (±10% / ten days, a shared word
+>   in the name breaks ties), then filed onto one — attachment, actual amount,
+>   paid — or added as a one-time expense. Email-in is not done: it needs an
+>   inbound-mail provider (Postmark, SendGrid or Mailgun) wired to an Edge
+>   Function, and receipts in Supabase Storage first.
 > - **Entry history with restore** (`src/lib/entry-history.ts`): entry lines in
 >   Activity carry the entry's id and, for an edit, end or delete, the version
 >   before; *Open* and *Restore* sit on the line. Stored server-side in a new
@@ -538,7 +548,7 @@ Ranked by value for effort, given what the app already computes.
 | 8 | ~~**Canadian tax helpers**~~ ✅ | RRSP/TFSA/FHSA room tracker, tax-deductible tags, a year-end PDF | M |
 | 9 | ~~**Ask your budget**~~ ✅ | Chat over the household's data through `ai-proxy`, answered with the what-if engine ("Can we afford $2k in March?") | M |
 | 10 | ~~**Split / shared expenses**~~ ✅ | "Who paid, who owes" between household members | M |
-| 11 | **Receipt inbox** | Android share target and email-in, read by AI into a draft occurrence | M |
+| 11 | ~~**Receipt inbox**~~ ✅ | Android share target and email-in, read by AI into a draft occurrence | M |
 | 12 | ~~**Entry history with restore**~~ ✅ | The activity log and override history already exist; link a log line to the entry and offer "Restore this version" | S |
 
 ---

@@ -141,6 +141,7 @@ node tests/goals.mjs          # goal projections, milestones, moving a surplus i
 node tests/tax.mjs            # RRSP/TFSA/FHSA limits and room, the year's tax summary, browser-free
 node tests/ask.mjs            # Ask your budget: the summary sent, the what-if check, browser-free
 node tests/split.mjs          # Shared costs: splits, balances, fewest payments to settle, browser-free
+node tests/receipt-inbox.mjs  # Receipt inbox: reading, matching to a bill, share-target wiring, browser-free
 node tests/command-palette.mjs # the ⌘K palette's matching and ranking, browser-free
 node tests/entry-form.mjs     # entry form category picker, schedule chips, next date, browser-free
 node tests/anomaly.mjs        # category anomaly detection, browser-free

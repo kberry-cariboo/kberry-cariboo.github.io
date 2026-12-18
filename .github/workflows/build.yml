@@ -229,6 +229,10 @@ jobs:
       - name: Check shared costs
         run: node tests/split.mjs
 
+      # Browser-free: reading a receipt, matching it to a bill, the share target's wiring.
+      - name: Check the receipt inbox
+        run: node tests/receipt-inbox.mjs
+
       # Browser-free: the ⌘K palette's matching and ranking.
       - name: Check the command palette finds what is typed
         run: node tests/command-palette.mjs

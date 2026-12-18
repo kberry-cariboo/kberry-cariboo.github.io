@@ -761,6 +761,7 @@ export const RUNWAY_DAYS = 90;
     category: "Category",
     tax: "Tax",
     shared: "Shared",
+    receipt: "Receipt",
     data: "Data check"
   };
   export function parseTabHash() {

@@ -2146,6 +2146,33 @@
         .shared-split-add{display:flex;gap:var(--space-8);margin-top:var(--space-4);}
         .shared-split-add > .field-input{flex:1;min-width:0;}
         .shared-split-add > button{flex-shrink:0;white-space:nowrap;}
+        .rin-card-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-12);}
+        .rin-card-text{flex:1;min-width:12rem;}
+        .rin-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);flex-wrap:wrap;}
+        .rin-empty{color:var(--textLt);margin-top:var(--space-12);}
+        .rin-list{display:flex;flex-direction:column;gap:var(--space-16);margin-top:var(--space-12);}
+        .rin-item{display:flex;flex-direction:column;gap:var(--space-12);padding-bottom:var(--space-16);border-bottom:1px solid var(--border);}
+        .rin-item:last-child{border-bottom:none;padding-bottom:0;}
+        .rin-thumb{width:100%;max-height:14rem;object-fit:contain;border-radius:var(--radius-8);background:var(--inputBg);}
+        .rin-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-8);}
+        .rin-fields{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-8);}
+        .rin-field--wide{grid-column:1 / -1;}
+        .rin-read{align-self:flex-start;}
+        .rin-sub{font-size:var(--fs-xs);color:var(--textLt);font-weight:600;}
+        .rin-matches{display:flex;flex-direction:column;gap:var(--space-6);}
+        .rin-match{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6) var(--space-8);padding:var(--space-8);border:1px solid var(--border);border-radius:var(--radius-8);}
+        .rin-match-text{flex:1;min-width:10rem;font-size:var(--fs-sm);}
+        .rin-match-gap{color:var(--textLt);}
+        .rin-match > button,.rin-actions > button{white-space:nowrap;}
+        .rin-actions{display:flex;flex-wrap:wrap;gap:var(--space-8);}
+        .rin-discard{margin-left:auto;}
+        @media (min-width:1000px){
+          .oem-card.rin-dialog{width:min(720px,calc(100vw - 32px));}
+          .rin-item{flex-direction:row;align-items:flex-start;}
+          .rin-thumb{width:9rem;max-height:12rem;flex-shrink:0;}
+          .rin-fields{grid-template-columns:2fr 1fr 1fr;}
+          .rin-field--wide{grid-column:auto;}
+        }
         @media (pointer:coarse){ .shared-mode{min-height:44px;} .shared-split-row{min-height:44px;} }
         /* Ask your budget */
         .ask-thread{display:flex;flex-direction:column;gap:var(--space-16);margin-bottom:var(--space-16);}

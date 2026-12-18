@@ -152,7 +152,8 @@ import { SectionNav } from "./misc-ui.js";
           ["Duplicate", "Copies an existing entry from the Entries row menu."],
           ["CSV and OFX import", "Entries → Import CSV / OFX takes a bank export. A CSV has its columns mapped to fields; an OFX or QFX file (the \"Quicken\" or \"Money\" download most banks offer) needs no mapping — its dates, amounts and transaction ids are unambiguous. Either way the rows are added as one-time entries. You review everything — and can drop likely duplicates — before anything is added."],
           ["Describe it in words", "With AI access configured, type “rent 1650 on the 1st of every month” and the entry form fills itself in for you to check."],
-          ["Scan a receipt", "Edit this occurrence takes a receipt photo. With AI access configured, Read receipt fills the merchant, date and total in from the image for you to check — nothing is saved until you save the occurrence."]
+          ["Scan a receipt", "Edit this occurrence takes a receipt photo. With AI access configured, Read receipt fills the merchant, date and total in from the image for you to check — nothing is saved until you save the occurrence."],
+          ["Receipt inbox", "For receipts you want to deal with later. On Android, with CashFlow installed, share a photo to CashFlow from the camera or gallery and it lands in the inbox; anywhere, open Receipt inbox\u2026 from Jump to and use Add photos. Read receipt (with AI access) or type the amount and date, and the inbox offers the unpaid bills it could be for \u2014 within about 10% and ten days. File & mark paid attaches the photo to that bill and marks it paid at the receipt\u2019s amount; Add as new expense records a one-time expense on the receipt\u2019s date instead. Waiting receipts stay on this device, and Today shows how many there are."]
         ] }
       ]
     },

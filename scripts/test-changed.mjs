@@ -45,6 +45,8 @@ export const AREAS = {
   'src/lib/ask.ts': ['ask'],
   'src/components/shared.tsx': ['shared'],
   'src/lib/split.ts': ['shared'],
+  'src/components/receipt-inbox.tsx': ['receipts'],
+  'src/lib/receipt-inbox.ts': ['receipts'],
   'src/lib/ics.ts': ['settings'],
   'src/lib/ofx.ts': ['import'],
   'src/lib/subscriptions.ts': ['reports'],

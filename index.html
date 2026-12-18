@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-hnLZc9XtygX7T/B2Dp+BowQkokacH5dS0xnLfEig/TI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-qglQEudGQ+qRi9npbTVyOUX1+y/txAXVBoX5OecwuYk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -2188,6 +2188,33 @@
         .shared-split-add{display:flex;gap:var(--space-8);margin-top:var(--space-4);}
         .shared-split-add > .field-input{flex:1;min-width:0;}
         .shared-split-add > button{flex-shrink:0;white-space:nowrap;}
+        .rin-card-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-12);}
+        .rin-card-text{flex:1;min-width:12rem;}
+        .rin-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);flex-wrap:wrap;}
+        .rin-empty{color:var(--textLt);margin-top:var(--space-12);}
+        .rin-list{display:flex;flex-direction:column;gap:var(--space-16);margin-top:var(--space-12);}
+        .rin-item{display:flex;flex-direction:column;gap:var(--space-12);padding-bottom:var(--space-16);border-bottom:1px solid var(--border);}
+        .rin-item:last-child{border-bottom:none;padding-bottom:0;}
+        .rin-thumb{width:100%;max-height:14rem;object-fit:contain;border-radius:var(--radius-8);background:var(--inputBg);}
+        .rin-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-8);}
+        .rin-fields{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-8);}
+        .rin-field--wide{grid-column:1 / -1;}
+        .rin-read{align-self:flex-start;}
+        .rin-sub{font-size:var(--fs-xs);color:var(--textLt);font-weight:600;}
+        .rin-matches{display:flex;flex-direction:column;gap:var(--space-6);}
+        .rin-match{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6) var(--space-8);padding:var(--space-8);border:1px solid var(--border);border-radius:var(--radius-8);}
+        .rin-match-text{flex:1;min-width:10rem;font-size:var(--fs-sm);}
+        .rin-match-gap{color:var(--textLt);}
+        .rin-match > button,.rin-actions > button{white-space:nowrap;}
+        .rin-actions{display:flex;flex-wrap:wrap;gap:var(--space-8);}
+        .rin-discard{margin-left:auto;}
+        @media (min-width:1000px){
+          .oem-card.rin-dialog{width:min(720px,calc(100vw - 32px));}
+          .rin-item{flex-direction:row;align-items:flex-start;}
+          .rin-thumb{width:9rem;max-height:12rem;flex-shrink:0;}
+          .rin-fields{grid-template-columns:2fr 1fr 1fr;}
+          .rin-field--wide{grid-column:auto;}
+        }
         @media (pointer:coarse){ .shared-mode{min-height:44px;} .shared-split-row{min-height:44px;} }
         /* Ask your budget */
         .ask-thread{display:flex;flex-direction:column;gap:var(--space-16);margin-bottom:var(--space-16);}
@@ -4840,7 +4867,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v203';
+const CF_VERSION='v204';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -20685,6 +20712,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     category: "Category",
     tax: "Tax",
     shared: "Shared",
+    receipt: "Receipt",
     data: "Data check"
   };
   function parseTabHash() {
@@ -20831,8 +20859,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     if (!divergence) return null;
     const when = (() => {
       try {
-        const iso3 = localStorage.getItem("cf_unsaved_since");
-        return iso3 ? new Date(iso3).toLocaleString() : null;
+        const iso4 = localStorage.getItem("cf_unsaved_since");
+        return iso4 ? new Date(iso4).toLocaleString() : null;
       } catch (e) {
         return null;
       }
@@ -22896,7 +22924,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["Duplicate", "Copies an existing entry from the Entries row menu."],
           ["CSV and OFX import", 'Entries → Import CSV / OFX takes a bank export. A CSV has its columns mapped to fields; an OFX or QFX file (the "Quicken" or "Money" download most banks offer) needs no mapping — its dates, amounts and transaction ids are unambiguous. Either way the rows are added as one-time entries. You review everything — and can drop likely duplicates — before anything is added.'],
           ["Describe it in words", "With AI access configured, type “rent 1650 on the 1st of every month” and the entry form fills itself in for you to check."],
-          ["Scan a receipt", "Edit this occurrence takes a receipt photo. With AI access configured, Read receipt fills the merchant, date and total in from the image for you to check — nothing is saved until you save the occurrence."]
+          ["Scan a receipt", "Edit this occurrence takes a receipt photo. With AI access configured, Read receipt fills the merchant, date and total in from the image for you to check — nothing is saved until you save the occurrence."],
+          ["Receipt inbox", "For receipts you want to deal with later. On Android, with CashFlow installed, share a photo to CashFlow from the camera or gallery and it lands in the inbox; anywhere, open Receipt inbox… from Jump to and use Add photos. Read receipt (with AI access) or type the amount and date, and the inbox offers the unpaid bills it could be for — within about 10% and ten days. File & mark paid attaches the photo to that bill and marks it paid at the receipt’s amount; Add as new expense records a one-time expense on the receipt’s date instead. Waiting receipts stay on this device, and Today shows how many there are."]
         ] }
       ]
     },
@@ -24821,6 +24850,324 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     } }, "Start over"))));
   }
 
+  // src/lib/receipt-inbox.ts
+  var SHARE_CACHE = "cf-share-inbox";
+  var INBOX_DB = "cf-receipt-inbox";
+  var INBOX_STORE = "items";
+  var DATE_RE2 = /^\d{4}-\d{2}-\d{2}$/;
+  var pad2 = (n) => String(n).padStart(2, "0");
+  var iso3 = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  var dayMs = 864e5;
+  var dayDiff = (a, b) => Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / dayMs);
+  function applyRead(item, got, categories = [], today = /* @__PURE__ */ new Date()) {
+    const out = { ...item, read: true };
+    if (got && typeof got.merchant === "string" && got.merchant.trim()) out.desc = got.merchant.trim().slice(0, 80);
+    const total = Number(got && got.total);
+    if (Number.isFinite(total) && total > 0) out.amount = Math.round(total * 100);
+    const date = String(got && got.date || "");
+    if (DATE_RE2.test(date) && iso3(/* @__PURE__ */ new Date(date + "T12:00:00")) === date && date <= iso3(today)) out.date = date;
+    if (got && got.category && categories.includes(got.category)) out.category = got.category;
+    return out;
+  }
+  function matchCandidates(flows, item, completed = {}, limit = 3) {
+    if (!item || !(item.amount > 0)) return [];
+    const when = item.date && DATE_RE2.test(item.date) ? /* @__PURE__ */ new Date(item.date + "T12:00:00") : null;
+    const words = String(item.desc || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+    const out = [];
+    for (const f of flows || []) {
+      if (!f || f.type !== "expense" || f._leg || f.projected || completed && completed[f.id]) continue;
+      const amt = f.plannedAmount !== void 0 ? f.plannedAmount : f.amount;
+      const gap = Math.abs(amt - item.amount);
+      const tol = Math.max(500, Math.round(item.amount * 0.1));
+      if (gap > tol) continue;
+      const date = f.date instanceof Date ? f.date : new Date(f.date);
+      const days = when ? Math.abs(dayDiff(date, when)) : 0;
+      if (when && days > 10) continue;
+      const nameWords = String(f.desc || "").toLowerCase().split(/[^a-z0-9]+/);
+      const named = words.some((w) => nameWords.includes(w));
+      const score = gap / tol + days / 10 - (named ? 0.5 : 0);
+      out.push({ flow: f, gap, days, named, score });
+    }
+    out.sort((a, b) => a.score - b.score || a.flow.date - b.flow.date);
+    return out.slice(0, limit);
+  }
+  function draftEntry(item, fallbackCategory = "") {
+    if (!(item.amount > 0) || !item.date || !DATE_RE2.test(item.date)) return null;
+    return {
+      desc: (item.desc || "Receipt").slice(0, 80),
+      type: "expense",
+      amount: item.amount,
+      category: item.category || fallbackCategory,
+      notes: "From the receipt inbox.",
+      startDate: item.date,
+      repeats: false,
+      recurEvery: 1,
+      recurUnit: "month",
+      recurDays: [],
+      recurEnd: "",
+      monthlyAmounts: null
+    };
+  }
+  var occIdFor = (entryId, date) => {
+    const d = /* @__PURE__ */ new Date(date + "T12:00:00");
+    return `${entryId}-${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  };
+  var memory = [];
+  var dbp = null;
+  function inboxDb() {
+    if (dbp) return dbp;
+    dbp = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(INBOX_DB, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(INBOX_STORE, { keyPath: "id" });
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+        req.onblocked = () => resolve(null);
+      } catch (e) {
+        resolve(null);
+      }
+    });
+    return dbp;
+  }
+  async function inboxAll() {
+    const db2 = await inboxDb();
+    if (!db2) return memory.slice();
+    return new Promise((resolve) => {
+      try {
+        const req = db2.transaction(INBOX_STORE, "readonly").objectStore(INBOX_STORE).getAll();
+        req.onsuccess = () => resolve((req.result || []).sort((a, b) => a.addedAt < b.addedAt ? -1 : 1));
+        req.onerror = () => resolve(memory.slice());
+      } catch (e) {
+        resolve(memory.slice());
+      }
+    });
+  }
+  async function inboxWrite(fn, mem) {
+    mem();
+    const db2 = await inboxDb();
+    if (!db2) return;
+    await new Promise((resolve) => {
+      try {
+        const tx2 = db2.transaction(INBOX_STORE, "readwrite");
+        fn(tx2.objectStore(INBOX_STORE));
+        tx2.oncomplete = tx2.onerror = tx2.onabort = () => resolve();
+      } catch (e) {
+        resolve();
+      }
+    });
+  }
+  var inboxPut = (item) => inboxWrite((s) => s.put(item), () => {
+    memory = memory.filter((m) => m.id !== item.id).concat(item);
+  });
+  var inboxDelete = (id) => inboxWrite((s) => s.delete(id), () => {
+    memory = memory.filter((m) => m.id !== id);
+  });
+  async function takeSharedReceipts() {
+    try {
+      if (typeof caches === "undefined" || !await caches.has(SHARE_CACHE)) return [];
+      const c = await caches.open(SHARE_CACHE);
+      const keys = await c.keys();
+      const out = [];
+      for (const k of [...keys].sort((a, b) => a.url < b.url ? -1 : 1)) {
+        const r = await c.match(k);
+        if (r) out.push(await r.blob());
+        await c.delete(k);
+      }
+      return out;
+    } catch (e) {
+      return [];
+    }
+  }
+  var inboxEvent = "cf:receipt-inbox";
+
+  // src/components/receipt-inbox.tsx
+  var asIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  var blobToDataUrl = (b) => new Promise((resolve) => compressReceiptImage(b, (u) => resolve(u || null)));
+  function ReceiptInbox({ showCard = false, yearFlows = {}, completed = {}, setCompleted, setOverridesByYr, addEntry, setEntries, categories = [], apiKey = "", canWrite = true, pushUndo = () => {
+  } }) {
+    const { sessionUser, logActivity } = useContext(HouseholdContext);
+    const [items, setItems] = useState([]);
+    const [open2, setOpen] = useState(false);
+    const [busy, setBusy] = useState({});
+    const [errs, setErrs] = useState({});
+    const fileRef = useRef(null);
+    const add = async (blobs, source) => {
+      const added = [];
+      for (const b of blobs) {
+        const dataUrl = await blobToDataUrl(b);
+        if (!dataUrl) continue;
+        const item = { id: genId(), addedAt: (/* @__PURE__ */ new Date()).toISOString(), dataUrl, source, date: todayStr() };
+        await inboxPut(item);
+        added.push(item);
+      }
+      if (added.length) setItems((prev) => [...prev, ...added]);
+      return added.length;
+    };
+    useEffect(() => {
+      let live = true;
+      (async () => {
+        const have = await inboxAll();
+        if (!live) return;
+        setItems(have);
+        const shared = await takeSharedReceipts();
+        const n = shared.length ? await add(shared, "share") : 0;
+        let fromShare = false;
+        try {
+          const u = new URL(location.href);
+          if (u.searchParams.has("receipts")) {
+            fromShare = true;
+            u.searchParams.delete("receipts");
+            history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+          }
+        } catch (e) {
+        }
+        if (live && (n || fromShare)) setOpen(true);
+      })();
+      const onOpen = () => setOpen(true);
+      window.addEventListener(inboxEvent, onOpen);
+      return () => {
+        live = false;
+        window.removeEventListener(inboxEvent, onOpen);
+      };
+    }, []);
+    const update = (id, patch) => {
+      setItems((prev) => prev.map((it) => {
+        if (it.id !== id) return it;
+        const next = { ...it, ...patch };
+        inboxPut(next);
+        return next;
+      }));
+    };
+    const drop = (id) => {
+      setItems((prev) => prev.filter((it) => it.id !== id));
+      inboxDelete(id);
+    };
+    const putBack = (item) => {
+      inboxPut(item);
+      setItems((prev) => prev.some((p) => p.id === item.id) ? prev : [...prev, item]);
+    };
+    const read = async (item) => {
+      setBusy((b) => ({ ...b, [item.id]: true }));
+      setErrs((e) => ({ ...e, [item.id]: "" }));
+      try {
+        const got = await aiExtractReceipt({ dataUrl: item.dataUrl, categories, apiKey });
+        const next = applyRead(item, got, categories);
+        update(item.id, next);
+      } catch (e) {
+        setErrs((x) => ({ ...x, [item.id]: aiErrorMessage(e) }));
+      } finally {
+        setBusy((b) => ({ ...b, [item.id]: false }));
+      }
+    };
+    const allFlows = useMemo(() => Object.values(yearFlows || {}).flat(), [yearFlows]);
+    const fileOnto = (year, occId, attachment, actualAmount) => {
+      let before;
+      setOverridesByYr((prev) => {
+        const yOvs = { ...prev[year] || {} };
+        before = yOvs[occId];
+        yOvs[occId] = {
+          ...before || {},
+          attachment,
+          ...actualAmount !== void 0 ? { actualAmount } : {},
+          _savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          _by: sessionUser?.id || void 0
+        };
+        return { ...prev, [year]: yOvs };
+      });
+      const wasPaid = !!(completed && completed[occId]);
+      setCompleted((prev) => ({ ...prev, [occId]: true }));
+      return () => {
+        setOverridesByYr((prev) => {
+          const yOvs = { ...prev[year] || {} };
+          if (before === void 0) delete yOvs[occId];
+          else yOvs[occId] = before;
+          return { ...prev, [year]: yOvs };
+        });
+        if (!wasPaid) setCompleted((prev) => {
+          const n = { ...prev };
+          delete n[occId];
+          return n;
+        });
+      };
+    };
+    const fileMatch = (item, f) => {
+      const planned = f.plannedAmount !== void 0 ? f.plannedAmount : f.amount;
+      const year = f.date.getFullYear();
+      const undo = fileOnto(year, f.id, item.dataUrl, item.amount !== planned ? item.amount : void 0);
+      drop(item.id);
+      logActivity("receipt", `Filed a receipt on ${f.desc} (${humanShortDate(asIso(f.date))}) — ${fmt(item.amount)}`);
+      toast(`${f.desc} marked paid, with the receipt attached.`, "success");
+      pushUndo(`Receipt filed on ${f.desc}`, () => {
+        undo();
+        putBack(item);
+      });
+    };
+    const fileNew = (item) => {
+      const draft = draftEntry(item, fallbackCat);
+      if (!draft) return;
+      const entry = addEntry(draft);
+      if (!entry || !entry.id) return;
+      const undo = fileOnto((/* @__PURE__ */ new Date(item.date + "T12:00:00")).getFullYear(), occIdFor(entry.id, item.date), item.dataUrl);
+      drop(item.id);
+      logActivity("receipt", `Added ${draft.desc} from a receipt — ${fmt(item.amount)}`);
+      toast(`${draft.desc} added as a one-time expense, with the receipt attached.`, "success");
+      pushUndo(`${draft.desc} added from a receipt`, () => {
+        undo();
+        setEntries((prev) => prev.filter((e) => e.id !== entry.id));
+        putBack(item);
+      });
+    };
+    const discard = (item) => {
+      drop(item.id);
+      pushUndo("Receipt discarded", () => putBack(item));
+    };
+    const pick = (e) => {
+      const files = Array.from(e.target.files || []).filter((f) => /^image\//.test(f.type));
+      e.target.value = "";
+      if (files.length) add(files, "upload");
+    };
+    const canAi = aiCanRun(apiKey);
+    const fallbackCat = categories.find((c) => !/^income\b/i.test(c)) || categories[0] || "";
+    const close = () => setOpen(false);
+    const card = showCard && items.length > 0 && /* @__PURE__ */ React.createElement(Card, { className: "mb-20 rin-card" }, /* @__PURE__ */ React.createElement("div", { className: "rin-card-row" }, /* @__PURE__ */ React.createElement("div", { className: "rin-card-text" }, /* @__PURE__ */ React.createElement("b", null, items.length === 1 ? "1 receipt" : `${items.length} receipts`), " waiting in your inbox"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--compact", onClick: () => setOpen(true) }, "Open inbox")));
+    const dialog = open2 && /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Receipt inbox", onClick: close }, /* @__PURE__ */ React.createElement("div", { className: "modal-card oem-card rin-dialog", onClick: (e) => e.stopPropagation(), onKeyDown: (e) => {
+      if (e.key === "Escape") close();
+    } }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: close }), /* @__PURE__ */ React.createElement("div", { className: "rin-head" }, /* @__PURE__ */ React.createElement(SectionTitle, { className: "mb-0", help: "Receipts waiting to be filed. Share a photo to CashFlow from your phone's gallery or camera (Android, with the app installed), or add photos here. Each one is attached to the bill it pays — which marks the bill paid at the receipt's amount — or added as a new one-time expense. They stay on this device until filed." }, "Receipt inbox"), /* @__PURE__ */ React.createElement("input", { ref: fileRef, type: "file", accept: "image/*", multiple: true, hidden: true, onChange: pick, "aria-label": "Add receipt photos" }), canWrite && /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact", onClick: () => fileRef.current && fileRef.current.click() }, "Add photos")), !items.length && /* @__PURE__ */ React.createElement("p", { className: "rin-empty" }, "Nothing waiting. Share a receipt photo to CashFlow from your phone, or use Add photos."), /* @__PURE__ */ React.createElement("div", { className: "rin-list" }, items.map((item) => {
+      const matches = matchCandidates(allFlows, item, completed);
+      const ready = item.amount > 0 && !!item.date;
+      return /* @__PURE__ */ React.createElement("div", { className: "rin-item", key: item.id, "data-testid": "receipt-item" }, /* @__PURE__ */ React.createElement("img", { className: "rin-thumb", src: item.dataUrl, alt: "Receipt photo" }), /* @__PURE__ */ React.createElement("div", { className: "rin-body" }, /* @__PURE__ */ React.createElement("div", { className: "rin-fields" }, /* @__PURE__ */ React.createElement("div", { className: "rin-field rin-field--wide" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: `rin-d-${item.id}` }, "What"), /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          id: `rin-d-${item.id}`,
+          className: "field-input",
+          placeholder: "Store or payee",
+          value: item.desc || "",
+          onChange: (e) => update(item.id, { desc: e.target.value })
+        }
+      )), /* @__PURE__ */ React.createElement("div", { className: "rin-field" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: `rin-a-${item.id}` }, "Amount"), /* @__PURE__ */ React.createElement(
+        MoneyInput,
+        {
+          id: `rin-a-${item.id}`,
+          className: "field-input",
+          placeholder: "0",
+          value: item.amount ? String(centsToDollars(item.amount)) : "",
+          onChange: (v) => update(item.id, { amount: v === "" ? void 0 : dollarsToCents(v) })
+        }
+      )), /* @__PURE__ */ React.createElement("div", { className: "rin-field" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: `rin-t-${item.id}` }, "Date"), /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          id: `rin-t-${item.id}`,
+          type: "date",
+          className: "field-input",
+          value: item.date || "",
+          max: todayStr(),
+          onChange: (e) => update(item.id, { date: e.target.value })
+        }
+      )), /* @__PURE__ */ React.createElement("div", { className: "rin-field" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: `rin-c-${item.id}` }, "Category"), /* @__PURE__ */ React.createElement("select", { id: `rin-c-${item.id}`, className: "field-input", value: item.category || "", onChange: (e) => update(item.id, { category: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "" }, fallbackCat ? `— (${fallbackCat})` : "—"), categories.map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, c))))), canAi && /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact rin-read", disabled: !!busy[item.id], onClick: () => read(item) }, busy[item.id] ? "Reading…" : item.read ? "Read again" : "Read receipt"), errs[item.id] && /* @__PURE__ */ React.createElement("div", { className: "form-err-text", role: "alert" }, errs[item.id]), ready && /* @__PURE__ */ React.createElement("div", { className: "rin-matches" }, /* @__PURE__ */ React.createElement("div", { className: "rin-sub" }, matches.length ? "Looks like" : "No unpaid bill near this amount and date."), matches.map((m) => /* @__PURE__ */ React.createElement("div", { className: "rin-match", key: m.flow.id }, /* @__PURE__ */ React.createElement("span", { className: "rin-match-text" }, /* @__PURE__ */ React.createElement("b", null, m.flow.desc), ` · ${humanShortDate(asIso(m.flow.date))} · ${fmt(m.flow.plannedAmount ?? m.flow.amount)}`, m.gap ? /* @__PURE__ */ React.createElement("span", { className: "rin-match-gap" }, ` (${fmt(m.gap)} ${item.amount > (m.flow.plannedAmount ?? m.flow.amount) ? "more" : "less"})`) : null), canWrite && /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--compact", "aria-label": `File on ${m.flow.desc}, ${humanShortDate(asIso(m.flow.date))}`, onClick: () => fileMatch(item, m.flow) }, "File & mark paid")))), /* @__PURE__ */ React.createElement("div", { className: "rin-actions" }, canWrite && /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact", disabled: !ready, onClick: () => fileNew(item) }, "Add as new expense"), canWrite && /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact rin-discard", onClick: () => discard(item) }, "Discard")), !ready && /* @__PURE__ */ React.createElement("div", { className: "hint" }, canAi ? "Read the receipt, or type the amount and date, to file it." : "Type the amount and date to file it.")));
+    })), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 mt-16", style: { justifyContent: "flex-end" } }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: close }, "Done"))));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, card, dialog);
+  }
+
   // src/lib/split.ts
   var norm2 = (s) => String(s || "").trim();
   var key = (s) => norm2(s).toLowerCase();
@@ -25275,6 +25622,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         go("plan", "insights");
         setTimeout(() => window.dispatchEvent(new CustomEvent("cf:ask-focus")), 60);
       } });
+      out.push({ id: "do:receipts", label: "Receipt inbox…", group: "Do", run: () => window.dispatchEvent(new CustomEvent("cf:receipt-inbox")) });
       years.filter((y) => y !== activeYear).forEach((y) => out.push({ id: "do:year:" + y, label: `Switch to ${y}`, group: "Do", run: () => setActiveYear(y) }));
       if (addNextYear && years.length) out.push({ id: "do:nextyear", label: `Add ${Math.max(...years) + 1}`, group: "Do", run: addNextYear });
       if (exportBackup) out.push({ id: "do:backup", label: "Export backup", group: "Do", run: exportBackup });
@@ -25366,6 +25714,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
 
   // src/lib/whats-new.ts
   var WHATS_NEW = [
+    { version: "v204", items: [
+      "Receipt inbox: share a receipt photo to CashFlow on Android (or add one from Jump to), and it is matched to the bill it pays — file it and the bill is marked paid at the receipt’s amount, or add it as a new expense."
+    ] },
     { version: "v203", items: [
       "Plan → Shared keeps track of costs one person paid for several — split equally, by amount or by percent — shows who owes whom in the fewest payments, and records settling up."
     ] },
@@ -26161,7 +26512,22 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           toggleDark: () => setDarkMode((v) => !v),
           findEntry: paletteFindEntry
         }
-      ), /* @__PURE__ */ React.createElement("main", { id: "main-content", tabIndex: -1, className: "cf-page content-area" }, /* @__PURE__ */ React.createElement("h1", { className: "cf-visually-hidden" }, viewName(tab, flowSub, planSub)), /* @__PURE__ */ React.createElement(NoticeStack, { notices: appNotices }), tab === "today" && /* @__PURE__ */ React.createElement(
+      ), /* @__PURE__ */ React.createElement("main", { id: "main-content", tabIndex: -1, className: "cf-page content-area" }, /* @__PURE__ */ React.createElement("h1", { className: "cf-visually-hidden" }, viewName(tab, flowSub, planSub)), /* @__PURE__ */ React.createElement(NoticeStack, { notices: appNotices }), /* @__PURE__ */ React.createElement(
+        ReceiptInbox,
+        {
+          showCard: tab === "today",
+          yearFlows,
+          completed,
+          setCompleted,
+          setOverridesByYr,
+          addEntry,
+          setEntries,
+          categories,
+          apiKey: aiApiKey,
+          canWrite,
+          pushUndo
+        }
+      ), tab === "today" && /* @__PURE__ */ React.createElement(
         YearRolloverCard,
         {
           latestYear,

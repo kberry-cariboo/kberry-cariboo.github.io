@@ -136,6 +136,7 @@ export function CommandPalette({ years, activeYear, entries, youTitles, go, setA
       go("plan", "insights");
       setTimeout(() => window.dispatchEvent(new CustomEvent("cf:ask-focus")), 60);
     } });
+    out.push({ id: "do:receipts", label: "Receipt inbox\u2026", group: "Do", run: () => window.dispatchEvent(new CustomEvent("cf:receipt-inbox")) });
     years.filter((y) => y !== activeYear).forEach((y) => out.push({ id: "do:year:" + y, label: `Switch to ${y}`, group: "Do", run: () => setActiveYear(y) }));
     if (addNextYear && years.length) out.push({ id: "do:nextyear", label: `Add ${Math.max(...years) + 1}`, group: "Do", run: addNextYear });
     if (exportBackup) out.push({ id: "do:backup", label: "Export backup", group: "Do", run: exportBackup });

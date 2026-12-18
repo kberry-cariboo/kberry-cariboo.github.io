@@ -3,6 +3,9 @@
 // about, not a commit title. Add the new version's entry when CF_VERSION in
 // src/bootstrap-head.js moves; tests/help-ia.mjs checks the two agree.
 export const WHATS_NEW: { version: string; items: string[] }[] = [
+  { version: "v204", items: [
+    "Receipt inbox: share a receipt photo to CashFlow on Android (or add one from Jump to), and it is matched to the bill it pays \u2014 file it and the bill is marked paid at the receipt\u2019s amount, or add it as a new expense.",
+  ] },
   { version: "v203", items: [
     "Plan \u2192 Shared keeps track of costs one person paid for several \u2014 split equally, by amount or by percent \u2014 shows who owes whom in the fewest payments, and records settling up.",
   ] },

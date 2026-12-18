@@ -13,6 +13,7 @@ import { AIInsightsView, ForecastView } from "./components/forecast-plan.js";
 import { PlanView } from "./components/plan.js";
 import { TaxView } from "./components/tax.js";
 import { AskPanel } from "./components/ask.js";
+import { ReceiptInbox } from "./components/receipt-inbox.js";
 import { SharedView } from "./components/shared.js";
 import { DashboardView } from "./components/dashboard.js";
 import { HelpView } from "./components/help.js";
@@ -871,6 +872,19 @@ import { YearRolloverCard } from "./components/year-rollover.js";
           <main id="main-content" tabIndex={-1} className="cf-page content-area">
             <h1 className="cf-visually-hidden">{viewName(tab, flowSub, planSub)}</h1>
             <NoticeStack notices={appNotices} />
+            <ReceiptInbox
+              showCard={tab === "today"}
+              yearFlows={yearFlows}
+              completed={completed}
+              setCompleted={setCompleted}
+              setOverridesByYr={setOverridesByYr}
+              addEntry={addEntry}
+              setEntries={setEntries}
+              categories={categories}
+              apiKey={aiApiKey}
+              canWrite={canWrite}
+              pushUndo={pushUndo}
+            />
             {tab === "today" && <YearRolloverCard
               latestYear={latestYear}
               closeBalance={(() => { const f = yearFlows[latestYear] || []; return f.length ? f[f.length - 1].balance : 0; })()}

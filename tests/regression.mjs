@@ -7644,6 +7644,71 @@ await test('ask: a question is answered, and a hypothetical is checked against t
   await ctx.close();
 });
 
+await test('receipts: a shared photo lands in the inbox, is read, and is filed on the bill it pays', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.addInitScript(`try{localStorage.setItem('cf_ai_key', JSON.stringify('sk-test'))}catch(e){}`);
+  let asked = 0;
+  await page.route('https://api.anthropic.com/v1/messages', (route) => {
+    asked++;
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      content: [{ type: 'text', text: JSON.stringify({ readable: true, merchant: 'Bell Internet', date: `${FIXTURE_YEAR}-09-02`, total: 97.5, category: 'Utilities' }) }],
+      stop_reason: 'end_turn', usage: {} }) });
+  });
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  // What the service worker does with a share: park the file, then send the page to ?receipts=1.
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const c = await caches.open('cf-share-inbox');
+    await c.put(new Request(location.origin + '/__share/1-00'), new Response(new Blob([bytes], { type: 'image/png' }), { headers: { 'content-type': 'image/png' } }));
+  }, PNG);
+  await page.goto(BASE.replace('index.html', 'index.html?receipts=1') + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  const dlg = page.getByRole('dialog', { name: 'Receipt inbox' });
+  await dlg.waitFor({ timeout: 8000 });
+  if (await page.evaluate(() => location.search.includes('receipts'))) throw new Error('the ?receipts flag was left in the address bar');
+  if (await page.evaluate(async () => (await (await caches.open('cf-share-inbox')).keys()).length)) throw new Error('the share cache was not emptied');
+  if ((await dlg.getByTestId('receipt-item').count()) !== 1) throw new Error('expected one receipt in the inbox');
+  await dlg.getByRole('button', { name: 'Read receipt' }).click();
+  await dlg.getByText('Looks like').waitFor({ timeout: 8000 });
+  if (asked !== 1) throw new Error('the receipt was not sent to be read');
+  if ((await dlg.getByLabel('What').inputValue()) !== 'Bell Internet') throw new Error('the merchant was not filled in');
+  // $97.50 on Sep 2: the $95 Internet bill on Sep 8 is the match.
+  await dlg.getByRole('button', { name: /^File on Internet, Sep 8/ }).click();
+  await page.waitForTimeout(500);
+  const occ = '8-' + FIXTURE_YEAR + '-8-8';
+  const st = await page.evaluate((id) => ({
+    paid: !!JSON.parse(localStorage.getItem('cf_completed') || '{}')[id],
+    ov: (JSON.parse(localStorage.getItem('cf_overrides') || '{}')[String(new Date().getFullYear())] || {})[id] || null,
+  }), occ);
+  if (!st.paid) throw new Error('the bill was not marked paid');
+  if (!st.ov || st.ov.actualAmount !== 9750) throw new Error('the receipt amount was not recorded: ' + JSON.stringify(st.ov));
+  if (await dlg.getByTestId('receipt-item').count()) throw new Error('the filed receipt is still in the inbox');
+  // Nothing left: Today has no inbox card.
+  await dlg.getByRole('button', { name: 'Done' }).click();
+  if (await page.locator('.rin-card').count()) throw new Error('an empty inbox still shows on Today');
+
+  // A photo added by hand, with no bill near it, becomes a new expense.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('cf:receipt-inbox')));
+  await dlg.waitFor();
+  await dlg.getByLabel('Add receipt photos').setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
+  await dlg.getByTestId('receipt-item').waitFor();
+  await dlg.getByLabel('What').fill('Hardware store');
+  const amt = dlg.getByLabel('Amount', { exact: true });
+  await amt.click();
+  await amt.fill('63.20');
+  await dlg.getByLabel('Date').fill(`${FIXTURE_YEAR}-09-01`);
+  await dlg.getByText('No unpaid bill near this amount and date.').waitFor();
+  await dlg.getByRole('button', { name: 'Add as new expense' }).click();
+  await page.waitForTimeout(500);
+  const added = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').find((e) => e.desc === 'Hardware store'));
+  if (!added || added.amount !== 6320 || added.repeats !== false || added.startDate !== `${FIXTURE_YEAR}-09-01` || added.type !== 'expense') throw new Error('entry: ' + JSON.stringify(added));
+  const paid = await page.evaluate((id) => !!JSON.parse(localStorage.getItem('cf_completed') || '{}')[id], `${added.id}-${FIXTURE_YEAR}-8-1`);
+  if (!paid) throw new Error('the new expense was not marked paid');
+  await ctx.close();
+});
+
 await test('entries: "Describe it" keeps one weekday on a schedule every 2+ weeks, and says so', async () => {
   const { ctx, page } = await ctxPage();
   await page.addInitScript(`try{localStorage.setItem('cf_ai_key', JSON.stringify('sk-test'))}catch(e){}`);
