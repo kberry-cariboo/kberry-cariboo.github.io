@@ -271,7 +271,7 @@ All ten are done (see Part D). The rest of Part B is done too, except three of t
 
 | Item | Change |
 |---|---|
-| §B.1.1 date filters | Entries has a start-date menu in the filter row: Any start date, Starts this month, Started in the last 30 days, Starts this year, Custom range…. The From/To pickers (and their ✕) appear only for Custom. The filter chip repeats the choice ("Starts this year") or shows readable dates |
+| §B.1.1 date filters | Entries has a start-date menu in the filter row: Any start date, Starts this month, Started in the last 30 days, Starts this year, Custom range…. The From/To pickers (and their ✕) appear only for Custom. The filter chip repeats the choice ("Starts this year") or shows readable dates. The choice is kept between visits; a preset is stored by name, so "this month" moves with the calendar |
 | §B.1.3 eyebrow labels | Sign-in field labels are sentence case. Uppercase stays on section headings |
 | §B.1.4 "Target budget reset" | This was misread in the review: the button doesn't set a month start, it sets every envelope target to what the plan schedules for the year. It is now **"Envelope targets from your plan — 2026"**, with a line that says what it does, a **"Set targets to what's planned"** button and undo |
 | §B.1.5 batch size vs range | Paged tables say **"Showing 40 of 59 events"** (or "All 59 events") with a **"Load 20 more"** button, and the size menu reads "At a time" when rows accumulate |
@@ -279,7 +279,7 @@ All ten are done (see Part D). The rest of Part B is done too, except three of t
 | §B.2.2 paid amount | "Amount paid" is behind a **"Paid a different amount?"** link unless it already has a value |
 | §B.2.4 "…" in Add Entry | Replaced with a labelled **Save as template** button. On narrow phones it reads "Template", with the same accessible name |
 | §B.2.5 drag handles | The grip dots are hidden until the row is hovered or focused |
-| §B.3.1 Curve tab | The first tick says **Today**. When the whole curve sits above the alert threshold, so the threshold line is off the chart, a caption says "Lowest point: $X, $Y above your $T alert threshold" |
+| §B.3.1 Curve tab | The first tick says **Today**. When the whole curve sits above the alert threshold, so the threshold line is off the chart, a caption says "Lowest point: $X, $Y above your $T alert threshold". On a phone it shares the "Compare" line instead, so the ledger doesn't move down |
 | §B.3.2 Reports bar | It now carries live figures: "2026: $X in · $Y out · most on Housing". Customize reads "Customize Today" |
 | §B.3.3 envelope gap | The name column on desktop is 232 px (was 280), so amounts sit next to the bar |
 | §B.3.5 vs-target legend | ➖ Reconsidered: it is a key for the vs-target column in the table, not for chart series, so there is nothing to toggle |

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-hIkj+z7SBcFebuOMWqlbpL+f07AFcsiLEwk7GM8p19M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-mA6tvVZ2BTEgWcCrXcv7FbDSJIe4D9rBvty9BCEDv/I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -13331,9 +13331,9 @@ ${list}` }],
     const isMobile = useIsMobile();
     const [showMobileFilters, setShowMobileFilters] = useState(false);
     const isCoarsePointer = useIsCoarsePointer();
-    const [dateFrom, setDateFrom] = useState("");
-    const [dateTo, setDateTo] = useState("");
-    const [datePreset, setDatePreset] = useState("any");
+    const [datePreset, setDatePreset] = useLS("cf_entriesDatePreset", "any");
+    const [customFrom, setDateFrom] = useLS("cf_entriesDateFrom", "");
+    const [customTo, setDateTo] = useLS("cf_entriesDateTo", "");
     const DATE_PRESETS = [
       { value: "any", label: "Any start date" },
       { value: "month", label: "Starts this month" },
@@ -13341,22 +13341,22 @@ ${list}` }],
       { value: "year", label: "Starts this year" },
       { value: "custom", label: "Custom range…" }
     ];
+    const [dateFrom, dateTo] = useMemo(() => {
+      const now = /* @__PURE__ */ new Date();
+      if (datePreset === "custom") return [customFrom, customTo];
+      if (datePreset === "month") return [localDateStr(new Date(now.getFullYear(), now.getMonth(), 1)), localDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0))];
+      if (datePreset === "30") return [localDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)), localDateStr(now)];
+      if (datePreset === "year") {
+        const y = activeYear || now.getFullYear();
+        return [`${y}-01-01`, `${y}-12-31`];
+      }
+      return ["", ""];
+    }, [datePreset, customFrom, customTo, activeYear]);
     const applyDatePreset = (v) => {
       setDatePreset(v);
-      const now = /* @__PURE__ */ new Date();
-      if (v === "any") {
+      if (v !== "custom") {
         setDateFrom("");
         setDateTo("");
-      } else if (v === "month") {
-        setDateFrom(localDateStr(new Date(now.getFullYear(), now.getMonth(), 1)));
-        setDateTo(localDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
-      } else if (v === "30") {
-        setDateFrom(localDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)));
-        setDateTo(localDateStr(now));
-      } else if (v === "year") {
-        const y = activeYear || now.getFullYear();
-        setDateFrom(`${y}-01-01`);
-        setDateTo(`${y}-12-31`);
       }
     };
     const presetLabel = (DATE_PRESETS.find((p) => p.value === datePreset) || DATE_PRESETS[0]).label;
@@ -16043,11 +16043,13 @@ ${list}` }],
       // The threshold line is drawn only when it falls inside the range the
       // axis spans. A household far above it never saw the line, or any word
       // about it, so the chart's lowest stretch is placed against it here.
-      curveMin > alertThreshold && /* @__PURE__ */ React.createElement("div", { className: "hint curve-thresh-note" }, `Lowest point: ${fmt(curveMin)}, ${fmt(curveMin - alertThreshold)} above your ${fmt(alertThreshold)} alert threshold.`),
-      /* @__PURE__ */ React.createElement("div", { className: "curve-compare", "aria-live": "polite" }, !range && !comparePick ? /* @__PURE__ */ React.createElement("div", { className: "curve-compare-pick" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Drag across the chart to compare two dates, or"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "curve-compare-link", onClick: () => {
+      // On a phone it shares the compare line below rather than adding a
+      // row above the ledger.
+      !isMobile && curveMin > alertThreshold && /* @__PURE__ */ React.createElement("div", { className: "hint curve-thresh-note" }, `Lowest point: ${fmt(curveMin)}, ${fmt(curveMin - alertThreshold)} above your ${fmt(alertThreshold)} alert threshold.`),
+      /* @__PURE__ */ React.createElement("div", { className: "curve-compare", "aria-live": "polite" }, !range && !comparePick ? /* @__PURE__ */ React.createElement("div", { className: "curve-compare-pick" }, isMobile ? /* @__PURE__ */ React.createElement("span", { className: "txl" }, curveMin > alertThreshold ? `Low ${fmt(curveMin)}, ${fmt(curveMin - alertThreshold)} above alert · ` : "") : /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Drag across the chart to compare two dates, or"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "curve-compare-link", onClick: () => {
         setComparePick(true);
         setRange([0, curve.length - 1]);
-      } }, "pick them")) : /* @__PURE__ */ React.createElement("div", { className: "curve-compare-pick" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Comparing"), /* @__PURE__ */ React.createElement(
+      } }, isMobile ? "Compare" : "pick them")) : /* @__PURE__ */ React.createElement("div", { className: "curve-compare-pick" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Comparing"), /* @__PURE__ */ React.createElement(
         "select",
         {
           className: "field-input curve-compare-sel",

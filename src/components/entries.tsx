@@ -90,10 +90,13 @@ import { DateField, friendlyDate } from "./date-field.js";
     // search now, in one piece of state: the header owns it above 768px, this
     // box owns it below (where the header search is hidden), and either way it
     // filters the same list.
-    const [dateFrom, setDateFrom] = useState("");
-    const [dateTo, setDateTo] = useState("");
     // The usual ranges as one choice; From and To are there for the rest.
-    const [datePreset, setDatePreset] = useState("any");
+    // The choice is kept between visits like the other filters. A preset is
+    // stored by name and its dates are worked out on each render, so "this
+    // month" is still this month next month; only a custom range keeps dates.
+    const [datePreset, setDatePreset] = useLS("cf_entriesDatePreset", "any");
+    const [customFrom, setDateFrom] = useLS("cf_entriesDateFrom", "");
+    const [customTo, setDateTo] = useLS("cf_entriesDateTo", "");
     const DATE_PRESETS = [
       { value: "any", label: "Any start date" },
       { value: "month", label: "Starts this month" },
@@ -101,21 +104,17 @@ import { DateField, friendlyDate } from "./date-field.js";
       { value: "year", label: "Starts this year" },
       { value: "custom", label: "Custom range\u2026" }
     ];
+    const [dateFrom, dateTo] = useMemo((): [string, string] => {
+      const now = new Date();
+      if (datePreset === "custom") return [customFrom, customTo];
+      if (datePreset === "month") return [localDateStr(new Date(now.getFullYear(), now.getMonth(), 1)), localDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0))];
+      if (datePreset === "30") return [localDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)), localDateStr(now)];
+      if (datePreset === "year") { const y = activeYear || now.getFullYear(); return [`${y}-01-01`, `${y}-12-31`]; }
+      return ["", ""];
+    }, [datePreset, customFrom, customTo, activeYear]);
     const applyDatePreset = (v: string) => {
       setDatePreset(v);
-      const now = new Date();
-      if (v === "any") { setDateFrom(""); setDateTo(""); }
-      else if (v === "month") {
-        setDateFrom(localDateStr(new Date(now.getFullYear(), now.getMonth(), 1)));
-        setDateTo(localDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
-      } else if (v === "30") {
-        setDateFrom(localDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)));
-        setDateTo(localDateStr(now));
-      } else if (v === "year") {
-        const y = activeYear || now.getFullYear();
-        setDateFrom(`${y}-01-01`);
-        setDateTo(`${y}-12-31`);
-      }
+      if (v !== "custom") { setDateFrom(""); setDateTo(""); }
     };
     const presetLabel = (DATE_PRESETS.find((p) => p.value === datePreset) || DATE_PRESETS[0]).label;
     const [dragCol, setDragCol] = useState(null);
