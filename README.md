@@ -772,6 +772,38 @@ older save also stamps versions, so a tab still running an old build is seen
 by new ones. `tests/field-versions.sql`, `tests/sync-merge.mjs`,
 `tests/sync-sql.mjs` and the `sync:` browser tests cover it.
 
+## Deploying the Edge Functions
+
+There are four, under `supabase/functions/`. Each is split for testing —
+`index.ts` is the Deno wiring, `handler.ts` the logic the Node tests drive —
+and two of them share `_shared/notify-token.ts`, the signed Snooze token.
+
+| Function | JWT check | Sections below |
+|---|---|---|
+| `ai-proxy` | **on** (the default) | AI features |
+| `send-notifications` | off | Notifications |
+| `notification-snooze` | off | Notifications |
+| `ics-feed` | off | Live calendar link |
+
+**From the CLI** (`supabase functions deploy <name>`, with `--no-verify-jwt`
+where the table says off): the CLI follows the imports and uploads
+`handler.ts` and `_shared/` with the function. Run it from the repository root,
+after `supabase link`.
+
+**From the dashboard** (Edge Functions → the function → Code): the editor
+cannot add a file outside the function's own folder, so it can never satisfy
+`../_shared/notify-token.ts`, and a pasted `index.ts` on its own is missing its
+`handler.ts`. Deploy the one-file version instead:
+
+1. Open `supabase/deploy/<name>.ts` — the whole function, already bundled.
+2. In the editor, replace all of `index.ts` with it, and delete any other files
+   the function has there (an old `handler.ts`, say).
+3. Set *Verify JWT* to match the table, then deploy.
+
+The bundles are generated: edit the sources and run
+`node scripts/bundle-functions.mjs`. `tests/functions-bundle.mjs` (in the fast
+suite and CI) fails when a bundle no longer matches its source.
+
 ## AI features
 
 Five places in the app call Claude:
