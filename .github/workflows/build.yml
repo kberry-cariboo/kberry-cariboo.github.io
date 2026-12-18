@@ -120,6 +120,11 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Strict null checks and no implicit any, held file by file: no file may
+      # gain errors, and a new file must have none (tests/strict-baseline.json).
+      - name: Strict-mode ratchet
+        run: node tests/strict-ratchet.mjs
+
       # Correctness-only lint, plus unused names, on every module.
       - name: Lint source
         run: npm run lint
@@ -216,6 +221,44 @@ jobs:
       # Browser-free: Goals v2 — projections, milestones, the surplus split.
       - name: Check savings goal projections and surplus
         run: node tests/goals.mjs
+
+      # Browser-free: RRSP/TFSA/FHSA limits and room, and the year's tax summary.
+      - name: Check the tax helpers
+        run: node tests/tax.mjs
+
+      # Browser-free: what Ask your budget sends, and the what-if check it runs.
+      - name: Check Ask your budget
+        run: node tests/ask.mjs
+
+      # Browser-free: splitting a shared cost, balances and the fewest payments to settle.
+      - name: Check shared costs
+        run: node tests/split.mjs
+
+      # Browser-free: reading a receipt, matching it to a bill, the share target's wiring.
+      - name: Check the receipt inbox
+        run: node tests/receipt-inbox.mjs
+
+      # Browser-free: dates in the household's format, and the amount keypad.
+      - name: Check the date field and the keypad
+        run: node tests/date-field.mjs
+
+      # Browser-free: the curve's compare summary and the signed Amount column.
+      - name: Check the curve compare and the Amount column
+        run: node tests/flow-helpers.mjs
+
+      # Property-based (fast-check): expansion, editing from this month on,
+      # ending a repeating entry, copying a year forward and the sync merge,
+      # checked against generated entries rather than a few hand-picked ones.
+      # CI runs ten times the local case count.
+      - name: Check the scheduling and merge rules hold for any entry
+        run: node tests/properties.mjs
+        env:
+          CF_PROP_RUNS: "2000"
+
+      # Browser-free: the backup file, sync's payload helpers, the receipt and
+      # sync-base stores on an in-memory IndexedDB, and reading Claude's replies.
+      - name: Check backups, sync helpers, local stores and AI replies
+        run: node tests/sync-backup-ai.mjs
 
       # Browser-free: the ⌘K palette's matching and ranking.
       - name: Check the command palette finds what is typed
@@ -314,6 +357,11 @@ jobs:
       - name: Check the AI proxy answers household members only
         run: node --experimental-strip-types tests/ai-proxy.mjs
 
+      # Browser-free: the ics-feed Edge Function serves the live calendar link
+      # by token only, and a failed lookup is retried rather than unsubscribed.
+      - name: Check the live calendar link's function
+        run: node --experimental-strip-types tests/ics-feed.mjs
+
       # The two third-party bundles are pinned by SHA-256 in
       # src/vendor/SHA256SUMS, so replacing one is a deliberate, reviewable
       # change rather than an unreadable minified diff inside a larger one.
@@ -375,6 +423,11 @@ jobs:
       - name: Check receipts are listed, fetched one at a time, and kept in their household
         run: psql -v ON_ERROR_STOP=1 -f tests/receipts.sql
 
+      # The live calendar link: only an editor turns it on, publishes or
+      # rotates it, and each household writes only its own.
+      - name: Check the live calendar link's table and RPCs
+        run: psql -v ON_ERROR_STOP=1 -f tests/calendar-feed.sql
+
       - name: Check the per-member daily AI allowance
         run: psql -v ON_ERROR_STOP=1 -f tests/ai-quota.sql
 
@@ -389,6 +442,15 @@ jobs:
       # nothing.
       - name: Check per-field save versions
         run: psql -v ON_ERROR_STOP=1 -f tests/field-versions.sql
+
+      # A live save the app would never send (an impossible date, an end
+      # before the start, a weekday of 9) is refused whole, with the reasons.
+      - name: Check the server refuses a malformed save
+        run: psql -v ON_ERROR_STOP=1 -f tests/payload-validation.sql
+
+      # Nightly server backups: taken when changed, thirty kept, members only.
+      - name: Check the server's nightly backups
+        run: psql -v ON_ERROR_STOP=1 -f tests/server-backups.sql
 
       - name: Check every payload field survives a save and a load
         run: CF_TEST_PG=1 node tests/payload-roundtrip.mjs
@@ -463,50 +525,6 @@ jobs:
             || { echo 'schema.sql installed pgcrypto — this step no longer tests what it says'; exit 1; }
           psql -d cf_no_pgcrypto -v ON_ERROR_STOP=1 -f tests/invite-flow.sql
 
-      # Reloading a household from the cloud: conflicts, offline edits, a
-      # divergence needing the user to choose, receipts. None of it reachable by
-      # clicking, all of it data-loss shaped.
-      - name: Run cloud sync suite
-        run: node tests/cloud-sync.mjs
-
-      - name: Run UI regression suite
-        run: node tests/regression.mjs
-
-      # Every route at every width, checking the handful of things that have to
-      # hold on all of them — no sideways scroll, nothing off the edge or
-      # clipped, every touch target over 44px, no two visible controls with the
-      # same name, no console errors. Four and a half minutes for 210 screens.
-      #
-      # It goes after the named suite because the named suite says *what* broke
-      # and this one says *where*: a stylesheet mistake lights up thirty rows
-      # here and one intelligible failure there. It exists because the suite
-      # above can only go where someone thought to send it — the Alerts centre
-      # shipped 32px tap targets because the touch-target test ran at one width
-      # and never visited that page.
-      - name: Run layout sweep
-        run: node tests/layout-sweep.mjs
-
-      # Tabs to every control on twelve routes in both themes and measures the
-      # ring the cascade actually produced against the surface behind it, at
-      # the 3:1 WCAG asks of a focus indicator. The stylesheet cannot be read
-      # for this: a control is styled in one place and painted onto the navy
-      # header two hundred lines away. It found a help-tip ring at 1.02:1 in
-      # dark mode, the whole header at 1.68:1 in light mode, and a global rule
-      # that squared off every circular button while it held focus.
-      - name: Check the focus ring can be seen
-        run: node tests/focus-ring.mjs
-
-      # Goes to all seventeen settings pages and the six other screens that
-      # offer an add form, and operates what it finds: every switch flipped
-      # and re-checked after a reload, every select moved and re-checked,
-      # every "+ Add" pressed, filled in and checked for the row it should
-      # have made. The layout sweep visits these screens but only measures
-      # whether anything overflows; nothing else presses anything. A settings
-      # toggle that flips on screen and forgets by the next visit looks
-      # entirely correct in a screenshot.
-      - name: Check settings and the add forms actually work
-        run: node tests/settings-sweep.mjs
-
       - name: Check for changes
         id: diff
         run: |
@@ -526,11 +544,107 @@ jobs:
           git diff --stat -- index.html sw.js
           exit 1
 
-      # On pushes to main, commit the freshly-built output back so GitHub Pages
-      # (which serves index.html and sw.js directly from the branch root)
-      # always reflects the current src/.
+  # The browser suites, spread over five machines that run at once: the
+  # regression suite in four shards (CF_SHARD=k/4; tests that drive one page in
+  # turn stay together), and the sweeps plus cloud sync on the fifth. Each
+  # takes about four minutes, against twenty-two one after another.
+  #
+  # - cloud sync: reloading a household from the cloud — conflicts, offline
+  #   edits, a divergence needing the user to choose, receipts.
+  # - layout sweep: every route at seven sizes, checking for sideways scroll,
+  #   things off the edge or clipped, touch targets under 44px, two visible
+  #   controls with one name, and console errors.
+  # - focus ring: tabs to every control on twelve routes in both themes and
+  #   measures the ring against the surface behind it (3:1).
+  # - settings sweep: flips every settings switch and select, re-checks them
+  #   after a reload, and fills in every "+ Add" form.
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["regression 1/4", "regression 2/4", "regression 3/4", "regression 4/4", "sweeps and cloud sync"]
+    name: browser (${{ matrix.part }})
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install the locked dev dependencies
+        run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Build index.html and sw.js
+        run: node build.js
+
+      - name: Install Playwright
+        run: |
+          npm install -g playwright@1.66.0
+          npx playwright@1.66.0 install --with-deps chromium
+
+      - name: Run UI regression suite (shard)
+        if: startsWith(matrix.part, 'regression')
+        run: CF_SHARD="${PART#regression }" node tests/regression.mjs
+        env:
+          PART: ${{ matrix.part }}
+
+      - name: Run cloud sync suite
+        if: matrix.part == 'sweeps and cloud sync'
+        run: node tests/cloud-sync.mjs
+
+      - name: Run layout sweep
+        if: matrix.part == 'sweeps and cloud sync'
+        run: node tests/layout-sweep.mjs
+
+      - name: Check the focus ring can be seen
+        if: matrix.part == 'sweeps and cloud sync'
+        run: node tests/focus-ring.mjs
+
+      - name: Check settings and the add forms actually work
+        if: matrix.part == 'sweeps and cloud sync'
+        run: node tests/settings-sweep.mjs
+
+  # On pushes to main, once every check above has passed, commit the
+  # freshly-built output back so GitHub Pages (which serves index.html and
+  # sw.js directly from the branch root) always reflects the current src/.
+  publish:
+    needs: [build, browser]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install the locked dev dependencies
+        run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Build index.html and sw.js
+        run: node build.js
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if git diff --quiet -- index.html sw.js; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Commit rebuilt index.html and sw.js
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.diff.outputs.changed == 'true'
+        if: steps.diff.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

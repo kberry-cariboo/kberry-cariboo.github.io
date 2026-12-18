@@ -143,6 +143,15 @@ const payload = {
             createdAt: '2026-01-02T00:00:00.000Z' }],
   categories: ['Housing', 'Income', 'Food', 'Utilities', 'Savings / RRSP', 'Farm / Animals'],
   categoryColors: { Housing: '#2F6FED', Income: '#1FA97A' },
+  categoryTaxTags: { 'Savings / RRSP': 'rrsp', 'Farm / Animals': 'business' },
+  taxRooms: [{ id: 'tr-rrsp', owner: 'Sam', kind: 'rrsp', year: 2026, room: 600000, contributed: 0,
+               category: 'Savings / RRSP', note: 'From the 2025 NOA' },
+             { id: 'tr-tfsa', owner: '', kind: 'tfsa', year: 2026, room: 700000, contributed: 125050,
+               category: '', note: '' }],
+  sharedItems: [{ id: 'sh-1', kind: 'expense', date: '2026-03-04', desc: 'Groceries', amount: 18640, paidBy: 'Dev',
+                  shares: [{ person: 'Dev', amount: 9320 }, { person: 'Sam', amount: 9320 }], occurrenceId: 'e1__2026-03-04', note: 'Costco' },
+                { id: 'sh-2', kind: 'settle', date: '2026-03-10', desc: 'Sam paid Dev', amount: 9320, paidBy: 'Sam',
+                  shares: [{ person: 'Dev', amount: 9320 }], occurrenceId: '', note: '' }],
   yearConfigs: [{ year: 2026, openingBalance: 500000 }, { year: 2027, openingBalance: 0 }],
   budgetTargets: { '2026:0': { Housing: 165000, Food: 56000 }, '2026:1': { Housing: 165000 },
                    _rollover: { Food: true } },
@@ -221,7 +230,7 @@ for (const [occ, ov] of Object.entries(payload.overridesByYr[2026])) {
   if (!g) { issues.push({ label: `override ${occ}`, sent: show(ov), got: '(DROPPED ENTIRELY)' }); continue; }
   for (const k of Object.keys(ov)) check(`override ${occ}.${k}`, ov[k], g[k]);
 }
-for (const k of ['completed', 'assets', 'goals', 'categories', 'categoryColors', 'yearConfigs', 'budgetTargets',
+for (const k of ['completed', 'assets', 'goals', 'categories', 'categoryColors', 'categoryTaxTags', 'taxRooms', 'sharedItems', 'yearConfigs', 'budgetTargets',
                  'templates', 'debtData', 'deletedCopyIds', 'holidays',
                  'activeYear', 'alertThreshold', 'debtExtra', 'debtSimExcluded', 'activity']) {
   check(k, payload[k], back[k]);
@@ -280,7 +289,9 @@ for (const k of PREF_KEYS) {
     if (histBlob !== '[]') issues.push({ label: 'the legacy history blob is no longer written', sent: '[]', got: histBlob });
   }
   // Whatever the legacy columns are doing, there must be no jsonb column
-  // anywhere that the app actually writes.
+  // anywhere that the app actually writes. household_backups.payload is the
+  // one by design: a frozen copy of the whole household as the app loads it,
+  // never read back into the tables and never edited.
   const liveJson = psql(`select coalesce(string_agg(table_name || '.' || column_name, ', ' order by table_name), '(none)')
                          from information_schema.columns
                          where table_schema = 'public' and data_type = 'jsonb'
@@ -288,7 +299,7 @@ for (const k of PREF_KEYS) {
                              ('household_data','data'), ('household_settings','activity'),
                              ('household_settings','debt_data'), ('household_settings','dash_hidden'),
                              ('household_settings','deleted_copy_ids'), ('household_settings','rollover'),
-                             ('entry_overrides','history'));`);
+                             ('entry_overrides','history'), ('household_backups','payload'));`);
   if (liveJson !== '(none)') {
     issues.push({ label: 'a live column stores JSON', sent: '(none)', got: liveJson });
   }

@@ -4,6 +4,7 @@ import { MINUS, fmt, fmtDate } from "../lib/format.js";
 import { CAT_PALETTE, CategoriesContext, DEFAULT_ALERT_THRESHOLD, MONTHS, chipDot, haptic, prefersReducedMotion, railTone, useIsCoarsePointer, useRovingTabs, varianceTitle } from "../lib/app-data.js";
 import { ContextMenu } from "./forms.js";
 import { Icon } from "./misc-ui.js";
+import { DateField } from "./date-field.js";
   export function getCatColor(category, categories, categoryColors = {}) {
     if (categoryColors && categoryColors[category]) return categoryColors[category];
     const sorted = [...categories].sort((a, b) => a.localeCompare(b));
@@ -910,7 +911,7 @@ import { Icon } from "./misc-ui.js";
           {opt("on", "End it on\u2026", "Keep it until a date you choose.")}
           {choice === "on" && <label className="rdel-sub-field">
             <span className="txl">Last date</span>
-            <input type="date" className="field-input" value={onDate} min={startDate || void 0} onChange={(e) => setOnDate(e.target.value)} />
+            <DateField className="field-input" value={onDate} min={startDate || void 0} onChange={(e) => setOnDate(e.target.value)} />
             {!dateOk && <span className="error-text-mt6">Pick a date on or after it starts ({fmtDate(startDate, null)}).</span>}
           </label>}
           {opt("all", "Delete everywhere, including past years", "Removes it from every budget year. Past months will change.")}

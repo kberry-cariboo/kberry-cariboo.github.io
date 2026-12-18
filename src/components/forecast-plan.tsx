@@ -3,7 +3,8 @@ import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { depositShiftNote, getMonthSummaries, isInflowEvent, isOutflowEvent, signedAmount } from "../lib/dates.js";
 import { ExportBar, downloadCSV, fmt, fmtAxisK, fmtDate, moneySymbol, printView, roundMoney } from "../lib/format.js";
 import { goalProjection } from "../lib/goals.js";
-import { Area, AreaChart, CartesianGrid, DEFAULT_ALERT_THRESHOLD, Legend, Line, MONTHS, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, eventMatchesSearch, prefersReducedMotion, useIsMobile, useLS } from "../lib/app-data.js";
+import { compareRange } from "../lib/curve-compare.js";
+import { Area, AreaChart, CartesianGrid, DEFAULT_ALERT_THRESHOLD, Legend, Line, MONTHS, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, eventMatchesSearch, prefersReducedMotion, useIsMobile, useLS } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, aiProbeProxy, callClaude } from "../lib/ai.js";
 import { Card, CatChip, ChartTip, GridPagination, HelpTip, KpiCard, LedgerRow, PillToggle, Toggle, cumulativeRows, useInfiniteScroll } from "./primitives.js";
 import { AddEntryModal } from "./forms.js";
@@ -198,6 +199,11 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
         return day > 0 && day <= horizon ? { id: g.id, name: g.name, day, date: p.completeDate, behind: p.status === "behind" } : null;
       }).filter(Boolean);
     }, [goals, horizon, today]);
+    // Drag-to-compare (review §2.3): two days of the curve, as indices.
+    const [range, setRange] = useState<[number, number] | null>(null);
+    const [comparePick, setComparePick] = useState(false);
+    useEffect(() => { setRange(null); }, [horizon]);
+    const rangeSum = useMemo(() => (range ? compareRange(curve, futureEvents, range[0], range[1]) : null), [range, curve, futureEvents]);
     const recurringEntries = useMemo(
       () => entries.filter((e) => e.repeats).slice().sort((a, b) => b.amount - a.amount),
       [entries]
@@ -383,10 +389,11 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
       </Card>
       {futureEvents.length > 0 && <Card className="mb-16">
         <div className="forecast-chart-label">Projected balance, day by day</div>
-        <div className="pb-28">
+        <div className="curve-chart-wrap">
           <ResponsiveContainer width="100%" height={240}>
             <AreaChart
               data={curve}
+              onRange={(lo, hi) => setRange([lo, hi])}
               // Room above the plot for the low-point marker's caption, which is
               // drawn just outside the top of the plotting area.
               margin={{ top: 22, right: 8, bottom: 0, left: 4 }}
@@ -425,6 +432,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
                 strokeDasharray="2 3"
                 label={`Low ${fmt(lowPoint.balance)} \u00b7 ${fmtDate(lowPoint.date, null)}`}
               />}
+              {rangeSum && <ReferenceArea x1={range[0]} x2={range[1]} fill="var(--primary)" />}
               <Area
                 type="monotone"
                 dataKey="balance"
@@ -450,6 +458,43 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
               {scenarioEvents && <Legend wrapperStyle={{ fontSize: 12 }} />}
             </AreaChart>
           </ResponsiveContainer>
+        </div>
+        <div className="curve-compare" aria-live="polite">
+          {!range && !comparePick ? <div className="curve-compare-pick">
+            <span className="txl">Drag across the chart to compare two dates, or</span>
+            <button type="button" className="curve-compare-link" onClick={() => { setComparePick(true); setRange([0, curve.length - 1]); }}>pick them</button>
+          </div> : <div className="curve-compare-pick">
+            <span className="txl">Comparing</span>
+            <select className="field-input curve-compare-sel" aria-label="Compare from" value={range ? Math.min(range[0], range[1]) : ""}
+              onChange={(e) => { const a = Number(e.target.value); const b = range ? Math.max(range[0], range[1]) : curve.length - 1; setRange([a, Math.max(b, a + 1)]); }}>
+              {!range && <option value="">From…</option>}
+              {curve.slice(0, -1).map((p, i) => <option key={i} value={i}>{p.day}</option>)}
+            </select>
+            <span aria-hidden="true">{"\u2192"}</span>
+            <select className="field-input curve-compare-sel" aria-label="Compare to" value={range ? Math.max(range[0], range[1]) : ""}
+              onChange={(e) => { const b = Number(e.target.value); const a = range ? Math.min(range[0], range[1]) : 0; setRange([Math.min(a, b - 1), b]); }}>
+              {!range && <option value="">To…</option>}
+              {curve.map((p, i) => i > 0 && <option key={i} value={i}>{p.day}</option>)}
+            </select>
+            {range && <button type="button" className="cf-btn cf-btn--secondary cf-btn--tiny" onClick={() => { setRange(null); setComparePick(false); }}>Clear</button>}
+          </div>}
+          {rangeSum && <div className="curve-compare-sum" data-testid="curve-compare">
+            <div className="curve-compare-head">
+              <span className="cf-text-mono-13">{fmt(rangeSum.start)}</span>
+              {" \u2192 "}
+              <span className="cf-text-mono-13">{fmt(rangeSum.end)}</span>
+              {" "}
+              <strong style={{ color: rangeSum.change >= 0 ? "var(--greenDk)" : "var(--red)" }}>{fmt(rangeSum.change, true)}</strong>
+              <span className="txl">{` over ${rangeSum.days} ${rangeSum.days === 1 ? "day" : "days"}`}</span>
+            </div>
+            <div className="curve-compare-lines">
+              <span>{"In "}<b className="cf-text-mono-13" style={{ color: "var(--greenDk)" }}>{fmt(rangeSum.moneyIn)}</b></span>
+              <span>{"Out "}<b className="cf-text-mono-13">{fmt(rangeSum.moneyOut)}</b></span>
+              <span>{`${rangeSum.count} ${rangeSum.count === 1 ? "payment" : "payments"}`}</span>
+              <span>{"Lowest "}<b className="cf-text-mono-13" style={{ color: rangeSum.low < 0 ? "var(--red)" : rangeSum.low < alertThreshold ? "var(--amberInk)" : "var(--text)" }}>{fmt(rangeSum.low)}</b>{` on ${fmtDate(rangeSum.lowDate, null)}`}</span>
+              {rangeSum.biggest && <span>{"Biggest: "}<b>{rangeSum.biggest.desc}</b>{` ${fmt(rangeSum.biggest.amount)}`}</span>}
+            </div>
+          </div>}
         </div>
       </Card>}
       <div className="forecast-exportbar-row">

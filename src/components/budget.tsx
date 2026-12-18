@@ -4,7 +4,7 @@ import { accountIdOf, daysInMonth, depositShiftNote, expireDateForDelete, getMon
 import { categoryDetail } from "../lib/cat-detail.js";
 import { moveTarget } from "../lib/envelopes.js";
 import { ExportBar, downloadCSV, fmt, printView, roundMoney } from "../lib/format.js";
-import { BUDGET_COL_LABELS, DEFAULT_ALERT_THRESHOLD, DEFAULT_BUDGET_COLS, HouseholdContext, MONTHS, accountName, autoFocusOnDesktop, eventMatchesSearch, haptic, useIsCoarsePointer, useIsMobile, useLS, varianceTitle } from "../lib/app-data.js";
+import { BUDGET_COL_LABELS, DEFAULT_ALERT_THRESHOLD, DEFAULT_BUDGET_COLS, HouseholdContext, MONTHS, accountName, autoFocusOnDesktop, eventMatchesSearch, haptic, mergeAmountCols, useIsCoarsePointer, useIsMobile, useLS, useMediaQuery, varianceTitle } from "../lib/app-data.js";
 import { Card, CatChip, CategoryDetailSheet, ConfirmDialog, RepeatingDeleteDialog, EmptyState, GridPagination, HelpTip, KpiCard, LedgerRow, MonthPicker, SheetHandle, cumulativeRows, getCatColor, paginateRows, useInfiniteScroll } from "./primitives.js";
 import { ContextMenu, EntryForm } from "./forms.js";
 import { Icon, OccurrenceEditModal } from "./misc-ui.js";
@@ -12,8 +12,8 @@ import { toast } from "./auth-misc.js";
 import type { Cents, Entry, FlowRow } from "../types.js";
   // Hoisted out of BudgetView: defining these inside the component made React
   // see a new component type each render and remount their DOM.
-  export const TodayLine = () => <tr key="today-marker">
-    <td colSpan={8} className="today-line-td">
+  export const TodayLine = ({ span = 8 }: { span?: number }) => <tr key="today-marker">
+    <td colSpan={span} className="today-line-td">
       <div className="today-line-wrap">
         <div className="today-line-strip" />
         <span className="today-label">TODAY</span>
@@ -299,6 +299,11 @@ import type { Cents, Entry, FlowRow } from "../types.js";
       setMobileLoaded(1);
     };
     const bCols = Array.isArray(budgetColOrder) && budgetColOrder.length ? budgetColOrder : DEFAULT_BUDGET_COLS;
+    const wideTable = useMediaQuery("(min-width: 1200px)");
+    const amountMerged = !wideTable;
+    // What the table draws: the member's order, with Income and Expense as
+    // one signed Amount column below 1200px (mergeAmountCols).
+    const viewCols = amountMerged ? mergeAmountCols(bCols) : bCols;
     const [dragBCol, setDragBCol] = useState(null);
     const [dragOverBCol, setDragOverBCol] = useState(null);
     const onBColDragStart = (col) => {
@@ -344,7 +349,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         haptic();
         toast(`Marked ${ids.length} item${ids.length !== 1 ? "s" : ""} paid for ${MONTHS[monthIdx]}`);
         clearSel();
-      } catch (err) {
+      } catch (err: any) {
         toast("Bulk update failed: " + err.message, "error");
       }
     };
@@ -485,7 +490,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
           />}
           <span className="drag-dots">⠿</span>
         </td>
-        {bCols.map((col) => {
+        {viewCols.map((col) => {
           if (col === "desc") return <td
             key={col}
             className="budget-desc-cell budget-col-desc budget-desc-td"
@@ -538,6 +543,20 @@ import type { Cents, Entry, FlowRow } from "../types.js";
               {showHere ? fmt(ev.amount) : ""}
             </td>;
           }
+          if (col === "amount") {
+            const inflow = isInflowEvent(ev);
+            return <td
+              key={col}
+              className="budget-col-amount cf-text-mono-13 budget-amount-td"
+              title={varianceTitle(ev)}
+              style={{
+              color: isDone ? "var(--textLt)" : ev.type === "transfer" ? "var(--accent)" : inflow ? "var(--greenDk)" : "var(--text)",
+              textDecoration: isDone ? "line-through" : "none"
+            }}
+            >
+              {fmt(inflow ? ev.amount : -ev.amount, true)}
+            </td>;
+          }
           if (col === "balance") return <td
             key={col}
             className="budget-col-balance cf-text-mono-13 budget-balance-td"
@@ -575,7 +594,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         background: "var(--navyMid)"
       }}
         />
-        <td colSpan={7} className="period-hdr-td">{label}</td>
+        <td colSpan={viewCols.length + 2} className="period-hdr-td">{label}</td>
       </tr>
     );
     const renderPeriodCardHdr = (label) => <div key={label} className="period-hdr-td">{label}</div>;
@@ -1104,11 +1123,11 @@ import type { Cents, Entry, FlowRow } from "../types.js";
         })()}
             </th>
             <th className="budget-col-day budget-th-day">Day</th>
-            {bCols.map((col) => <th
+            {viewCols.map((col) => <th
               key={col}
-              draggable={!isCoarsePointer}
+              draggable={!isCoarsePointer && col !== "amount"}
               tabIndex={0}
-              aria-label={`${BUDGET_COL_LABELS[col]} column${isCoarsePointer ? "" : " — press left or right arrow to reorder"}`}
+              aria-label={`${BUDGET_COL_LABELS[col]} column${isCoarsePointer || col === "amount" ? "" : " — press left or right arrow to reorder"}`}
               onKeyDown={(e) => {
               if (e.key === "ArrowLeft") {
                 e.preventDefault();
@@ -1123,7 +1142,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
               onDrop={() => onBColDrop(col)}
               className={(col === "category" ? "budget-col-cat budget-col-category" : `budget-col-${col}`) + " budget-th-col"}
               style={{
-              textAlign: ["income", "expense", "balance"].includes(col) ? "right" : "left",
+              textAlign: ["income", "expense", "balance", "amount"].includes(col) ? "right" : "left",
               background: dragOverBCol === col ? "#3d5570" : "var(--navy)"
             }}
             >
@@ -1143,7 +1162,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
       <td className="budget-col-checkbox budget-spacer-td" />
 }
                   <td className="budget-col-day budget-day-spacer-td" />
-                  {bCols.map((col) => {
+                  {viewCols.map((col) => {
         if (col === "balance") return <td
           key={col}
           className="budget-col-balance cf-text-mono-13 budget-balance-td"
@@ -1162,23 +1181,23 @@ import type { Cents, Entry, FlowRow } from "../types.js";
                 {pagedPeriod1.length > 0 && <>
                   {renderPeriodHdr(`${MONTHS[monthIdx]} 1\u201314`)}
                   {pagedPeriod1.map((ev, i) => <React.Fragment key={ev.id}>
-                    {ev.id === todayMarkerId && <TodayLine />}
+                    {ev.id === todayMarkerId && <TodayLine span={viewCols.length + 3} />}
                     {renderEventRow(ev, i)}
                   </React.Fragment>)}
                 </>}
                 {pagedPeriod2.length > 0 && <>
                   {renderPeriodHdr(`${MONTHS[monthIdx]} 15\u2013${daysInMonth(monthIdx, activeYear)}`)}
                   {pagedPeriod2.map((ev, i) => <React.Fragment key={ev.id}>
-                    {ev.id === todayMarkerId && <TodayLine />}
+                    {ev.id === todayMarkerId && <TodayLine span={viewCols.length + 3} />}
                     {renderEventRow(ev, i)}
                   </React.Fragment>)}
                 </>}
                 {period1.length === 0 && period2.length === 0 && <tr>
-                  <td colSpan={8} className="budget-empty-msg">
+                  <td colSpan={viewCols.length + 3} className="budget-empty-msg">
                     {gq ? `No entries match "${globalSearch}" in ${MONTHS[monthIdx]}. Try another month \u2014 matching months are marked above.` : `No entries scheduled for ${MONTHS[monthIdx]} ${activeYear}.`}
                   </td>
                 </tr>}
-                {todayMarkerId === "AFTER_ALL" && monthPg.safePage === monthPg.totalPages - 1 && <TodayLine />}
+                {todayMarkerId === "AFTER_ALL" && monthPg.safePage === monthPg.totalPages - 1 && <TodayLine span={viewCols.length + 3} />}
                 <tr className="budget-totals-row">
                   <td
                     className="budget-col-checkbox budget-spacer-td"
@@ -1187,7 +1206,7 @@ import type { Cents, Entry, FlowRow } from "../types.js";
       }}
                   />
                   <td className="budget-col-day budget-day-spacer-td" style={{ background: "var(--navy)" }} />
-                  {bCols.map((col) => {
+                  {viewCols.map((col) => {
         // The In and Out cells sum what the columns above them actually show,
         // transfers included — this is the ledger's own footer, not the
         // activity totals. They used to print s.income/s.expense, which leave
@@ -1215,6 +1234,13 @@ import type { Cents, Entry, FlowRow } from "../types.js";
           style={{ color: "var(--coral)" }}
         >
           {fmt(s.expense + s.transfersOut)}
+        </td>;
+        if (col === "amount") return <td
+          key={col}
+          className="budget-col-amount cf-text-mono-13 budget-totals-amt budget-totals-split"
+        >
+          <span style={{ color: "var(--mint)" }}>{fmt(s.income + s.transfersIn, true)}</span>
+          <span style={{ color: "var(--coral)" }}>{fmt(-(s.expense + s.transfersOut), true)}</span>
         </td>;
         if (col === "balance") return <td
           key={col}

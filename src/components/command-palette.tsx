@@ -122,13 +122,21 @@ export function CommandPalette({ years, activeYear, entries, youTitles, go, setA
     place("today", "Today", "today");
     ["list", "calendar", "curve", "entries"].forEach((s) => place("flow/" + s, VIEW_NAMES["flow/" + s], "flow", s));
     place("envelopes", "Envelopes", "envelopes");
-    ["goals", "strategy", "debt", "networth", "insights"].forEach((s) => place("plan/" + s, VIEW_NAMES["plan/" + s], "plan", s));
+    ["goals", "strategy", "debt", "networth", "tax", "shared", "insights"].forEach((s) => place("plan/" + s, VIEW_NAMES["plan/" + s], "plan", s));
     place("reports", "Reports", "reports");
     place("alerts", "Alerts", "alerts");
     place("you", "Settings", "you");
     Object.entries(youTitles).forEach(([s, t]) => place("you/" + s, "Settings \u00b7 " + t, "you", s));
     place("help", "Help", "help");
     out.push({ id: "do:add", label: "Add an entry\u2026", group: "Do", hint: "N", run: () => window.dispatchEvent(new CustomEvent("cf:quickadd")) });
+    out.push({ id: "do:ask", label: "Ask your budget\u2026", group: "Do", run: () => {
+      // The panel may not be mounted yet: it reads this on mount, or hears the
+      // event if it already is.
+      try { sessionStorage.setItem("cf_ask_focus", "1"); } catch (err) { /* only a convenience */ }
+      go("plan", "insights");
+      setTimeout(() => window.dispatchEvent(new CustomEvent("cf:ask-focus")), 60);
+    } });
+    out.push({ id: "do:receipts", label: "Receipt inbox\u2026", group: "Do", run: () => window.dispatchEvent(new CustomEvent("cf:receipt-inbox")) });
     years.filter((y) => y !== activeYear).forEach((y) => out.push({ id: "do:year:" + y, label: `Switch to ${y}`, group: "Do", run: () => setActiveYear(y) }));
     if (addNextYear && years.length) out.push({ id: "do:nextyear", label: `Add ${Math.max(...years) + 1}`, group: "Do", run: addNextYear });
     if (exportBackup) out.push({ id: "do:backup", label: "Export backup", group: "Do", run: exportBackup });

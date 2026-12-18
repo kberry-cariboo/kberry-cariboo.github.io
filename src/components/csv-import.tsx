@@ -320,7 +320,7 @@ import { OFX_HEADERS, looksLikeOfx, ofxToRows, parseOfx } from "../lib/ofx.js";
           }
           setFileName(file.name);
           setStep("map");
-        } catch (err) {
+        } catch (err: any) {
           setParseErr("Couldn't read that file: " + (err.message || "unknown error"));
         }
       };

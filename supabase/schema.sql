@@ -141,6 +141,9 @@ create table if not exists categories (
   sort_order int not null default 0,
   primary key (household_id, name)
 );
+-- What the category is for tax purposes (charity, medical, …; see TAX_TAGS in
+-- src/lib/tax.ts), for the year-end tax summary. Null for most.
+alter table categories add column if not exists tax_tag text;
 
 -- Where a household's money lives. A credit card is an ordinary row here whose
 -- balance simply runs below zero — the client keeps one arithmetic for every
@@ -214,6 +217,67 @@ create table if not exists assets (
   note text not null default '',
   created_at timestamptz,
   primary key (household_id, id)
+);
+
+-- Registered-account contribution room (RRSP, TFSA, FHSA): one row per
+-- person, account and year. `room` is what CRA reports; `contributed` is what
+-- went in outside the budget; `category` names the budget category whose
+-- spending counts as contributions on top of it.
+create table if not exists tax_rooms (
+  household_id uuid not null references households(id) on delete cascade,
+  id text not null,                         -- client-generated, opaque (see cf_id)
+  sort_order int not null default 0,
+  owner text not null default '',
+  kind text not null default 'tfsa' check (kind in ('rrsp', 'tfsa', 'fhsa')),
+  year int not null,
+  room numeric(14,2) not null default 0,
+  contributed numeric(14,2) not null default 0,
+  category text not null default '',
+  note text not null default '',
+  primary key (household_id, id)
+);
+
+-- The live calendar link (review §4.4 follow-up). A calendar app subscribes to
+-- a URL and re-reads it every few hours; it cannot sign in or send a header,
+-- so the URL's own token is the credential. The ics-feed Edge Function looks
+-- the token up here and returns `ics`, which the app publishes whenever a
+-- writer opens it and the bills have changed (save_calendar_feed). The events
+-- come from the same engine as everything else (holiday shifts, skips, moved
+-- dates), which a server-side rebuild could not promise. One link per
+-- household; a new link replaces the old one, which then stops working.
+create table if not exists calendar_feeds (
+  household_id uuid primary key references households(id) on delete cascade,
+  token text not null unique check (token ~ '^[0-9a-f]{64}$'),
+  ics text not null default '' check (length(ics) <= 2000000),
+  include_income boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Shared costs between people (review §4.10): what one person paid and how it
+-- splits, or a settlement from one to another. People are names, not member
+-- ids — a roommate need not be in the app. src/lib/split.ts.
+create table if not exists shared_items (
+  household_id uuid not null references households(id) on delete cascade,
+  id text not null,                         -- client-generated, opaque (see cf_id)
+  sort_order int not null default 0,
+  kind text not null default 'expense' check (kind in ('expense', 'settle')),
+  day date,
+  description text not null default '',
+  amount numeric(14,2) not null default 0,
+  paid_by text not null default '',
+  occurrence_id text,
+  note text not null default '',
+  primary key (household_id, id)
+);
+create table if not exists shared_shares (
+  household_id uuid not null,
+  item_id text not null,
+  person text not null,
+  sort_order int not null default 0,
+  amount numeric(14,2) not null default 0,
+  primary key (household_id, item_id, person),
+  foreign key (household_id, item_id) references shared_items(household_id, id) on delete cascade
 );
 
 create table if not exists goals (
@@ -722,6 +786,10 @@ alter table budget_targets enable row level security;
 alter table templates enable row level security;
 alter table completed_occurrences enable row level security;
 alter table assets enable row level security;
+alter table tax_rooms enable row level security;
+alter table shared_items enable row level security;
+alter table calendar_feeds enable row level security;
+alter table shared_shares enable row level security;
 alter table goals enable row level security;
 alter table debts enable row level security;
 alter table activity_log enable row level security;
@@ -874,6 +942,23 @@ create policy "member read completed_occurrences" on completed_occurrences
 
 drop policy if exists "member read assets" on assets;
 create policy "member read assets" on assets
+  for select using (is_household_member(household_id));
+
+drop policy if exists "member read shared_items" on shared_items;
+create policy "member read shared_items" on shared_items
+  for select using (is_household_member(household_id));
+drop policy if exists "member read shared_shares" on shared_shares;
+create policy "member read shared_shares" on shared_shares
+  for select using (is_household_member(household_id));
+
+-- Members see the link (Settings shows it); the feed itself is served by the
+-- Edge Function with the service role, by token. Writes go through the RPCs.
+drop policy if exists "member read calendar_feeds" on calendar_feeds;
+create policy "member read calendar_feeds" on calendar_feeds
+  for select using (is_household_member(household_id));
+
+drop policy if exists "member read tax_rooms" on tax_rooms;
+create policy "member read tax_rooms" on tax_rooms
   for select using (is_household_member(household_id));
 
 drop policy if exists "member read goals" on goals;
@@ -1093,7 +1178,8 @@ returns text[] language sql immutable as $$
     'activeYear', 'alertThreshold', 'goals', 'budgetTargets', 'templates',
     'completed', 'debtData', 'deletedCopyIds', 'holidays',
     'debtExtra', 'debtSimExcluded',
-    'currency', 'locale', 'holidayRegion', 'activity', 'accounts', 'assets'
+    'currency', 'locale', 'holidayRegion', 'activity', 'accounts', 'assets',
+    'taxRooms', 'categoryTaxTags', 'sharedItems'
   ]::text[];
 $$;
 
@@ -1122,6 +1208,153 @@ returns text[] language sql immutable as $$
     'dashOrder', 'regFilter', 'regFilterCats', 'regFilterScheds', 'regFilterStatus'
   ]::text[];
 $$;
+
+-- Server-side validation of a live save (review §5: "the server trusts the
+-- client"). The save below coerces as it goes — an unreadable start date
+-- became today, an unknown schedule unit became monthly, a weekday of 9 became
+-- 9 — and coercing was right for decoding a years-old blob, but on a live save
+-- it meant a client bug was written over the household without a word. These
+-- are the rules the app already holds its own data to (src/lib/invariants.ts
+-- sets a breaking entry aside rather than saving it), so a current client
+-- never trips them; what does is a broken or hand-made request, and that is
+-- refused whole with the reasons, before anything is written.
+--
+-- Returns the problems, at most `lim` of them; empty when the payload is fine.
+create or replace function cf_payload_problems(d jsonb, lim int default 10)
+returns text[]
+language plpgsql
+immutable
+set search_path = public
+as $$
+declare
+  out text[] := '{}';
+  e jsonb;
+  y record;
+  o record;
+  label text;
+  cents boolean := coalesce(cf_int(d->>'schemaVersion'), 0) >= 8;
+  start_d date;
+  end_d date;
+  ids text[] := '{}';
+  v jsonb;
+  real_date constant text := '^\d{4}-\d{2}-\d{2}$';
+begin
+  if d is null or jsonb_typeof(d) <> 'object' then
+    return array['the payload is not a JSON object'];
+  end if;
+
+  if d ? 'entries' and jsonb_typeof(d->'entries') <> 'array' then
+    out := out || 'entries is not a list'::text;
+  elsif jsonb_typeof(d->'entries') = 'array' then
+    for e in select value from jsonb_array_elements(d->'entries') loop
+      exit when cardinality(out) >= lim;
+      if jsonb_typeof(e) <> 'object' then
+        out := out || 'an entry is not a record'::text;
+        continue;
+      end if;
+      label := 'entry ' || coalesce(quote_literal(nullif(e->>'desc', '')), coalesce(e->>'id', '(no id)'));
+      if cf_id(e->>'id') is null then
+        out := out || (label || ' has no id');
+      elsif cf_id(e->>'id') = any (ids) then
+        out := out || (label || ' has the same id as another entry');
+      else
+        ids := ids || cf_id(e->>'id');
+      end if;
+      start_d := case when coalesce(e->>'startDate', '') ~ real_date then cf_date(e->>'startDate') end;
+      if start_d is null or extract(year from start_d) not between 1900 and 2200 then
+        out := out || (label || ': its date ' || coalesce(quote_literal(e->>'startDate'), 'is missing') || ' is not a real date');
+        start_d := null;
+      end if;
+      if jsonb_typeof(e->'amount') is distinct from 'number' then
+        out := out || (label || ': its amount is not a number');
+      elsif cents and (e->>'amount')::numeric <> round((e->>'amount')::numeric) then
+        out := out || (label || ': its amount is not a whole number of cents');
+      elsif abs((e->>'amount')::numeric) >= 1e12 then
+        out := out || (label || ': its amount is out of range');
+      end if;
+      if coalesce(e->>'recurEnd', '') <> '' then
+        end_d := case when e->>'recurEnd' ~ real_date then cf_date(e->>'recurEnd') end;
+        if end_d is null then
+          out := out || (label || ': its end date ' || quote_literal(e->>'recurEnd') || ' is not a real date');
+        elsif start_d is not null and end_d < start_d then
+          out := out || (label || ': it ends (' || end_d || ') before it starts (' || start_d || ')');
+        end if;
+      end if;
+      if cf_bool(e->>'repeats') and e ? 'recurEvery' and jsonb_typeof(e->'recurEvery') <> 'null'
+         and not (jsonb_typeof(e->'recurEvery') = 'number' and (e->>'recurEvery')::numeric >= 1
+                  and (e->>'recurEvery')::numeric = round((e->>'recurEvery')::numeric)) then
+        out := out || (label || ': it repeats every ' || (e->>'recurEvery'));
+      end if;
+      if coalesce(e->>'recurUnit', '') <> ''
+         and not (e->>'recurUnit' in ('day','week','month','year','semimonth','monthend','monthweekday')) then
+        out := out || (label || ': its schedule ' || quote_literal(e->>'recurUnit') || ' is not one the app has');
+      end if;
+      if jsonb_typeof(e->'recurDays') = 'array' and exists (
+           select 1 from jsonb_array_elements(e->'recurDays') x
+           where jsonb_typeof(x) <> 'number' or (x#>>'{}')::numeric not in (0, 1, 2, 3, 4, 5, 6)) then
+        out := out || (label || ': its weekdays are not all 0 to 6');
+      end if;
+      if jsonb_typeof(e->'monthlyAmounts') in ('array', 'object') then
+        for v in select value from jsonb_array_elements(case when jsonb_typeof(e->'monthlyAmounts') = 'array' then e->'monthlyAmounts' else '[]'::jsonb end)
+                 union all select value from jsonb_each(case when jsonb_typeof(e->'monthlyAmounts') = 'object' then e->'monthlyAmounts' else '{}'::jsonb end) loop
+          if jsonb_typeof(v) not in ('number', 'null') then
+            out := out || (label || ': its month-by-month amounts are not all numbers');
+            exit;
+          end if;
+        end loop;
+      end if;
+    end loop;
+  end if;
+
+  if d ? 'overridesByYr' and jsonb_typeof(d->'overridesByYr') <> 'object' then
+    out := out || 'overridesByYr is not a record'::text;
+  elsif jsonb_typeof(d->'overridesByYr') = 'object' then
+    for y in select key, value from jsonb_each(d->'overridesByYr') loop
+      exit when cardinality(out) >= lim;
+      if y.key !~ '^\d{4}$' then
+        out := out || ('occurrence edits filed under ' || quote_literal(y.key) || ', which is not a year');
+        continue;
+      end if;
+      continue when jsonb_typeof(y.value) <> 'object';
+      for o in select key, value from jsonb_each(y.value) loop
+        exit when cardinality(out) >= lim;
+        label := 'the edit to ' || o.key;
+        continue when jsonb_typeof(o.value) <> 'object';
+        if o.value ? 'month' and jsonb_typeof(o.value->'month') <> 'null'
+           and not (jsonb_typeof(o.value->'month') = 'number' and (o.value->>'month')::numeric in (0,1,2,3,4,5,6,7,8,9,10,11)) then
+          out := out || (label || ': month ' || (o.value->>'month') || ' is not 0 to 11');
+        end if;
+        if o.value ? 'day' and jsonb_typeof(o.value->'day') <> 'null'
+           and not (jsonb_typeof(o.value->'day') = 'number' and (o.value->>'day')::numeric between 1 and 31
+                    and (o.value->>'day')::numeric = round((o.value->>'day')::numeric)) then
+          out := out || (label || ': day ' || (o.value->>'day') || ' is not 1 to 31');
+        end if;
+        if o.value ? 'amount' and jsonb_typeof(o.value->'amount') not in ('number', 'null') then
+          out := out || (label || ': its amount is not a number');
+        end if;
+        if o.value ? 'actualAmount' and jsonb_typeof(o.value->'actualAmount') not in ('number', 'null') then
+          out := out || (label || ': the amount paid is not a number');
+        end if;
+      end loop;
+    end loop;
+  end if;
+  return out[1:lim];
+end $$;
+
+-- The live saves call this before writing anything.
+create or replace function cf_assert_payload_valid(d jsonb)
+returns void
+language plpgsql
+immutable
+set search_path = public
+as $$
+declare problems text[] := cf_payload_problems(d, 5);
+begin
+  if cardinality(problems) > 0 then
+    raise exception 'This save was refused, and nothing was written: %.', array_to_string(problems, '; ')
+      using errcode = '22023', hint = 'The app checks its own data before saving, so this means the request did not come from a current copy of the app, or the app has a bug. Reload, and if it happens again, download a backup from Settings.';
+  end if;
+end $$;
 
 -- Decompose a full payload (the app's in-memory shape, or the legacy blob) into
 -- the normalized tables. Each section only runs when its key is present, so a
@@ -1387,17 +1620,26 @@ begin
 
   -- categories --------------------------------------------------------------
   if jsonb_typeof(d->'categories') = 'array' then
-    insert into categories (household_id, name, color, sort_order)
+    insert into categories (household_id, name, color, sort_order, tax_tag)
     select hid, c.v,
            case when jsonb_typeof(d->'categoryColors') = 'object'
                 then d->'categoryColors'->>c.v end,
-           c.o
+           c.o,
+           case when jsonb_typeof(d->'categoryTaxTags') = 'object'
+                then nullif(d->'categoryTaxTags'->>c.v, '') end
     from jsonb_array_elements_text(d->'categories') with ordinality c(v, o)
     where c.v is not null and c.v <> ''
     on conflict (household_id, name) do update set
       color = excluded.color,
-      sort_order = excluded.sort_order
-    where (categories.color, categories.sort_order) is distinct from (excluded.color, excluded.sort_order);
+      sort_order = excluded.sort_order,
+      -- A payload from before tax tags has no categoryTaxTags at all; it
+      -- must not wipe the tags another device set.
+      tax_tag = case when jsonb_typeof(d->'categoryTaxTags') = 'object'
+                     then excluded.tax_tag else categories.tax_tag end
+    where (categories.color, categories.sort_order, categories.tax_tag)
+      is distinct from (excluded.color, excluded.sort_order,
+                        case when jsonb_typeof(d->'categoryTaxTags') = 'object'
+                             then excluded.tax_tag else categories.tax_tag end);
 
     delete from categories c
     where c.household_id = hid
@@ -1563,6 +1805,97 @@ begin
       and not exists (
         select 1 from jsonb_array_elements(d->'assets') x(value)
         where cf_id(x.value->>'id') = a.id
+      );
+  end if;
+
+  -- tax rooms -----------------------------------------------------------------
+  if jsonb_typeof(d->'taxRooms') = 'array' then
+    insert into tax_rooms (household_id, id, sort_order, owner, kind, year, room, contributed, category, note)
+    select hid,
+           cf_id(t.value->>'id'),
+           t.ord,
+           coalesce(t.value->>'owner', ''),
+           case when t.value->>'kind' in ('rrsp', 'tfsa', 'fhsa') then t.value->>'kind' else 'tfsa' end,
+           cf_int(t.value->>'year', extract(year from now())::int),
+           coalesce(cf_num(t.value->>'room'), 0),
+           coalesce(cf_num(t.value->>'contributed'), 0),
+           coalesce(t.value->>'category', ''),
+           coalesce(t.value->>'note', '')
+    from jsonb_array_elements(d->'taxRooms') with ordinality t(value, ord)
+    where cf_id(t.value->>'id') is not null
+    on conflict (household_id, id) do update set
+      sort_order = excluded.sort_order,
+      owner = excluded.owner,
+      kind = excluded.kind,
+      year = excluded.year,
+      room = excluded.room,
+      contributed = excluded.contributed,
+      category = excluded.category,
+      note = excluded.note
+    where (tax_rooms.sort_order, tax_rooms.owner, tax_rooms.kind, tax_rooms.year,
+           tax_rooms.room, tax_rooms.contributed, tax_rooms.category, tax_rooms.note)
+      is distinct from
+          (excluded.sort_order, excluded.owner, excluded.kind, excluded.year,
+           excluded.room, excluded.contributed, excluded.category, excluded.note);
+
+    delete from tax_rooms r
+    where r.household_id = hid
+      and not exists (
+        select 1 from jsonb_array_elements(d->'taxRooms') x(value)
+        where cf_id(x.value->>'id') = r.id
+      );
+  end if;
+
+  -- shared items --------------------------------------------------------------
+  if jsonb_typeof(d->'sharedItems') = 'array' then
+    insert into shared_items (household_id, id, sort_order, kind, day, description, amount, paid_by, occurrence_id, note)
+    select hid,
+           cf_id(i.value->>'id'),
+           i.ord,
+           case when i.value->>'kind' = 'settle' then 'settle' else 'expense' end,
+           cf_date(i.value->>'date'),
+           coalesce(i.value->>'desc', ''),
+           coalesce(cf_num(i.value->>'amount'), 0),
+           coalesce(i.value->>'paidBy', ''),
+           nullif(i.value->>'occurrenceId', ''),
+           coalesce(i.value->>'note', '')
+    from jsonb_array_elements(d->'sharedItems') with ordinality i(value, ord)
+    where cf_id(i.value->>'id') is not null
+    on conflict (household_id, id) do update set
+      sort_order = excluded.sort_order, kind = excluded.kind, day = excluded.day,
+      description = excluded.description, amount = excluded.amount, paid_by = excluded.paid_by,
+      occurrence_id = excluded.occurrence_id, note = excluded.note
+    where (shared_items.sort_order, shared_items.kind, shared_items.day, shared_items.description,
+           shared_items.amount, shared_items.paid_by, shared_items.occurrence_id, shared_items.note)
+      is distinct from
+          (excluded.sort_order, excluded.kind, excluded.day, excluded.description,
+           excluded.amount, excluded.paid_by, excluded.occurrence_id, excluded.note);
+
+    delete from shared_items x
+    where x.household_id = hid
+      and not exists (
+        select 1 from jsonb_array_elements(d->'sharedItems') y(value)
+        where cf_id(y.value->>'id') = x.id
+      );
+
+    insert into shared_shares (household_id, item_id, person, sort_order, amount)
+    select hid, cf_id(i.value->>'id'), sh.value->>'person', sh.ord,
+           coalesce(cf_num(sh.value->>'amount'), 0)
+    from jsonb_array_elements(d->'sharedItems') i(value),
+         jsonb_array_elements(case when jsonb_typeof(i.value->'shares') = 'array'
+                                   then i.value->'shares' else '[]'::jsonb end) with ordinality sh(value, ord)
+    where cf_id(i.value->>'id') is not null and coalesce(sh.value->>'person', '') <> ''
+    on conflict (household_id, item_id, person) do update set
+      sort_order = excluded.sort_order, amount = excluded.amount
+    where (shared_shares.sort_order, shared_shares.amount) is distinct from (excluded.sort_order, excluded.amount);
+
+    delete from shared_shares x
+    where x.household_id = hid
+      and not exists (
+        select 1 from jsonb_array_elements(d->'sharedItems') i(value),
+             jsonb_array_elements(case when jsonb_typeof(i.value->'shares') = 'array'
+                                       then i.value->'shares' else '[]'::jsonb end) sh(value)
+        where cf_id(i.value->>'id') = x.item_id and sh.value->>'person' = x.person
       );
   end if;
 
@@ -1841,6 +2174,8 @@ end $$;
 -- Internal helpers are not part of the client API surface.
 revoke execute on function cf_apply_household_payload(uuid, jsonb) from public, anon, authenticated;
 revoke execute on function cf_payload_keys() from public, anon, authenticated;
+revoke execute on function cf_payload_problems(jsonb, int) from public, anon, authenticated;
+revoke execute on function cf_assert_payload_valid(jsonb) from public, anon, authenticated;
 revoke execute on function cf_payload_meta_keys() from public, anon, authenticated;
 revoke execute on function cf_payload_retired_keys() from public, anon, authenticated;
 revoke execute on function cf_num(text, numeric) from public, anon, authenticated;
@@ -1966,6 +2301,7 @@ begin
     raise exception 'This account has view-only access to the household.'
       using errcode = '42501';
   end if;
+  perform cf_assert_payload_valid(p_data);
   perform cf_apply_household_payload(hid, p_data);
   perform cf_bump_field_versions(hid, p_data);
 end $$;
@@ -2006,6 +2342,7 @@ begin
     raise exception 'CONFLICT: household data changed since you last loaded it.';
   end if;
 
+  perform cf_assert_payload_valid(p_data);
   perform cf_apply_household_payload(hid, p_data);
   perform cf_bump_field_versions(hid, p_data);
 
@@ -2059,6 +2396,7 @@ begin
     return jsonb_build_object('conflict', to_jsonb(clashes), 'versions', cf_field_versions(hid));
   end if;
 
+  perform cf_assert_payload_valid(p_data);
   perform cf_apply_household_payload(hid, p_data);
   perform cf_bump_field_versions(hid, p_data);
   select updated_at into saved_at from household_settings where household_id = hid;
@@ -2073,7 +2411,10 @@ end $$;
 -- without its image; the client fetches the images it lacks with
 -- get_receipt(). The zero-argument load_household() below is the old
 -- behaviour (every image, inline) and stays for tabs opened before this.
-create or replace function load_household(p_receipt_bodies boolean)
+-- The household as the app loads it, for any household: load_household() for
+-- the caller's own, and the nightly backup (cf_snapshot_households, below) for
+-- each in turn. Internal: execute is revoked from every client role.
+create or replace function cf_household_payload(hid uuid, p_receipt_bodies boolean)
 returns jsonb
 language plpgsql
 security definer
@@ -2081,7 +2422,6 @@ set search_path = public
 stable
 as $$
 declare
-  hid uuid := cf_my_household();
   payload jsonb;
   rcpts jsonb;
 begin
@@ -2170,6 +2510,36 @@ begin
     'categoryColors', coalesce((
       select jsonb_object_agg(c.name, c.color)
       from categories c where c.household_id = hid and c.color is not null), '{}'::jsonb),
+    'categoryTaxTags', coalesce((
+      select jsonb_object_agg(c.name, c.tax_tag)
+      from categories c where c.household_id = hid and c.tax_tag is not null), '{}'::jsonb),
+    'sharedItems', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', cf_id_json(i.id),
+        'kind', i.kind,
+        'date', coalesce(to_char(i.day, 'YYYY-MM-DD'), ''),
+        'desc', i.description,
+        'amount', i.amount,
+        'paidBy', i.paid_by,
+        'shares', coalesce((
+          select jsonb_agg(jsonb_build_object('person', sh.person, 'amount', sh.amount) order by sh.sort_order, sh.person)
+          from shared_shares sh where sh.household_id = hid and sh.item_id = i.id), '[]'::jsonb),
+        'occurrenceId', coalesce(i.occurrence_id, ''),
+        'note', i.note
+      ) order by i.sort_order, i.id)
+      from shared_items i where i.household_id = hid), '[]'::jsonb),
+    'taxRooms', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', cf_id_json(r.id),
+        'owner', r.owner,
+        'kind', r.kind,
+        'year', r.year,
+        'room', r.room,
+        'contributed', r.contributed,
+        'category', r.category,
+        'note', r.note
+      ) order by r.sort_order, r.id)
+      from tax_rooms r where r.household_id = hid), '[]'::jsonb),
     'yearConfigs', coalesce((
       select jsonb_agg(jsonb_build_object('year', y.year, 'openingBalance', y.opening_balance)
                        order by y.year)
@@ -2340,6 +2710,14 @@ begin
   return jsonb_build_object('data', payload, 'receipts', rcpts, 'versions', cf_field_versions(hid));
 end $$;
 
+create or replace function load_household(p_receipt_bodies boolean)
+returns jsonb
+language sql
+security definer
+set search_path = public
+stable
+as $$ select cf_household_payload(cf_my_household(), p_receipt_bodies); $$;
+
 create or replace function load_household()
 returns jsonb
 language sql
@@ -2406,6 +2784,73 @@ begin
       using errcode = '42501';
   end if;
   delete from receipts where household_id = cf_my_household() and owner_key = p_owner_key;
+end $$;
+
+-- Live calendar link RPCs ------------------------------------------------------
+
+-- Turns the link on, or with p_rotate makes a new one (the old URL stops
+-- working at once). Returns the token: two v4 UUIDs' hex, 64 characters and
+-- 244 random bits — gen_random_uuid is core Postgres, where pgcrypto's
+-- gen_random_bytes is an extension that may sit outside this search_path.
+create or replace function enable_calendar_feed(p_include_income boolean default false, p_rotate boolean default false)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hid uuid := cf_my_household();
+  tok text;
+begin
+  if hid is null or not is_household_writer(hid) then
+    raise exception 'Only a member who can edit the budget can turn on the calendar link.'
+      using errcode = '42501';
+  end if;
+  tok := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+  insert into calendar_feeds (household_id, token, include_income)
+  values (hid, tok, coalesce(p_include_income, false))
+  on conflict (household_id) do update set
+    token = case when p_rotate then excluded.token else calendar_feeds.token end,
+    include_income = excluded.include_income,
+    updated_at = now();
+  return (select token from calendar_feeds where household_id = hid);
+end $$;
+
+-- Publishes the calendar text. Does nothing while the link is off, so a tab
+-- that missed the switch cannot turn it back on.
+create or replace function save_calendar_feed(p_ics text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hid uuid := cf_my_household();
+begin
+  if hid is null or not is_household_writer(hid) then
+    return false;
+  end if;
+  if p_ics is null or p_ics !~ '^BEGIN:VCALENDAR' then
+    raise exception 'That is not a calendar.';
+  end if;
+  update calendar_feeds set ics = p_ics, updated_at = now() where household_id = hid;
+  return found;
+end $$;
+
+create or replace function disable_calendar_feed()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hid uuid := cf_my_household();
+begin
+  if hid is null or not is_household_writer(hid) then
+    raise exception 'Only a member who can edit the budget can turn off the calendar link.'
+      using errcode = '42501';
+  end if;
+  delete from calendar_feeds where household_id = hid;
 end $$;
 
 -- Push notification RPCs -------------------------------------------------------
@@ -3166,4 +3611,171 @@ begin
   update household_data set updated_by = null where updated_by = uid;
   -- household_field_versions.updated_by is on delete set null.
   delete from auth.users where id = uid;
+end $$;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Nightly server backups (review §5: "no server-side backup of its own").
+--
+-- A backup file only exists if someone remembers to download one, and a bad
+-- save (a buggy client, a restore of the wrong file, a member deleting a year)
+-- is synced to every device within seconds. So the server keeps its own: a
+-- copy of each household as the app loads it, taken nightly by pg_cron when
+-- the household has changed since the last one, thirty kept per household.
+-- Receipt images are not copied (the manifest is): they live in `receipts`,
+-- unchanged by a bad save, and copying them nightly would multiply storage.
+--
+-- Any member can list and download them, a view-only member included —
+-- reading is all it is; restoring goes through the app's ordinary restore,
+-- which only a member who can edit can save.
+-- ═══════════════════════════════════════════════════════════════════════════
+create table if not exists household_backups (
+  id bigint generated always as identity primary key,
+  household_id uuid not null references households(id) on delete cascade,
+  taken_at timestamptz not null default now(),
+  -- household_settings.updated_at when it was taken: what "changed since the
+  -- last one" compares, and what the list shows as the household's state.
+  saved_at timestamptz,
+  kind text not null default 'nightly' check (kind in ('nightly', 'manual')),
+  payload jsonb not null,
+  bytes int not null,
+  entry_count int not null default 0
+);
+create index if not exists household_backups_by_household on household_backups (household_id, taken_at desc);
+-- Read through the functions below only; no client role touches the table.
+alter table household_backups enable row level security;
+
+create or replace function cf_backup_keep() returns int language sql immutable as $$ select 30 $$;
+
+-- Takes one household's backup and trims it to the newest cf_backup_keep().
+create or replace function cf_snapshot_household(hid uuid, p_kind text default 'nightly')
+returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  data jsonb := cf_household_payload(hid, false)->'data';
+  new_id bigint;
+begin
+  if data is null or data = '{}'::jsonb then
+    return null;
+  end if;
+  insert into household_backups (household_id, saved_at, kind, payload, bytes, entry_count)
+  values (hid, cf_ts(data->>'savedAt'), p_kind, data, octet_length(data::text),
+          coalesce(jsonb_array_length(case when jsonb_typeof(data->'entries') = 'array' then data->'entries' end), 0))
+  returning id into new_id;
+  delete from household_backups b
+  where b.household_id = hid
+    and b.id not in (select id from household_backups where household_id = hid order by taken_at desc, id desc limit cf_backup_keep());
+  return new_id;
+end $$;
+
+-- The nightly job: every household saved since its newest backup. Returns how
+-- many it took. One household failing does not stop the rest.
+create or replace function cf_snapshot_households()
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  h record;
+  taken int := 0;
+begin
+  for h in
+    select s.household_id, s.updated_at
+    from household_settings s
+    where (select b.saved_at from household_backups b
+           where b.household_id = s.household_id
+           order by b.taken_at desc, b.id desc limit 1) is distinct from s.updated_at
+       or not exists (select 1 from household_backups b where b.household_id = s.household_id)
+  loop
+    begin
+      if cf_snapshot_household(h.household_id, 'nightly') is not null then
+        taken := taken + 1;
+      end if;
+    exception when others then
+      raise warning 'Nightly backup of household % failed: %', h.household_id, sqlerrm;
+    end;
+  end loop;
+  return taken;
+end $$;
+
+-- The caller's household's backups, newest first, without their contents.
+create or replace function list_server_backups()
+returns table (id bigint, taken_at timestamptz, saved_at timestamptz, kind text, bytes int, entry_count int)
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select b.id, b.taken_at, b.saved_at, b.kind, b.bytes, b.entry_count
+  from household_backups b
+  where b.household_id = cf_my_household()
+  order by b.taken_at desc, b.id desc;
+$$;
+
+-- One backup's contents: the household as the app loads it, ready for the
+-- app's restore. Null for a backup that is not the caller's household's.
+create or replace function get_server_backup(p_id bigint)
+returns jsonb
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select b.payload || jsonb_build_object('exportedAt', b.taken_at, 'serverBackupId', b.id)
+  from household_backups b
+  where b.id = p_id and b.household_id = cf_my_household();
+$$;
+
+-- "Back up now", before something risky. A member who can edit only, and not
+-- more than once a minute, so a stuck button cannot push the nightly copies
+-- out of the thirty kept.
+create or replace function take_server_backup()
+returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare hid uuid := cf_my_household();
+begin
+  if hid is null or not is_household_writer(hid) then
+    raise exception 'Only a member who can edit can take a backup.' using errcode = '42501';
+  end if;
+  if exists (select 1 from household_backups where household_id = hid and kind = 'manual' and taken_at > now() - interval '1 minute') then
+    raise exception 'A backup was taken less than a minute ago.' using errcode = '55P03';
+  end if;
+  return cf_snapshot_household(hid, 'manual');
+end $$;
+
+revoke execute on function cf_household_payload(uuid, boolean) from public, anon, authenticated;
+revoke execute on function cf_snapshot_household(uuid, text) from public, anon, authenticated;
+revoke execute on function cf_snapshot_households() from public, anon, authenticated;
+revoke execute on function list_server_backups() from public, anon;
+revoke execute on function get_server_backup(bigint) from public, anon;
+revoke execute on function take_server_backup() from public, anon;
+grant execute on function list_server_backups() to authenticated;
+grant execute on function get_server_backup(bigint) to authenticated;
+grant execute on function take_server_backup() to authenticated;
+
+-- The schedule: 09:17 UTC, the small hours across North America. pg_cron is
+-- an extension Supabase offers but does not switch on; where it cannot be
+-- created (a plain Postgres, as in CI) this says so and carries on — the
+-- backups are then taken only by "Back up now", until it is. Safe to re-run:
+-- the job is replaced, not duplicated.
+do $$
+begin
+  begin
+    create extension if not exists pg_cron;
+  exception when others then
+    raise notice 'Nightly backups: pg_cron is not available here (%). Enable it under Database → Extensions, then run this file again.', sqlerrm;
+    return;
+  end;
+  begin
+    perform cron.unschedule('cashflow-nightly-backup');
+  exception when others then
+    null; -- not scheduled yet
+  end;
+  perform cron.schedule('cashflow-nightly-backup', '17 9 * * *', 'select public.cf_snapshot_households()');
 end $$;

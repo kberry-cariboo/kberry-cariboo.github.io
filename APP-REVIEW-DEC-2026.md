@@ -84,8 +84,7 @@ need rolling forward at all. A one-line CI check that fails when any test calls
 **Done (v196):** the date order is detected per file. When every date is
 ambiguous, the mapping step shows a "Dates are written" toggle with a warning.
 Impossible dates are rejected and show as "Couldn't parse this row". There are
-33 new parser checks in `tests/csv-import.mjs`. (Remembering the answer per
-bank is not done.)
+33 new parser checks in `tests/csv-import.mjs`. (Remembering the answer per bank was added in v198, §3.)
 
 `parseCsvDate` (`src/components/csv-import.tsx:52`) treats every `nn/nn/yyyy` as
 month/day/year, and never checks that the month and day are in range:
@@ -304,9 +303,12 @@ place.
 > size. The calendar shows each day's net in the corner (balance on hover)
 > and tints spending days by how heavy they are. The curve was already
 > auto-scaled and coloured.
-> **Not done:** one signed Amount column on narrow desktops (the list's
-> columns are user-ordered, so this needs its own design), and drag-to-compare
-> on the curve.
+> **Done (v206):** below 1200px the list shows one signed Amount column
+> where Income and Expense were — in the place of whichever came first in the
+> member's own order, which is left untouched (`mergeAmountCols`). Dragging
+> across the curve (or two date pickers under it, for the keyboard) shades the
+> range and sums it: both balances, money in and out, the low point and the
+> biggest payment (`src/lib/curve-compare.ts`).
 
 - **Merge the month strip into the header** as `‹ September 2026 ›` with swipe,
   and drop the 12-pill row. It costs 50 px, clips on mobile, and never shows
@@ -337,8 +339,8 @@ place.
   an overspend, one coral line: "$60 over plan".
 - **Colour states:** a full green bar for "fully spent as planned" (Housing is
   currently grey), amber when close, coral when over.
-- **Make "tap to see payments" visible** with a chevron (still open).
-- **Move money between envelopes** (still open).
+- **Make "tap to see payments" visible** with a chevron (done, v198).
+- **Move money between envelopes** (done, v198).
 
 ### 2.5 ~~Entry form~~ ✅
 
@@ -352,10 +354,12 @@ place.
 > ⋯ menu. Tests: `tests/entry-form.mjs`.
 > **Done (v198):** the amount takes a sum — `120+45`, `3*12.50` — shows
 > "= $165.00" under the field, and keeps the answer when you leave it.
-> **Not done:** a custom on-screen keypad (phones show their own decimal pad,
-> which has no `+`), and a locale-formatted date field. The date field is the
-> browser's own `<input type="date">`, which follows the browser's language,
-> not the app's.
+> **Done (v206):** on a touch screen the amount field shows a keypad with
+> `+ − × ÷` (`keypad.tsx`) instead of the system's decimal pad, with a
+> *Keyboard* key to switch back that is remembered per device. Every date field
+> is now `DateField`: text in the household's number locale (2026-09-03,
+> 03.09.2026, 03/09/2026), accepting ISO or eight bare digits too, with the
+> browser's calendar behind a button.
 
 The form is a stack of native controls. This is the screen to make delightful.
 
@@ -501,6 +505,36 @@ Ranked by value for effort, given what the app already computes.
 >   leaving the balance. Offered once a month per device. Not automatic: a
 >   rule that moves money on its own needs a server job and a per-goal
 >   setting, which can follow.
+> - **Canadian tax helpers (v201)** (`src/lib/tax.ts`, Plan → Tax): RRSP, TFSA
+>   and FHSA room per person and year, counted against what the budget schedules
+>   in a linked category, with a warning (and the 1%-a-month cost) before a
+>   contribution goes over; estimators for each from year of birth, last year's
+>   income or past FHSA contributions; RRSP contributions in the first 60 days
+>   of the next year. Categories take a tax tag (donations, medical, child
+>   care, …) and the Tax summary totals the year by return line, printable and
+>   as CSV. New `tax_rooms` table and `categories.tax_tag` column —
+>   **run `supabase/schema.sql`**.
+> - **Ask your budget (v202)** (`src/lib/ask.ts`, top of Plan → Insights, and
+>   *Ask your budget…* in Jump to): the question goes to Claude with a compact
+>   summary (balance, twelve months, categories, entries, goals). A
+>   hypothetical comes back as structured changes, which the app runs through
+>   the same forecast as everything else (`evaluateWhatIf`) — the verdict box
+>   is the engine's, not the model's. Follow-ups carry the last three turns.
+> - **Split / shared expenses (v203)** (`src/lib/split.ts`, Plan → Shared): a
+>   cost one person paid, split equally, by amount or by percent between any
+>   names (not only members), optionally started from a budget payment.
+>   Balances are simplified to the fewest payments; *Settle up* records one.
+>   New `shared_items` and `shared_shares` tables — **run `supabase/schema.sql`**.
+> - **Receipt inbox (v204)** (`src/lib/receipt-inbox.ts`): the installed app is
+>   an Android share target (`manifest.json` `share_target`); the service
+>   worker catches the POST, parks the images in a `cf-share-inbox` cache and
+>   redirects to `?receipts=1`, where the page moves them into an on-device
+>   inbox (IndexedDB). *Add photos* covers iOS and desktop. Each receipt is read
+>   by AI or typed in, matched to unpaid bills (±10% / ten days, a shared word
+>   in the name breaks ties), then filed onto one — attachment, actual amount,
+>   paid — or added as a one-time expense. Email-in is not done: it needs an
+>   inbound-mail provider (Postmark, SendGrid or Mailgun) wired to an Edge
+>   Function, and receipts in Supabase Storage first.
 > - **Entry history with restore** (`src/lib/entry-history.ts`): entry lines in
 >   Activity carry the entry's id and, for an edit, end or delete, the version
 >   before; *Open* and *Restore* sit on the line. Stored server-side in a new
@@ -512,14 +546,14 @@ Ranked by value for effort, given what the app already computes.
 | 1 | ~~**Safe to spend until payday**~~ ✅ | Balance − bills before the next income − threshold. All inputs exist. The headline number for Today | S |
 | 2 | ~~**Auto-projected next year**~~ ✅ (§1.3) | Forecasts, alerts and Upcoming work across New Year without any setup | S–M |
 | 3 | ~~**Subscriptions audit**~~ ✅ | Find recurring small debits, show the annual cost, flag price rises. The drift detector already does the maths | S |
-| 4 | ~~**Bill calendar feed (ICS)**~~ ✅ (download; a live feed URL still to come) | Bills in the calendar you already use; notifications reach one device only | S |
+| 4 | ~~**Bill calendar feed (ICS)**~~ ✅ (download, and a live link to subscribe to — v205) | Bills in the calendar you already use; notifications reach one device only | S |
 | 5 | ~~**OFX/QFX import**~~ ✅ beside CSV; open banking (Flinks or Plaid) still to come | Reconciling actuals by hand is the biggest chore. OFX has unambiguous dates (§1.2) | M / L |
 | 6 | ~~**Reports tab**~~ ✅ (the charts; new reports still to come) | The analytics now on Today, plus year-over-year, category trends and a printable year-end summary | M |
 | 7 | ~~**Goals v2**~~ ✅ | Auto-fund from surplus, a projected completion date on the curve, milestones | M |
-| 8 | **Canadian tax helpers** | RRSP/TFSA/FHSA room tracker, tax-deductible tags, a year-end PDF | M |
-| 9 | **Ask your budget** | Chat over the household's data through `ai-proxy`, answered with the what-if engine ("Can we afford $2k in March?") | M |
-| 10 | **Split / shared expenses** | "Who paid, who owes" between household members | M |
-| 11 | **Receipt inbox** | Android share target and email-in, read by AI into a draft occurrence | M |
+| 8 | ~~**Canadian tax helpers**~~ ✅ | RRSP/TFSA/FHSA room tracker, tax-deductible tags, a year-end PDF | M |
+| 9 | ~~**Ask your budget**~~ ✅ | Chat over the household's data through `ai-proxy`, answered with the what-if engine ("Can we afford $2k in March?") | M |
+| 10 | ~~**Split / shared expenses**~~ ✅ | "Who paid, who owes" between household members | M |
+| 11 | ~~**Receipt inbox**~~ ✅ | Android share target and email-in, read by AI into a draft occurrence | M |
 | 12 | ~~**Entry history with restore**~~ ✅ | The activity log and override history already exist; link a log line to the entry and offer "Restore this version" | S |
 
 ---
@@ -536,8 +570,21 @@ without tests of their own.
 > **Done (v197).** `npm run coverage` runs the fast suites under `c8` and
 > reports per file. CI fails if function or branch coverage for `src/lib` or
 > `src` drops below `tests/coverage-floor.json` (1-point tolerance;
-> `--update` raises the floor). **Not done:** browser V8 coverage merged
-> into the report.
+> `--update` raises the floor).
+>
+> **Done (v207): browser coverage.** `npm run coverage:browser` runs the
+> regression suite with Chromium's V8 coverage on (`CF_BROWSER_COVERAGE`,
+> `tests/browser-coverage.mjs` folds each page into one running total per
+> shard), re-bundles the app with a sourcemap using `build.js`'s own esbuild
+> options, maps the counts back to `src/`, and merges them with the unit
+> report into `.coverage/combined/report`. It is a weekly report
+> (`.github/workflows/coverage.yml`, HTML kept as an artifact), not a gate:
+> under coverage the browser run is the slowest thing CI would do.
+> First full run (v207), functions / branches / lines: browser suite alone
+> `src/components` 53.9% / 76% / 85.4%; both kinds together `src/lib`
+> 90.4% / 83.8% / 95.1% and `src` 64.6% / 79.8% / 91.8%. Least reached by
+> the browser suite: the quarantine panel, Plan, the Curve page, Tax and
+> Shared.
 
 Nothing reports coverage today, so "full coverage" can't be checked.
 
@@ -552,12 +599,21 @@ Nothing reports coverage today, so "full coverage" can't be checked.
   overall. Chasing 100% on UI components isn't worth it; covering every
   data-writing path is.
 
-### 5.2 Add unit tests where data is written (first three done)
+### 5.2 ~~Add unit tests where data is written~~ ✅
 
 > **Done (v197):** `tests/budget-actions.mjs` (47 checks; it found a bug in
 > override log names for ids with dashes), `tests/csv-import.mjs` (33), and
 > `tests/format.mjs` (44; it found an unknown locale losing its currency
-> symbol). Sync, AI parsing and receipts are still open.
+> symbol).
+>
+> **Done (v207):** `tests/sync-backup-ai.mjs` (49 checks): the backup file
+> (every backed-up field, reading back unchanged, an old dollars file read as
+> cents once), what restore and sync accept per field, the receipt-image
+> strip / collect / re-attach round trip, debt figures, the receipt store and
+> the sync base on `fake-indexeddb` (and with IndexedDB refused), and Claude's
+> replies: refusals, cut-off and non-JSON replies, API and proxy errors (a
+> proxy error is never quietly retried on the person's own key), and
+> "Describe it", now `src/lib/ai-entry.ts`, turning a reply into form fields.
 
 | Module | What it does | Tested today | Add |
 |---|---|---|---|
@@ -568,7 +624,7 @@ Nothing reports coverage today, so "full coverage" can't be checked.
 | `lib/ai.ts` | Parses model replies into entries | None | Malformed JSON, missing fields, out-of-range values, the §1.5 weekday case |
 | `lib/receipt-store.ts` | IndexedDB receipts | None | `fake-indexeddb`: put/get/delete, quota errors |
 
-### 5.3 Defend the data itself (invariant check done)
+### 5.3 ~~Defend the data itself~~ ✅
 
 > **Done (v197):** `src/lib/invariants.ts` runs on every change to the
 > entries list. Small slips (fractional cents) are repaired in place.
@@ -577,8 +633,37 @@ Nothing reports coverage today, so "full coverage" can't be checked.
 > feed and kept under Settings → Backup to download or discard; they are
 > never saved back. Override keys that name a missing entry are reported
 > but not removed. Tests: `tests/invariants.mjs`, plus a cloud-sync case.
-> **Still open:** property-based tests, server-side validation and nightly
-> backups.
+>
+> **Done (v207):**
+> - **Property-based tests** (`tests/properties.mjs`, fast-check, 200 cases a
+>   property locally and 2,000 in CI): expansion stays inside each entry's
+>   dates and year, with unique ids, and a list expands to the union of its
+>   entries; an edit "from this month" never changes a date before the split,
+>   and every date after it is the edited one; ending a repeating entry keeps
+>   every day before today and nothing after; copying a year forward twice
+>   does nothing the second time and never touches the source year or an
+>   envelope already set; the sync merge keeps the same rows whichever device
+>   merges first, and keeps every change when nothing clashed. Each property
+>   was checked by breaking the code it guards. **It found a bug:** copying a
+>   year forward for an entry that repeats more than monthly, with a date
+>   edited in the source year, flip-flopped that date's amount on every run
+>   (the date-for-date copy and the month-profile mirror disagreed, and only
+>   the first run kept them apart). Fixed in `src/lib/year-copy.ts`, with an
+>   example test in `tests/year-copy.mjs`.
+> - **Server-side validation** (`cf_payload_problems`, `tests/payload-validation.sql`,
+>   30 checks): every live save is checked against the same rules the app
+>   holds its own data to (real ISO dates, whole cents, an end not before the
+>   start, schedules and weekdays that exist, unique ids, override months
+>   and days in range). A failing save is refused whole, with the reasons,
+>   before anything is written. Until now the save coerced: an unreadable
+>   start date silently became today.
+> - **Nightly server backups** (`household_backups`, `tests/server-backups.sql`):
+>   pg_cron copies each household that changed since its last copy at
+>   09:17 UTC, keeping thirty. Settings → Backup lists them, with *Back up
+>   now* and a *Restore* on each that goes through the usual confirm-and-undo.
+>   Receipt photos are not copied (they are not touched by a bad save).
+>   **Run `supabase/schema.sql`, with pg_cron enabled** (Database →
+>   Extensions) for the nightly job; without it, only *Back up now* takes them.
 
 - **An invariant check on load and before every save:**
   - dates are real `YYYY-MM-DD`;
@@ -603,10 +688,19 @@ Nothing reports coverage today, so "full coverage" can't be checked.
 - **Automatic versioned backups:** a nightly server-side snapshot per
   household, keeping 30, with "Restore from 3 days ago" in Settings → Backup.
   Today the only backup is a manual export.
-- **Still open from the full audit:**
-  - TypeScript `strict` mode (§2.1);
-  - receipts in Supabase Storage rather than `bytea` (§1.7);
-  - IndexedDB as the working copy (§2.3).
+- **From the full audit:**
+  - ~~TypeScript `strict` mode (§2.1)~~ ✅ (v207) — `strict` is on except
+    `strictNullChecks` and `noImplicitAny`, which report about 2,350 errors in
+    older code. `tests/strict-ratchet.mjs` holds each file to its count in
+    `tests/strict-baseline.json` in CI: no file may get worse, a new file must
+    be clean, and eight small files were brought to zero to start.
+  - receipts in Supabase Storage rather than `bytea` (§1.7) — **not done,
+    deliberately.** It needs a Storage bucket and its policies set up on the
+    project, which no test here can stand in for, and the reason to move —
+    re-downloading images — is already answered by the SHA-256 manifest
+    (`load_household` sends fingerprints, devices fetch only what they lack).
+    Worth doing with email-in receipts (§4.11), which need it anyway.
+  - IndexedDB as the working copy (§2.3) — not started.
 
 ---
 

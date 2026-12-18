@@ -22,7 +22,17 @@ async function loadPlaywright() {
 const { chromium } = await loadPlaywright();
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 8749;
+// CF_SHARD=k/n runs every n-th test starting at the k-th, so n copies of this
+// file can run side by side (scripts/test.mjs and CI do). Each shard gets its
+// own pair of ports: the app server, and one below it for a fake API.
+const SHARD = (() => {
+  const m = /^(\d+)\/(\d+)$/.exec(process.env.CF_SHARD || '');
+  if (!m) return null;
+  const k = +m[1], n = +m[2];
+  if (!(n >= 1 && k >= 1 && k <= n)) throw new Error('CF_SHARD must look like 2/4, got ' + process.env.CF_SHARD);
+  return { k, n };
+})();
+const PORT = SHARD ? 8760 + 2 * SHARD.k : 8749;
 // The service-worker test needs to watch what actually leaves the server and to
 // stand in a second build, so the server keeps a log and an override table.
 const requestLog = [];
@@ -49,6 +59,7 @@ const BASE = 'http://127.0.0.1:' + PORT + '/index.html';
 // an episode names the entries that take the balance under rather than all of
 // the ones that fall inside the dip.
 import { FIXTURE_YEAR, entries, mkStub, spansYearEnd } from './household-fixture.mjs';
+import { COVERAGE_DIR, startPageCoverage, stopPageCoverage, writeCoverage } from './browser-coverage.mjs';
 
 const exe = process.env.CHROMIUM_PATH || (readFileSync ? '/opt/pw-browsers/chromium' : null);
 let browser;
@@ -137,6 +148,11 @@ async function ctxPage({ touch = false, dark = false, loggedIn = true, stub = (x
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
   lastPage = page;
+  if (COVERAGE_DIR) {
+    await startPageCoverage(page);
+    const close = ctx.close.bind(ctx);
+    ctx.close = async (...a) => { await stopPageCoverage(page); return close(...a); };
+  }
   // setFixedTime rather than install(): it pins Date and leaves the page's own
   // timers running, so nothing that waits on a debounce or a transition hangs.
   await page.clock.setFixedTime(FAKE_TODAY);
@@ -156,8 +172,16 @@ const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 // one-line fix does not cost a full 160-test pass. No argument runs everything,
 // which is what CI does.
 const ONLY = process.argv[2] || '';
+// A shard is handed whole units: a lone test, or a block of tests that drive
+// one page in turn (sharedUnit … endShared), which only make sense in order.
+let unitIndex = 0;
+let inShared = false;
+const mine = () => { const i = unitIndex++; return !SHARD || i % SHARD.n === SHARD.k - 1; };
+function sharedUnit() { inShared = mine(); return inShared; }
+function endShared() { inShared = false; }
 async function test(name, fn) {
-  if (ONLY && !name.toLowerCase().includes(ONLY.toLowerCase())) return;
+  if (!inShared && !mine()) return;
+  if (ONLY && !ONLY.toLowerCase().split('|').some((o) => name.toLowerCase().includes(o.trim()))) return;
   const errBefore = pageErrors.length;
   try {
     await fn();
@@ -205,7 +229,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
 });
 
 // ── Desktop, light theme ────────────────────────────────────────────────────────
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   const { ctx, page } = await ctxPage();
   await page.goto(BASE + '#/today', { waitUntil: 'load' });
   await page.waitForTimeout(1500);
@@ -1315,6 +1339,7 @@ await test('self-test: the app\'s own in-page check suite passes', async () => {
   });
 
   await ctx.close();
+  endShared();
 }
 
 // ── Desktop, dark theme spot-checks ─────────────────────────────────────────────
@@ -1455,7 +1480,7 @@ await test('dark mode: charts render with theme colours', async () => {
 });
 
 // ── Mobile ───────────────────────────────────────────────────────────────
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   const { ctx, page } = await ctxPage({ touch: true });
   await page.goto(BASE + '#/reports', { waitUntil: 'load' });
   await page.waitForTimeout(1500);
@@ -1632,6 +1657,7 @@ await test('dark mode: charts render with theme colours', async () => {
   });
 
   await ctx.close();
+  endShared();
 }
 
 // What a screen reader is handed, which is not the same question as whether
@@ -3628,7 +3654,7 @@ await test('envelopes: "Use the plan as targets" fills the empty months only, an
 // every one of them. Now the load carries a manifest (key + SHA-256), images
 // are fetched once with get_receipt and kept in IndexedDB, and localStorage
 // holds none.
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   const RPNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const RSIG = createHash('sha256').update(Buffer.from(RPNG, 'base64')).digest('hex');
   const OCC = `4-${FIXTURE_YEAR}-8-1`;
@@ -3704,6 +3730,7 @@ await test('envelopes: "Use the plan as targets" fills the empty months only, an
     await ctx.close();
     if (!del.includes(KEY)) throw new Error('removing the receipt never called delete_receipt for it: ' + JSON.stringify(del));
   });
+  endShared();
 }
 
 // The dashboard's "My entries / All users" toggle filtered occurrences by
@@ -3770,7 +3797,7 @@ await test('csp: the page declares a policy, and no screen violates it', async (
 // was no way to delete an account. The rules are the database's
 // (tests/member-lifecycle.sql); these check the controls reach it, and say the
 // right thing before they do.
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   const household = (me, other) => (t) => t
     .replace(/const members = \[[^\n]*\];/, `const members = [{ user_id: 'u-demo', full_name: 'Demo User', disabled: false, role: '${me}', joined_at: '${FIXTURE_YEAR}-01-01T00:00:00Z' }${other ? `, { user_id: 'u-other', full_name: 'Sam', disabled: false, role: '${other}', joined_at: '${FIXTURE_YEAR}-01-02T00:00:00Z' }` : ''}];`)
     .replace("rpc: (name) => name === 'load_household' ? resolved({ data: payload, receipts: [] }) : resolved(null),",
@@ -3826,6 +3853,7 @@ await test('csp: the page declares a policy, and no screen violates it', async (
     if (!(await rpcs(page, 'delete_my_account')).length) throw new Error('delete_my_account was never called');
     await ctx.close();
   });
+  endShared();
 }
 
 // ── Money schema migration (schema v8: dollars -> cents) ────────────────
@@ -4500,7 +4528,7 @@ await test('sync: editing a holiday schedules a save of its own', async () => {
 // differ — the pill at the end of the Budget month picker copied budget targets
 // and nothing else, so December (when a user would most naturally reach for it)
 // was the worst time to use it.
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   const yearState = (page) => page.evaluate(() => {
     const g = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
     const entries = g('cf_entries') || [];
@@ -4645,6 +4673,7 @@ await test('sync: editing a holiday schedules a save of its own', async () => {
     if (s.singles2027.length !== 2) throw new Error('the other copies should still be there: ' + JSON.stringify(s.singles2027));
     await ctx.close();
   });
+  endShared();
 }
 
 // A repeating entry can run across several budget years, so deleting it
@@ -4689,7 +4718,7 @@ await test('entries: deleting a repeating entry that has run ends it yesterday; 
   };
   let dlg = await open('Internet');
   await dlg.getByText('End it on', { exact: false }).click();
-  await dlg.locator('input[type=date]').fill(`${FIXTURE_YEAR}-08-31`);
+  await dlg.getByRole('textbox', { name: 'Last date' }).fill(`${FIXTURE_YEAR}-08-31`);
   await dlg.getByRole('button', { name: 'End entry', exact: true }).click();
   await page.waitForTimeout(600);
   const endedOn = await stored('Internet');
@@ -4725,7 +4754,7 @@ await test('entries: deleting a repeating entry that has run ends it yesterday; 
 // field that stops being marked `backup: true` disappears from the file
 // silently, and a restore that quietly keeps the current value looks exactly
 // like a restore that worked.
-{
+if (sharedUnit()) { // these tests share one page: a shard runs them all or none
   // downloadBlob hands the bytes to an <a download>, which a headless browser
   // will not write anywhere useful — capture the Blob on its way past instead.
   const CAPTURE_DOWNLOADS = `
@@ -4936,6 +4965,7 @@ await test('entries: deleting a repeating entry that has run ends it yesterday; 
     if (after.thresh !== 50000) throw new Error('legacy threshold not converted: ' + after.thresh);
     await ctx.close();
   });
+  endShared();
 }
 
 
@@ -7097,6 +7127,99 @@ await test('activity: a deleted entry is restored from its log line', async () =
 
 // Review §4.7: Goals v2 — milestones on the bar, and last month's surplus
 // moved into goals (behind-schedule goals first), recorded as entries.
+await test('tax: room counts the budget, warns when over, and the summary adds up tagged categories', async () => {
+  const withTax = (x) => x.replace('goals: [],', 'goals: [], taxRooms: ' + JSON.stringify([
+    { id: 'tr1', owner: 'Dev', kind: 'rrsp', year: FIXTURE_YEAR, room: 600000, contributed: 0, category: 'Savings / RRSP', note: '' },
+  ]) + ', categoryTaxTags: ' + JSON.stringify({ 'Farm / Animals': 'business' }) + ',');
+  const { ctx, page } = await ctxPage({ stub: withTax });
+  await page.goto(BASE + '#/plan/tax', { waitUntil: 'load' });
+  await settled(page);
+  const main = page.locator('main');
+  // $400 a month into Savings / RRSP, twelve times, against $6,000 of room.
+  let text = (await main.innerText()).replace(/\s+/g, ' ');
+  if (!/\$4,800\.00 of \$6,000\.00/.test(text)) throw new Error('the RRSP does not count the budget: ' + text.slice(0, 300));
+  if (!/\$1,200\.00 left/.test(text)) throw new Error('no room left shown');
+  // The summary: Farm / Animals is tagged business, and the vet bill is in it.
+  if (!/Business expenses/.test(text) || !/\$240\.00/.test(text)) throw new Error('the summary is missing the tagged category');
+  // Tag Savings / RRSP too, and it joins the summary.
+  const tagsToggle = page.getByRole('button', { name: /Tax tags on categories/ });
+  if ((await tagsToggle.getAttribute('aria-expanded')) !== 'true') await tagsToggle.click();
+  await page.getByLabel('Tax tag for Savings / RRSP').selectOption('rrsp');
+  await page.waitForTimeout(400);
+  text = (await main.innerText()).replace(/\s+/g, ' ');
+  if (!/RRSP contributions Line 20800/.test(text) || !/\$5,040\.00/.test(text)) throw new Error('tagging did not add to the summary: ' + text.slice(text.indexOf('TAX SUMMARY'), text.indexOf('TAX SUMMARY') + 400));
+  const tags = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_category_tax_tags') || '{}'));
+  if (tags['Savings / RRSP'] !== 'rrsp') throw new Error('the tag was not saved: ' + JSON.stringify(tags));
+  // Add a TFSA already over its room.
+  await page.getByRole('button', { name: '+ Add room' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Contribution room' });
+  await dlg.waitFor();
+  await dlg.getByLabel('Whose').fill('Dev');
+  await dlg.getByLabel('Account').selectOption('tfsa');
+  // The helper fills the room in from a year of birth.
+  await dlg.getByLabel('Never contributed? Year of birth').fill('2007');
+  await dlg.getByRole('button', { name: /^Use \$14,000\.00$/ }).click();
+  const roomBox = dlg.getByLabel('Room for the year');
+  if ((await roomBox.inputValue()).replace(/,/g, '') !== '14000.00' && (await roomBox.inputValue()).replace(/,/g, '') !== '14000') throw new Error('the helper did not fill the room: ' + await roomBox.inputValue());
+  const put = dlg.getByLabel('Put in outside the budget');
+  await put.click();
+  await put.fill('14500');
+  await dlg.getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(500);
+  const alert = page.getByRole('alert').filter({ hasText: 'Over by $500.00' });
+  if (!(await alert.count())) throw new Error('no over-contribution warning');
+  if (!/\$5\.00\/mo/.test(await alert.first().innerText())) throw new Error('the monthly charge is wrong: ' + await alert.first().innerText());
+  const rooms = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_tax_rooms') || '[]'));
+  const tfsa = rooms.find((r) => r.kind === 'tfsa');
+  if (!tfsa || tfsa.room !== 1400000 || tfsa.contributed !== 1450000 || tfsa.owner !== 'Dev') throw new Error('saved: ' + JSON.stringify(rooms));
+  await ctx.close();
+});
+
+await test('shared: a cost split equally shows who owes whom, and settling up squares it', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/plan/shared', { waitUntil: 'load' });
+  await settled(page);
+  const main = page.locator('main');
+  if (!/Nothing shared yet/.test(await main.innerText())) throw new Error('no empty state');
+  await page.getByRole('button', { name: '+ Add shared cost' }).first().click();
+  const dlg = page.getByRole('dialog', { name: 'Shared cost' });
+  await dlg.waitFor();
+  await dlg.getByLabel('What for').fill('Cabin weekend');
+  const amt = dlg.getByLabel('Amount', { exact: true });
+  await amt.click();
+  await amt.fill('300');
+  await dlg.getByLabel('Paid by').fill('Sam');
+  for (const who of ['Sam', 'Dev', 'Alex']) {
+    const box = dlg.getByRole('checkbox', { name: who, exact: true });
+    if (await box.count()) { if (!(await box.isChecked())) await box.check(); continue; }
+    await dlg.getByLabel('Add someone to the split').fill(who);
+    await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  }
+  // Only the three of them share it.
+  const boxes = dlg.getByRole('checkbox');
+  for (let i = 0; i < await boxes.count(); i++) {
+    const name = (await boxes.nth(i).evaluate((el) => el.closest('label')?.innerText || '')).trim();
+    if (!['Sam', 'Dev', 'Alex'].includes(name) && await boxes.nth(i).isChecked()) await boxes.nth(i).uncheck();
+  }
+  await dlg.getByRole('button', { name: 'Save' }).click();
+  await dlg.waitFor({ state: 'hidden' });
+  let text = (await main.innerText()).replace(/\s+/g, ' ');
+  if (!/Dev owes Sam \$100\.00/.test(text) || !/Alex owes Sam \$100\.00/.test(text)) throw new Error('who owes whom: ' + text.slice(0, 400));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_shared_items') || '[]'));
+  if (saved.length !== 1 || saved[0].amount !== 30000 || saved[0].shares.reduce((a, s) => a + s.amount, 0) !== 30000) throw new Error('saved: ' + JSON.stringify(saved));
+  for (const who of ['Dev', 'Alex']) {
+    await page.getByRole('button', { name: `Settle up: ${who} pays Sam` }).click();
+    const st = page.getByRole('dialog', { name: 'Settle up' });
+    await st.waitFor();
+    await st.getByRole('button', { name: 'Record payment' }).click();
+    await st.waitFor({ state: 'hidden' });
+  }
+  text = (await main.innerText()).replace(/\s+/g, ' ');
+  if (!/Everyone's square/.test(text)) throw new Error('not square after settling: ' + text.slice(0, 400));
+  if (!/Dev paid Sam/.test(text) || !/Alex paid Sam/.test(text)) throw new Error('the settlements are not listed');
+  await ctx.close();
+});
+
 await test('goals: milestones show, and last month\'s surplus moves into goals', async () => {
   const G = [
     { id: 'gl1', name: 'New car', target: 1000000, saved: 200000, monthly: 20000, targetDate: `${FIXTURE_YEAR + 1}-03-01` },
@@ -7488,6 +7611,290 @@ await test('insights: the no-key notice opens Settings → AI key', async () => 
 // the form's weekday picker enforces that. The "Describe it" fill didn't:
 // "every 2 weeks on Monday and Thursday" saved both days and produced Mondays
 // only. It now keeps the start date's weekday and says why.
+await test('ask: a question is answered, and a hypothetical is checked against the forecast', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.addInitScript(`try{localStorage.setItem('cf_ai_key', JSON.stringify('sk-test'))}catch(e){}`);
+  const sent = [];
+  const reply = {
+    answer: 'Yes — a $2,000 purchase on Oct 15 fits. I assumed a one-time expense.',
+    whatIf: { changes: [{ desc: 'Purchase', type: 'expense', amount: 2000, date: `${FIXTURE_YEAR}-10-15`, repeat: 'none', every: 1, until: '' }] },
+    followUps: ['What about $5,000?', 'When is money tightest?'],
+  };
+  await page.route('https://api.anthropic.com/v1/messages', (route) => {
+    sent.push(JSON.parse(route.request().postData() || '{}'));
+    route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(reply) }], stop_reason: 'end_turn', usage: {} }) });
+  });
+  await page.goto(BASE + '#/plan/insights', { waitUntil: 'load' });
+  await settled(page);
+  await page.getByLabel('Ask a question about your budget').fill('Can we afford $2,000 in October?');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  const verdict = page.locator('.ask-verdict');
+  await verdict.waitFor({ timeout: 8000 });
+  if (sent.length !== 1) throw new Error('expected one request, saw ' + sent.length);
+  const sys = String(sent[0].system || '');
+  if (!/Balance today: /.test(sys) || !/Rent \| expense \| 1650/.test(sys)) throw new Error('the budget summary was not sent: ' + sys.slice(0, 300));
+  if (!/Can we afford \$2,000 in October\?/.test(JSON.stringify(sent[0].messages))) throw new Error('the question was not sent');
+  const card = (await page.locator('.ask-card').innerText()).replace(/\s+/g, ' ');
+  if (!/a \$2,000 purchase on Oct 15 fits/.test(card)) throw new Error('the answer is not shown: ' + card.slice(0, 300));
+  const v = (await verdict.innerText()).replace(/\s+/g, ' ');
+  if (!/Checked against your forecast/i.test(v) || !/Purchase: −\$2,000\.00 from/.test(v)) throw new Error('verdict: ' + v);
+  if (!/instead of/.test(v)) throw new Error('no before-and-after: ' + v);
+  // Nothing in the budget changed.
+  const n = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').filter((e) => /Purchase/.test(e.desc)).length);
+  if (n) throw new Error('the what-if was saved as an entry');
+  // A follow-up chip asks again, with the first turn as history.
+  await page.getByRole('button', { name: 'When is money tightest?' }).click();
+  await page.waitForTimeout(800);
+  if (sent.length !== 2 || sent[1].messages.length !== 3) throw new Error('the follow-up did not carry the conversation: ' + JSON.stringify(sent.map((x) => x.messages.length)));
+  await ctx.close();
+});
+
+await test('dates: the date field follows the household\'s number format, and saves ISO', async () => {
+  const { ctx, page } = await ctxPage({ stub: (x) => x.replace('goals: [],', "locale: 'de-DE', goals: [],") });
+  await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+  await settled(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('cf:quickadd')));
+  await page.getByPlaceholder('e.g. Mortgage payment').waitFor();
+  const date = page.getByRole('textbox', { name: /^Date/ });
+  if ((await date.getAttribute('placeholder')) !== 'dd.mm.yyyy') throw new Error('placeholder: ' + await date.getAttribute('placeholder'));
+  if (!/^\d{2}\.\d{2}\.\d{4}$/.test(await date.inputValue())) throw new Error('shown as: ' + await date.inputValue());
+  await page.getByPlaceholder('e.g. Mortgage payment').fill('Date format check');
+  await page.getByPlaceholder('0.00').first().fill('10');
+  await pickCategory(page, 'Housing');
+  await date.fill('15.10.' + FIXTURE_YEAR);
+  await date.blur();
+  const until = page.getByRole('button', { name: 'Save Entry' });
+  await until.scrollIntoViewIfNeeded();
+  await until.click();
+  await page.waitForTimeout(500);
+  const e = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').find((x) => x.desc === 'Date format check'));
+  if (!e || e.startDate !== `${FIXTURE_YEAR}-10-15`) throw new Error('saved: ' + JSON.stringify(e && e.startDate));
+  await ctx.close();
+});
+
+await test('keypad: on a phone the amount takes a sum from the on-screen keys', async () => {
+  const { ctx, page } = await ctxPage({ touch: true });
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('cf:quickadd')));
+  const amt = page.locator('#ef-amount');
+  await amt.waitFor();
+  if ((await amt.getAttribute('inputmode')) !== 'none') throw new Error('the system keyboard is still asked for');
+  await amt.tap();
+  const pad = page.getByRole('group', { name: 'Amount keypad' });
+  await pad.waitFor();
+  for (const k of ['8', '4', 'Divide', '3']) await pad.getByRole('button', { name: k, exact: true }).tap();
+  if ((await amt.inputValue()) !== '84/3') throw new Error('typed: ' + await amt.inputValue());
+  if (!/= \$28\.00/.test(await page.locator('#ef-amount-calc').innerText())) throw new Error('no running total');
+  await pad.getByRole('button', { name: 'Delete' }).tap();
+  await pad.getByRole('button', { name: '4', exact: true }).tap();
+  await pad.getByRole('button', { name: 'Done' }).tap();
+  await pad.waitFor({ state: 'hidden' });
+  if ((await amt.inputValue()) !== '21.00') throw new Error('after Done: ' + await amt.inputValue());
+  // "Keyboard" hands back to the phone's own, and is remembered.
+  await amt.tap();
+  await pad.getByRole('button', { name: 'Keyboard' }).tap();
+  await pad.waitFor({ state: 'hidden' });
+  if ((await amt.getAttribute('inputmode')) !== 'decimal') throw new Error('still no system keyboard');
+  if (!(await page.evaluate(() => JSON.parse(localStorage.getItem('cf_keypad_off') || 'false')))) throw new Error('the choice was not kept');
+  await ctx.close();
+});
+
+await test('flow list: a narrow desktop shows one signed Amount column, and a wide one both', async () => {
+  const { ctx, page } = await ctxPage({ viewport: { width: 1100, height: 900 } });
+  await page.goto(BASE + '#/flow/list', { waitUntil: 'load' });
+  await settled(page);
+  const heads = async () => (await page.locator('.budget-monthly-table thead th').allInnerTexts()).map((t) => t.trim().toUpperCase()).filter(Boolean);
+  let h = await heads();
+  if (!h.includes('AMOUNT') || h.includes('INCOME') || h.includes('EXPENSE')) throw new Error('narrow headers: ' + h.join(', '));
+  const rent = page.locator('.budget-monthly-table tbody tr', { hasText: 'Rent' }).first();
+  if (!/\u2212\$1,650\.00/.test(await rent.locator('.budget-col-amount').innerText())) throw new Error('rent is not signed: ' + await rent.innerText());
+  const pay = page.locator('.budget-monthly-table tbody tr', { hasText: 'Salary' }).first();
+  if (!/\+\$3,250\.00/.test(await pay.locator('.budget-col-amount').innerText())) throw new Error('pay is not signed');
+  // Every row spans the table: no phantom columns from a stale colspan.
+  const widths = await page.evaluate(() => { const t = document.querySelector('.budget-monthly-table'); return [t.getBoundingClientRect().width, t.parentElement.getBoundingClientRect().width]; });
+  if (Math.abs(widths[0] - widths[1]) > 2) throw new Error('the table does not fill its card: ' + widths.join(' vs '));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(300);
+  h = await heads();
+  if (h.includes('AMOUNT') || !h.includes('INCOME') || !h.includes('EXPENSE')) throw new Error('wide headers: ' + h.join(', '));
+  await ctx.close();
+});
+
+await test('curve: dragging across the chart compares two dates', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/flow/curve', { waitUntil: 'load' });
+  await settled(page);
+  const surf = page.locator('[data-range-surface]').first();
+  await surf.waitFor();
+  const box = await surf.boundingBox();
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.1, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.35, y, { steps: 8 });
+  await page.mouse.move(box.x + box.width * 0.6, y, { steps: 8 });
+  await page.mouse.up();
+  const sum = page.getByTestId('curve-compare');
+  await sum.waitFor();
+  const t = (await sum.innerText()).replace(/\s+/g, ' ');
+  if (!/→/.test(t) || !/over \d+ days/.test(t) || !/In \$/.test(t) || !/Lowest \$/.test(t)) throw new Error('summary: ' + t);
+  // The two ends add up: start + in − out = end.
+  const n = (re) => Number((t.match(re) || [])[1].replace(/[^0-9.]/g, ''));
+  const start = n(/^(\$[\d,.]+)/), end = n(/→ (\$[\d,.]+)/), inn = n(/In (\$[\d,.]+)/), out = n(/Out (\$[\d,.]+)/);
+  if (Math.abs(start + inn - out - end) > 0.005) throw new Error(`does not add up: ${start} + ${inn} - ${out} vs ${end}`);
+  if (!(await page.locator('svg rect[fill-opacity="0.12"]').count())) throw new Error('the range is not shaded');
+  // The selects are the keyboard way to the same thing.
+  const to = page.getByLabel('Compare to');
+  const opts = await to.locator('option').allInnerTexts();
+  await to.selectOption({ index: opts.length - 1 });
+  if (!/over \d+ days/.test(await sum.innerText())) throw new Error('the select did not compare');
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  if (await sum.count()) throw new Error('Clear did not clear');
+  await ctx.close();
+});
+
+await test('calendar: the live link turns on, publishes the bills, and turns off', async () => {
+  const TOK = 'c0ffee'.repeat(10) + 'beef';
+  const withRpc = (x) => x.replace("rpc: (name) => name === 'load_household' ? resolved({ data: payload, receipts: [] }) : resolved(null),",
+    `rpc: (name, args) => { (window.__rpcs = window.__rpcs || []).push({ name, args });
+      if (name === 'load_household') return resolved({ data: payload, receipts: [] });
+      if (name === 'enable_calendar_feed') return resolved('${TOK}');
+      if (name === 'save_calendar_feed') return resolved(true);
+      return resolved(null); },`);
+  const { ctx, page } = await ctxPage({ stub: withRpc });
+  await page.goto(BASE + '#/you/notifications', { waitUntil: 'load' });
+  await settled(page);
+  await page.getByRole('button', { name: 'Turn on live link' }).click();
+  const box = page.getByLabel('Calendar link');
+  await box.waitFor();
+  const url = await box.inputValue();
+  if (!url.endsWith('/functions/v1/ics-feed?t=' + TOK)) throw new Error('link: ' + url);
+  const sub = await page.getByRole('link', { name: /Subscribe/ }).getAttribute('href');
+  if (!sub.startsWith('webcal://') || !sub.endsWith(TOK)) throw new Error('subscribe: ' + sub);
+  const rpcs = await page.evaluate(() => window.__rpcs.filter((r) => r.name !== 'load_household'));
+  const pub = rpcs.find((r) => r.name === 'save_calendar_feed');
+  if (!pub) throw new Error('nothing was published: ' + JSON.stringify(rpcs.map((r) => r.name)));
+  const ics = pub.args.p_ics;
+  if (!/^BEGIN:VCALENDAR/.test(ics) || !/SUMMARY:Internet/.test(ics) || /Salary/.test(ics)) throw new Error('published: ' + ics.slice(0, 400));
+  // A new link asks first.
+  await page.getByRole('button', { name: 'New link' }).click();
+  await page.getByRole('button', { name: 'New link' }).last().click();
+  await page.waitForTimeout(300);
+  const rot = await page.evaluate(() => window.__rpcs.filter((r) => r.name === 'enable_calendar_feed').map((r) => r.args.p_rotate));
+  if (rot.join() !== 'false,true') throw new Error('rotate: ' + rot.join());
+  await page.getByRole('button', { name: 'Turn off' }).click();
+  await page.getByRole('button', { name: 'Turn on live link' }).waitFor();
+  if (!(await page.evaluate(() => window.__rpcs.some((r) => r.name === 'disable_calendar_feed')))) throw new Error('not turned off on the server');
+  await ctx.close();
+});
+
+await test('backups: a server backup is listed, taken by hand, and restored through the usual confirm', async () => {
+  const backupData = { schemaVersion: 10, savedAt: '2026-09-02T09:17:00Z',
+    entries: [{ id: 'srv1', desc: 'Rent from the server copy', type: 'expense', amount: 160000, category: 'Housing', startDate: '2026-01-01', repeats: true, recurEvery: 1, recurUnit: 'month', recurDays: [], recurEnd: '', notes: '' }],
+    categories: ['Housing', 'Income'], currency: 'CAD' };
+  const list = [
+    { id: 42, taken_at: '2026-09-02T09:17:00Z', saved_at: '2026-09-01T20:00:00Z', kind: 'nightly', bytes: 18432, entry_count: 1 },
+    { id: 41, taken_at: '2026-09-01T09:17:00Z', saved_at: '2026-08-31T20:00:00Z', kind: 'manual', bytes: 512, entry_count: 12 },
+  ];
+  const withRpc = (x) => x.replace("rpc: (name) => name === 'load_household' ? resolved({ data: payload, receipts: [] }) : resolved(null),",
+    `rpc: (name, args) => { (window.__rpcs = window.__rpcs || []).push({ name, args });
+      if (name === 'load_household') return resolved({ data: payload, receipts: [] });
+      if (name === 'list_server_backups') return resolved(${JSON.stringify(list)});
+      if (name === 'get_server_backup') return resolved(args.p_id === 42 ? ${JSON.stringify(backupData)} : null);
+      if (name === 'take_server_backup') return resolved(43);
+      return resolved(null); },`);
+  const { ctx, page } = await ctxPage({ stub: withRpc });
+  await page.goto(BASE + '#/you/backup', { waitUntil: 'load' });
+  await settled(page);
+  const nudge = page.getByRole('button', { name: 'Remind me later' });
+  if (await nudge.count() > 0) await nudge.click().catch(() => {});
+  const panel = page.getByRole('region', { name: 'Server backups' });
+  await panel.getByText(/18 KB · 1 entry$/).waitFor();
+  if (!(await panel.getByText(/taken by hand/).count())) throw new Error('a manual backup is not marked as one');
+  await panel.getByRole('button', { name: 'Back up now' }).click();
+  await panel.getByText('Backed up.').waitFor();
+  const restore = panel.getByRole('button', { name: /^Restore the backup from / });
+  if ((await restore.count()) !== 2) throw new Error('expected a Restore on each backup');
+  await restore.first().click();
+  const dlg = page.getByRole('alertdialog', { name: 'Restore backup?' });
+  await dlg.waitFor();
+  const words = await dlg.textContent();
+  if (!/Restoring the server backup from Sep 2, 2026/.test(words) || /this file/.test(words)) throw new Error('the confirm reads: ' + words);
+  await dlg.getByRole('button', { name: 'Restore', exact: true }).click();
+  await page.waitForTimeout(1200);
+  const entries = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]'));
+  if (entries.length !== 1 || entries[0].desc !== 'Rent from the server copy') throw new Error('restored: ' + JSON.stringify(entries.map((e) => e.desc)));
+  const asked = await page.evaluate(() => window.__rpcs.filter((r) => r.name !== 'load_household').map((r) => r.name + (r.args && r.args.p_id ? ':' + r.args.p_id : '')));
+  if (!asked.includes('take_server_backup') || !asked.includes('get_server_backup:42')) throw new Error('rpcs: ' + asked.join());
+  await ctx.close();
+});
+
+await test('receipts: a shared photo lands in the inbox, is read, and is filed on the bill it pays', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.addInitScript(`try{localStorage.setItem('cf_ai_key', JSON.stringify('sk-test'))}catch(e){}`);
+  let asked = 0;
+  await page.route('https://api.anthropic.com/v1/messages', (route) => {
+    asked++;
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      content: [{ type: 'text', text: JSON.stringify({ readable: true, merchant: 'Bell Internet', date: `${FIXTURE_YEAR}-09-02`, total: 97.5, category: 'Utilities' }) }],
+      stop_reason: 'end_turn', usage: {} }) });
+  });
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  // What the service worker does with a share: park the file, then send the page to ?receipts=1.
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const c = await caches.open('cf-share-inbox');
+    await c.put(new Request(location.origin + '/__share/1-00'), new Response(new Blob([bytes], { type: 'image/png' }), { headers: { 'content-type': 'image/png' } }));
+  }, PNG);
+  await page.goto(BASE.replace('index.html', 'index.html?receipts=1') + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  const dlg = page.getByRole('dialog', { name: 'Receipt inbox' });
+  await dlg.waitFor({ timeout: 8000 });
+  if (await page.evaluate(() => location.search.includes('receipts'))) throw new Error('the ?receipts flag was left in the address bar');
+  if (await page.evaluate(async () => (await (await caches.open('cf-share-inbox')).keys()).length)) throw new Error('the share cache was not emptied');
+  if ((await dlg.getByTestId('receipt-item').count()) !== 1) throw new Error('expected one receipt in the inbox');
+  await dlg.getByRole('button', { name: 'Read receipt' }).click();
+  await dlg.getByText('Looks like').waitFor({ timeout: 8000 });
+  if (asked !== 1) throw new Error('the receipt was not sent to be read');
+  if ((await dlg.getByLabel('What').inputValue()) !== 'Bell Internet') throw new Error('the merchant was not filled in');
+  // $97.50 on Sep 2: the $95 Internet bill on Sep 8 is the match.
+  await dlg.getByRole('button', { name: /^File on Internet, Sep 8/ }).click();
+  await page.waitForTimeout(500);
+  const occ = '8-' + FIXTURE_YEAR + '-8-8';
+  const st = await page.evaluate((id) => ({
+    paid: !!JSON.parse(localStorage.getItem('cf_completed') || '{}')[id],
+    ov: (JSON.parse(localStorage.getItem('cf_overrides') || '{}')[String(new Date().getFullYear())] || {})[id] || null,
+  }), occ);
+  if (!st.paid) throw new Error('the bill was not marked paid');
+  if (!st.ov || st.ov.actualAmount !== 9750) throw new Error('the receipt amount was not recorded: ' + JSON.stringify(st.ov));
+  if (await dlg.getByTestId('receipt-item').count()) throw new Error('the filed receipt is still in the inbox');
+  // Nothing left: Today has no inbox card.
+  await dlg.getByRole('button', { name: 'Done' }).click();
+  if (await page.locator('.rin-card').count()) throw new Error('an empty inbox still shows on Today');
+
+  // A photo added by hand, with no bill near it, becomes a new expense.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('cf:receipt-inbox')));
+  await dlg.waitFor();
+  await dlg.getByLabel('Add receipt photos').setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
+  await dlg.getByTestId('receipt-item').waitFor();
+  await dlg.getByLabel('What').fill('Hardware store');
+  const amt = dlg.getByLabel('Amount', { exact: true });
+  await amt.click();
+  await amt.fill('63.20');
+  await dlg.getByLabel('Date').fill(`${FIXTURE_YEAR}-09-01`);
+  await dlg.getByText('No unpaid bill near this amount and date.').waitFor();
+  await dlg.getByRole('button', { name: 'Add as new expense' }).click();
+  await page.waitForTimeout(500);
+  const added = await page.evaluate(() => JSON.parse(localStorage.getItem('cf_entries') || '[]').find((e) => e.desc === 'Hardware store'));
+  if (!added || added.amount !== 6320 || added.repeats !== false || added.startDate !== `${FIXTURE_YEAR}-09-01` || added.type !== 'expense') throw new Error('entry: ' + JSON.stringify(added));
+  const paid = await page.evaluate((id) => !!JSON.parse(localStorage.getItem('cf_completed') || '{}')[id], `${added.id}-${FIXTURE_YEAR}-8-1`);
+  if (!paid) throw new Error('the new expense was not marked paid');
+  await ctx.close();
+});
+
 await test('entries: "Describe it" keeps one weekday on a schedule every 2+ weeks, and says so', async () => {
   const { ctx, page } = await ctxPage();
   await page.addInitScript(`try{localStorage.setItem('cf_ai_key', JSON.stringify('sk-test'))}catch(e){}`);
@@ -8487,7 +8894,7 @@ for (const r of results) {
   console.log((r.ok ? 'PASS ' : 'FAIL ') + r.name + (r.detail ? '  → ' + r.detail : ''));
   r.ok ? pass++ : fail++;
 }
-console.log(`\n${pass}/${results.length} passed, ${fail} failed` + (ONLY ? ` (filtered on "${ONLY}")` : ''));
+console.log(`\n${pass}/${results.length} passed, ${fail} failed` + (ONLY ? ` (filtered on "${ONLY}")` : '') + (SHARD ? ` (shard ${SHARD.k}/${SHARD.n})` : ''));
 // Repeat the failures under the count: on a full run the PASS lines scroll the
 // interesting ones off the top of a CI log, and "1 failed" on its own says
 // nothing about what broke.
@@ -8496,4 +8903,5 @@ if (fail) {
   for (const r of results.filter((x) => !x.ok)) console.log('  • ' + r.name + (r.detail ? '\n      ' + r.detail : ''));
 }
 if (pageErrors.length) console.log('total page errors seen: ' + pageErrors.length);
+writeCoverage(SHARD ? `${SHARD.k}of${SHARD.n}` : 'all');
 process.exit(fail ? 1 : 0);

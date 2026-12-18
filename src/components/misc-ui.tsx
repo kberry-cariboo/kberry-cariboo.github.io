@@ -149,6 +149,8 @@ import type { Account } from "../types.js";
     switch (name) {
       case "plus":
         return <svg {...common}><path d="M12 5v14" /><path d="M5 12h14" /></svg>;
+      case "backspace":
+        return <svg {...common}><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" /><path d="m17 9-6 6" /><path d="m11 9 6 6" /></svg>;
       // Points down. A disclosure that opens upward rotates it rather than
       // swapping in a second glyph, so the two states are the same shape.
       case "chevron-down":
@@ -1189,7 +1191,7 @@ import type { Account } from "../types.js";
       try {
         if (mode === "create") await createHousehold(fullName.trim());
         else await joinHousehold(code.trim(), fullName.trim());
-      } catch (err) {
+      } catch (err: any) {
         setError(err.message || "Something went wrong. Please try again.");
       } finally {
         setLoading(false);

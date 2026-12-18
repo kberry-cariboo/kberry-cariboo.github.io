@@ -105,10 +105,12 @@ npm run build          # index.html + sw.js from src/
 npm run typecheck      # tsc over src/, as CI runs it
 npm run lint           # ESLint (typescript-eslint), as CI runs it
 npm test               # every browser-free suite (seconds)
-npm run test:browser   # the Playwright suites (~30 min)
+npm run test:browser   # the Playwright suites, in parallel (~6 min on 4 cores)
+npm run test:changed   # build, fast suites, then only the browser tests for what you changed
 npm run test:sql       # the SQL suites — CF_TEST_PG=1 and a scratch Postgres, below
 npm run check          # build + typecheck + lint + fast tests: the minimum before a push
 npm run coverage       # coverage of src/ by the fast tests, against tests/coverage-floor.json
+npm run coverage:browser # coverage by the browser regression suite, and by both kinds together (slow)
 ```
 
 `scripts/test.mjs` runs each group suite by suite, prints the output of anything
@@ -137,6 +139,15 @@ node tests/ics.mjs            # bills calendar file: which bills, valid iCalenda
 node tests/ofx.mjs            # OFX / QFX statements, both dialects, browser-free
 node tests/entry-history.mjs  # Activity → Restore: saved versions and restore plans, browser-free
 node tests/goals.mjs          # goal projections, milestones, moving a surplus into goals, browser-free
+node tests/tax.mjs            # RRSP/TFSA/FHSA limits and room, the year's tax summary, browser-free
+node tests/ask.mjs            # Ask your budget: the summary sent, the what-if check, browser-free
+node tests/split.mjs          # Shared costs: splits, balances, fewest payments to settle, browser-free
+node tests/receipt-inbox.mjs  # Receipt inbox: reading, matching to a bill, share-target wiring, browser-free
+node tests/date-field.mjs     # dates in the household's format, the amount keypad, browser-free
+node tests/flow-helpers.mjs   # the curve's compare summary, the signed Amount column, browser-free
+node tests/properties.mjs     # property-based: expansion, edits, deletes, year copy, sync merge hold for any entry
+node tests/sync-backup-ai.mjs # backup file, sync helpers, IndexedDB stores, Claude replies and "Describe it", browser-free
+node tests/strict-ratchet.mjs # strict null checks + no implicit any: no file may get worse (--update to lock in fixes)
 node tests/command-palette.mjs # the ⌘K palette's matching and ranking, browser-free
 node tests/entry-form.mjs     # entry form category picker, schedule chips, next date, browser-free
 node tests/anomaly.mjs        # category anomaly detection, browser-free
@@ -147,6 +158,7 @@ node tests/theme-tokens.mjs   # CSS palette vs its JS mirror, browser-free
 node tests/breakpoints.mjs    # one ladder of media widths, browser-free
 node tests/contrast.mjs       # WCAG contrast in both themes, browser-free
 node --experimental-strip-types tests/ai-proxy.mjs  # who the AI proxy serves, browser-free
+node --experimental-strip-types tests/ics-feed.mjs  # the live calendar link function, browser-free
 node tests/regression.mjs     # the browser suite
 node tests/layout-sweep.mjs   # every route at every width
 ```
@@ -164,6 +176,28 @@ moves only when someone runs `node scripts/coverage.mjs --update` and commits
 it — after adding tests, or when a suite starts loading a new file and brings
 that file's untaken branches into the total. Lines are reported but not gated: bundled code counts a
 small function that was never called as run, so line figures read high.
+
+`npm run coverage:browser` (scripts/browser-coverage.mjs) measures the other
+half: it runs the regression suite with Chromium's V8 coverage on
+(`CF_BROWSER_COVERAGE`, collected by `tests/browser-coverage.mjs`), re-bundles
+the app with a sourcemap using build.js's own esbuild options, and maps the
+counts back to `src/`. Its report is `.coverage/browser/report/index.html`; run
+`npm run coverage` first and it also writes `.coverage/combined/report`, one
+figure per file across both kinds of suite. It needs a current `node build.js`
+and Chromium, takes about twice as long as the plain browser run, and is a
+report rather than a gate: `.github/workflows/coverage.yml` runs it weekly and
+keeps the HTML as a build artifact.
+
+### TypeScript strict mode, a file at a time
+
+`tsconfig.json` has `strict` on, except `strictNullChecks` and `noImplicitAny`:
+those two report a couple of thousand errors in code written before them.
+`tests/strict-ratchet.mjs` type-checks with both on and holds each file to its
+count in `tests/strict-baseline.json`, so no file gets worse and every new file
+is strict from its first line (it is not in the baseline, so it is allowed
+none). After making a file better, `node tests/strict-ratchet.mjs --update`
+lowers its count; the baseline never goes up. When it is empty, turn the two
+flags on in tsconfig.json and delete the ratchet.
 
 ### Tests that quietly depend on what day it is
 
@@ -244,10 +278,29 @@ the active-year switch and the phone's type pills — and none had a test. The t
 sweeps disagree about what they find, which is the point of running both.
 
 `node tests/regression.mjs <substring>` runs only the tests whose name contains
-it. The whole suite is a hundred and seventy-four browser tests and about twenty
-minutes, so a one-line fix should not cost a full pass. No argument runs
-everything, which is what CI does, and the count line says when a run was
+it (`a|b` for either). The whole suite is about two hundred and thirty browser
+tests and fifteen minutes in one process, so a one-line fix should not cost a
+full pass. No argument runs everything, and the count line says when a run was
 filtered so a narrowed run cannot be read as a green one.
+
+**Running less, and running it side by side.**
+
+- `CF_SHARD=k/n node tests/regression.mjs` runs every n-th test from the k-th.
+  Tests that drive one page in turn sit inside `if (sharedUnit()) { … endShared(); }`
+  and travel as one unit; a new block like that needs the same wrapper, or its
+  tests are dealt out to different shards and fail on a page they never opened.
+- `npm run test:browser` runs four shards plus the other suites, four at a time
+  (`--jobs=N` to change it, `--jobs=1` for one after another). Each shard has its
+  own ports, so they don't collide.
+- CI does the same across five machines: the four shards, and the sweeps with
+  cloud sync on the fifth. Rebuilding `main` waits for all of them.
+- `npm run test:changed` diffs against `origin/main` (or a base you name),
+  maps each changed file to the test areas that drive it (`AREAS` in
+  `scripts/test-changed.mjs`), and runs those regression tests plus any whose
+  title the diff edits. A file it can't place — `App.tsx`, the stylesheet,
+  shared components, sync — runs the whole browser group. It's a quick check,
+  not a replacement for the full run; when you add a component, add its line
+  to `AREAS`.
 
 Four traps are worth knowing before writing a new test, because each has cost
 an hour:
@@ -273,9 +326,10 @@ an hour:
 ### The layout sweep
 
 `tests/regression.mjs` goes where a test author thought to send it.
-`tests/layout-sweep.mjs` goes everywhere: all thirty-one routes — the seventeen
+`tests/layout-sweep.mjs` goes everywhere: all thirty-two routes — the seventeen
 Settings pages included — at five widths plus two of them again in dark mode,
-217 screens in about four and a half minutes. On each one it asserts only the
+217 screens in under a minute and a half (the seven passes run side by side;
+`CF_SWEEP_JOBS` sets how many). On each one it asserts only the
 things that have to be true of *every* screen:
 
 - the page does not scroll sideways, and nothing hangs off either edge
@@ -332,6 +386,8 @@ psql -v ON_ERROR_STOP=1 -f supabase/schema-test.sql
 CF_TEST_PG=1 node tests/payload-roundtrip.mjs
 psql -v ON_ERROR_STOP=1 -f tests/viewer-role.sql   # view-only members
 psql -v ON_ERROR_STOP=1 -f tests/invite-flow.sql  # inviting someone in
+psql -v ON_ERROR_STOP=1 -f tests/payload-validation.sql  # a malformed save is refused whole, with reasons
+psql -v ON_ERROR_STOP=1 -f tests/server-backups.sql  # nightly server backups: kept, listed, members only
 
 # Where an extension lives is part of the test. The invite code used to come
 # from pgcrypto's gen_random_bytes() under `set search_path = public`: fine on a
@@ -833,6 +889,22 @@ one thing that isn't precomputed is whether a bill has since been marked paid �
 the function re-checks `completed_occurrences` at send time, drops those bills
 from the day's list, and re-words the message around what's left (skipping the
 notification entirely if everything due that day is settled).
+
+## Live calendar link
+
+Settings → Notifications → *Live calendar link* gives the household a URL that
+Google Calendar, Apple Calendar or Outlook can subscribe to. The app publishes
+the calendar text (`save_calendar_feed`) whenever someone who can edit opens it
+and the bills have changed; the `ics-feed` Edge Function serves it by the
+random token in the URL. To enable it:
+
+```bash
+supabase functions deploy ics-feed --no-verify-jwt
+```
+
+`--no-verify-jwt` because a calendar app cannot sign in: the token is the
+credential, and *New link* or *Turn off* revokes it. The `calendar_feeds` table
+and its RPCs are in `supabase/schema.sql`.
 
 ## Fonts, icons, manifest
 

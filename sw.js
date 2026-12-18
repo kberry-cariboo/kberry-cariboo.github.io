@@ -1,5 +1,5 @@
 // CashFlow service worker. Built to sw.js at the repo root by build.js, which
-// substitutes v200-fb43102d10c2 with the CF_VERSION constant in bootstrap-head.js
+// substitutes v207-8c3f789a05ac with the CF_VERSION constant in bootstrap-head.js
 // so the cache name and the app bundle always bump together.
 //
 // This has to be a real same-origin file: it used to be registered from a
@@ -9,7 +9,8 @@
 // way to receive Web Push — push events are delivered to the worker, not to a
 // page — and on Android it's the only way to show a notification at all
 // (Chrome for Android does not implement the `new Notification()` constructor).
-const CACHE = 'cf-v200-fb43102d10c2';
+const CACHE = 'cf-v207-8c3f789a05ac';
+const SHARE_CACHE = 'cf-share-inbox';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -35,11 +36,37 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // cf-share-inbox holds receipts shared to the app that the page has not
+      // collected yet (see below); sweeping it would lose them.
+      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== SHARE_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
       .then(() => self.clients.matchAll({ type: 'window' }))
       .then((cs) => cs.forEach((c) => c.postMessage({ type: 'CF_SW_ACTIVATED', cache: CACHE })))
   );
+});
+
+// The receipt inbox's share target (manifest.json `share_target`). Sharing a
+// photo to the installed app on Android POSTs it here as multipart form data.
+// There is no server behind ./share-receipt, so the worker is the only thing
+// that can receive it: it parks each image in SHARE_CACHE and sends the page
+// to ./?receipts=1, which collects them (src/lib/receipt-inbox.ts). A 303 turns
+// the POST into a GET, so a reload doesn't offer to resubmit.
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'POST') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin || !url.pathname.endsWith('/share-receipt')) return;
+  e.respondWith((async () => {
+    try {
+      const form = await e.request.formData();
+      const files = form.getAll('receipt').filter((f) => f && typeof f !== 'string' && /^image\//.test(f.type));
+      const c = await caches.open(SHARE_CACHE);
+      const stamp = Date.now();
+      await Promise.all(files.slice(0, 10).map((f, i) =>
+        c.put(new Request(`${self.registration.scope}__share/${stamp}-${String(i).padStart(2, '0')}`),
+          new Response(f, { headers: { 'content-type': f.type } }))));
+    } catch (err) { /* the redirect still lands; the inbox just has nothing new */ }
+    return Response.redirect(self.registration.scope + '?receipts=1#/today', 303);
+  })());
 });
 
 self.addEventListener('fetch', (e) => {

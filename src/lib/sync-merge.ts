@@ -36,6 +36,8 @@ export const FIELD_SHAPES: Record<keyof HouseholdData, Shape> = {
   entries: { kind: "rows", key: byId },
   goals: { kind: "rows", key: byId },
   assets: { kind: "rows", key: byId },
+  taxRooms: { kind: "rows", key: byId },
+  sharedItems: { kind: "rows", key: byId },
   accounts: { kind: "rows", key: byId },
   templates: { kind: "rows", key: (t) => String(t && t.desc) },
   yearConfigs: { kind: "rows", key: (y) => String(y && y.year) },
@@ -44,6 +46,7 @@ export const FIELD_SHAPES: Record<keyof HouseholdData, Shape> = {
   holidays: { kind: "map", depth: 2 },
   completed: { kind: "map", depth: 1 },
   categoryColors: { kind: "map", depth: 1 },
+  categoryTaxTags: { kind: "map", depth: 1 },
   debtData: { kind: "map", depth: 1 },
   deletedCopyIds: { kind: "map", depth: 1 },
   budgetTargets: { kind: "map", depth: 1 },
@@ -198,6 +201,7 @@ const FIELD_NAMES: Record<keyof HouseholdData, string> = {
   categories: "Categories", debtSimExcluded: "Payoff plan", activeYear: "Active year",
   alertThreshold: "Low-balance alert", debtExtra: "Extra debt payment", currency: "Currency",
   locale: "Number format", holidayRegion: "Holiday region", activity: "Activity",
+  taxRooms: "Contribution room", categoryTaxTags: "Category tax tag", sharedItems: "Shared cost",
 };
 
 // What clashed, as a person would name it: "Entry “Rent”", "“Rent” on Mar 1,

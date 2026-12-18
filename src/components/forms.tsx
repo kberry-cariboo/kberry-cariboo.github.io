@@ -1,14 +1,17 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "../lib/runtime.js";
 import { evalAmount, isExpression } from "../lib/amount-expr.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
-import { localDateStr, parseDate, todayStr } from "../lib/dates.js";
+import { parseDate, todayStr } from "../lib/dates.js";
 import { fmt, memberName, moneySymbol } from "../lib/format.js";
-import { HouseholdContext, MONTHS, WEEKDAYS, autoFocusOnDesktop, scheduleSentence } from "../lib/app-data.js";
+import { entryPatchFromAi } from "../lib/ai-entry.js";
+import { HouseholdContext, MONTHS, WEEKDAYS, autoFocusOnDesktop, scheduleSentence, useIsCoarsePointer, useLS } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, callClaude } from "../lib/ai.js";
 import { FieldError, FieldLabel, SheetHandle, TemplatePicker, Toggle } from "./primitives.js";
 import { Icon } from "./misc-ui.js";
 import { toast } from "./auth-misc.js";
 import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, nextOccurrence, presetOf, presetPatch, rememberCategory } from "./entry-form-parts.js";
+import { DateField } from "./date-field.js";
+import { AmountKeypad } from "./keypad.js";
   export interface EntryFormProps {
     initial: any;
     onSave: (...args: any[]) => any;
@@ -128,40 +131,7 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
           effort: "low",
           apiKey
         });
-        const patch: Record<string, any> = {};
-        // A date the model wrote has to exist: "2026-02-30" matches the
-        // pattern and would roll over into March.
-        const realDate = (v) => {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return false;
-          const d = parseDate(v);
-          return !!d && localDateStr(d) === v;
-        };
-        let note = "Filled the form in from your description \u2014 check it over before saving.";
-        if (data.desc && data.desc.trim()) patch.desc = data.desc.trim();
-        if (data.type === "income" || data.type === "expense") patch.type = data.type;
-        if (Number.isFinite(data.amount) && data.amount > 0) patch.amount = String(data.amount);
-        if (data.category && sortedCats.includes(data.category)) patch.category = data.category;
-        if (realDate(data.start_date)) patch.startDate = data.start_date;
-        patch.repeats = !!data.repeats;
-        if (patch.repeats) {
-          patch.recurUnit = ["day", "week", "month", "year", "semimonth", "monthend", "monthweekday"].includes(data.recur_unit) ? data.recur_unit : "month";
-          patch.recurEvery = Number.isInteger(data.recur_every) && data.recur_every > 0 ? data.recur_every : 1;
-          // recurDays is only meaningful for weekly repeats, and the form's
-          // own weekday toggles assume clean 0-6 values.
-          patch.recurDays = patch.recurUnit === "week" && Array.isArray(data.recur_days) ? data.recur_days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [];
-          // The same rule the weekday picker enforces: a schedule every two or
-          // more weeks falls on its start date's weekday only, because the
-          // schedule engine only honours several weekdays on a weekly repeat.
-          // Saving the extra days would quietly drop them.
-          if (patch.recurUnit === "week" && patch.recurEvery > 1 && patch.recurDays.length > 1) {
-            const start = parseDate(patch.startDate || f.startDate);
-            const wd = start ? start.getDay() : patch.recurDays[0];
-            note = `Filled the form in from your description. A schedule every ${patch.recurEvery} weeks can only fall on one weekday, so it's set to ${WEEKDAYS[wd]} \u2014 add a second entry for the other day.`;
-            patch.recurDays = [wd];
-          }
-          if (realDate(data.recur_end)) patch.recurEnd = data.recur_end;
-        }
-        if (data.notes && data.notes.trim()) patch.notes = data.notes.trim();
+        const { patch, note } = entryPatchFromAi(data, { categories: sortedCats, formStart: f.startDate });
         set(patch);
         setNlNote(note);
       } catch (e) {
@@ -217,6 +187,13 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
     // evalAmount is the only reader of what was typed, so the figure shown
     // under the field, the check and the save cannot disagree.
     const amountCents = evalAmount(f.amount);
+    // The on-screen keypad (keypad.tsx): touch screens only, until someone
+    // asks for their own keyboard, which is remembered on this device.
+    const coarse = useIsCoarsePointer();
+    const [keypadOff, setKeypadOff] = useLS("cf_keypad_off", false);
+    const useKeypad = coarse && !keypadOff;
+    const amountRef = useRef<HTMLInputElement | null>(null);
+    const [amountFocused, setAmountFocused] = useState(false);
     const amountDollars = amountCents == null ? NaN : amountCents / 100;
     const validate = () => {
       const errs: Record<string, string> = {};
@@ -366,8 +343,11 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
           <span className="ef-amount-sym" aria-hidden="true">{sym}</span>
           <input
             id="ef-amount"
+            ref={amountRef}
             type="text"
-            inputMode="decimal"
+            // With the keypad showing, ask for no system keyboard at all.
+            inputMode={useKeypad ? "none" : "decimal"}
+            onFocus={() => setAmountFocused(true)}
             autoComplete="off"
             aria-describedby={isExpression(f.amount) ? "ef-amount-calc" : void 0}
             autoFocus={!initial && autoFocusOnDesktop()}
@@ -383,6 +363,7 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
           if (errors.amount) setErrors((p) => ({ ...p, amount: void 0 }));
         }}
             onBlur={() => {
+          setAmountFocused(false);
           // Leave the field holding the answer, not the working.
           if (isExpression(f.amount) && amountCents != null && amountCents >= 0) set({ amount: (amountCents / 100).toFixed(2) });
         }}
@@ -391,6 +372,13 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
         {isExpression(f.amount) && <div id="ef-amount-calc" className="ef-amount-calc" aria-live="polite">
           {amountCents == null ? "\u2026" : "= " + fmt(amountCents)}
         </div>}
+        {useKeypad && amountFocused && <AmountKeypad
+          inputRef={amountRef}
+          value={f.amount}
+          onChange={(v) => { set({ amount: v }); if (errors.amount) setErrors((p) => ({ ...p, amount: void 0 })); }}
+          onDone={() => { const el = amountRef.current; if (el) el.blur(); }}
+          onKeyboard={() => { setKeypadOff(true); const el = amountRef.current; if (el) { el.blur(); setTimeout(() => el.focus(), 30); } }}
+        />}
         <FieldError msg={errors.amount} />
       </div>
       <div className="mb-12">
@@ -474,9 +462,9 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
       <div className="entry-form-date-row">
         <div className="min-w-160">
           <label className={lblCls} htmlFor="ef-date">{f.repeats ? "Starts" : "Date"}<span className="required-mark">*</span></label>
-          <input
+          <DateField
             id="ef-date"
-            type="date"
+
             className={inpCls(errors.startDate)}
             value={f.startDate}
             onChange={(e) => {
@@ -633,9 +621,9 @@ import { CategoryCombobox, SCHEDULE_PRESETS, Segmented, categoryForDescription, 
           >
             Until (optional)
           </FieldLabel>
-          <input
+          <DateField
             id="ef-recur-until"
-            type="date"
+
             className={inpCls(errors.recurEnd)}
             value={f.recurEnd}
             min={f.startDate}

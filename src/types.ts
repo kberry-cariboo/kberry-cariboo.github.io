@@ -70,6 +70,16 @@ export type YearOverrides = Record<string, Override>;
 export type OverridesByYear = Record<string | number, YearOverrides>;
 
 /** One occurrence of an entry on a date: what the ledger, charts and totals read. */
+export interface TaxRoom {
+  id: Id;
+  owner: string;
+  kind: "rrsp" | "tfsa" | "fhsa";
+  year: number;
+  room: Cents;
+  contributed: Cents;
+  category: string;
+  note?: string;
+}
 export interface FlowEvent {
   /** `${entryId}-${year}-${month}-${day}`, plus "-in" on a transfer's second leg. */
   id: string;
@@ -195,6 +205,12 @@ export interface HouseholdData {
   alertThreshold: Cents;
   assets: Asset[];
   goals: Goal[];
+  /** Registered-account room per person and year (src/lib/tax.ts). */
+  taxRooms: TaxRoom[];
+  /** Category name -> tax tag id (TAX_TAGS). */
+  categoryTaxTags: Record<string, string>;
+  /** Shared costs and settlements (src/lib/split.ts). */
+  sharedItems: any[];
   /** Extra monthly payment for the payoff simulation, as typed (dollars). */
   debtExtra: string;
   debtSimExcluded: string[];

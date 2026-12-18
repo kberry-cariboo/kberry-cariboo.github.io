@@ -44,7 +44,7 @@ import { MONTHS, useLS } from "../lib/app-data.js";
         setPushState({ status: "working", detail: "" });
         const res = await subscribeToPush(notifyHour);
         setPushState(res.ok ? { status: "subscribed", detail: "" } : { status: "unavailable", detail: res.reason || "" });
-      } catch (e) {
+      } catch (e: any) {
         setNotifyEnabled(false);
         setPushState({ status: "unavailable", detail: e.message || "" });
       }

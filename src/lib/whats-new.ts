@@ -3,6 +3,33 @@
 // about, not a commit title. Add the new version's entry when CF_VERSION in
 // src/bootstrap-head.js moves; tests/help-ia.mjs checks the two agree.
 export const WHATS_NEW: { version: string; items: string[] }[] = [
+  { version: "v207", items: [
+    "The server now keeps its own backup of your household every night it changes \u2014 the last 30, under Settings \u2192 Backup, each with a Restore. Back up now takes one before anything risky.",
+    "A save the app would never make \u2014 an impossible date, an end before the start \u2014 is refused by the server with the reason, instead of being written in a guessed form.",
+    "Copying a year forward no longer changes an edited date's amount back and forth each time it runs.",
+  ] },
+  { version: "v206", items: [
+    "Drag across the Curve to compare two dates: what came in, what went out, and the lowest point between them.",
+    "On a phone, the amount field has a keypad with + \u2212 \u00d7 \u00f7 for splitting a bill.",
+    "Dates are written the way your household writes numbers \u2014 03.09.2026 if you chose 1.234,56 \u2014 rather than the browser's way.",
+    "On a narrower desktop, the Flow list shows one signed Amount column in place of Income and Expense.",
+  ] },
+  { version: "v205", items: [
+    "A live calendar link: subscribe your calendar to your bills once (Settings \u2192 Notifications) and it keeps itself up to date \u2014 no more downloading the file again.",
+  ] },
+  { version: "v204", items: [
+    "Receipt inbox: share a receipt photo to CashFlow on Android (or add one from Jump to), and it is matched to the bill it pays \u2014 file it and the bill is marked paid at the receipt\u2019s amount, or add it as a new expense.",
+  ] },
+  { version: "v203", items: [
+    "Plan \u2192 Shared keeps track of costs one person paid for several \u2014 split equally, by amount or by percent \u2014 shows who owes whom in the fewest payments, and records settling up.",
+  ] },
+  { version: "v202", items: [
+    "Ask your budget: type a question on Plan \u2192 Insights, like \u201cCan we afford $2,000 in March?\u201d \u2014 a purchase, a raise or a cancellation is checked against your real forecast.",
+  ] },
+  { version: "v201", items: [
+    "Plan \u2192 Tax tracks RRSP, TFSA and FHSA room for each person, counts what your budget schedules into each account, and warns before you go over.",
+    "Tag categories as donations, medical, child care and more, and the Tax summary adds up the year for each \u2014 printable at tax time.",
+  ] },
   { version: "v200", items: [
     "Goals show milestones at 25, 50 and 75% and say how far the next one is; adding funds tells you when you pass one.",
     "The Curve marks the day each goal is projected to be funded.",

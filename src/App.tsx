@@ -11,6 +11,10 @@ import { AccountFilter, BottomNav, HouseholdOnboardingView, Icon, NoticeStack, S
 import { BudgetView } from "./components/budget.js";
 import { AIInsightsView, ForecastView } from "./components/forecast-plan.js";
 import { PlanView } from "./components/plan.js";
+import { TaxView } from "./components/tax.js";
+import { AskPanel } from "./components/ask.js";
+import { ReceiptInbox } from "./components/receipt-inbox.js";
+import { SharedView } from "./components/shared.js";
 import { DashboardView } from "./components/dashboard.js";
 import { HelpView } from "./components/help.js";
 import { AlertsPanel, ErrorBoundary, SettingsView } from "./components/settings.js";
@@ -24,6 +28,7 @@ import { useInstallPrompt } from "./app/use-install-prompt.js";
 import { useFlows } from "./app/use-flows.js";
 import { useKeyboardShortcuts } from "./app/use-keyboard-shortcuts.js";
 import { useNotifications } from "./app/use-notifications.js";
+import { useCalendarFeed } from "./app/use-calendar-feed.js";
 import { useBackupNudge } from "./app/use-backup-nudge.js";
 import { useThemeAndFormat } from "./app/use-theme-and-format.js";
 import { useGlobalSearch } from "./app/use-global-search.js";
@@ -91,6 +96,9 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       alertThreshold: alertThresh,
       assets,
       goals,
+      taxRooms,
+      categoryTaxTags,
+      sharedItems,
       debtExtra,
       debtSimExcluded,
       budgetTargets,
@@ -115,6 +123,9 @@ import { YearRolloverCard } from "./components/year-rollover.js";
       alertThreshold: setAlertThresh,
       assets: setAssets,
       goals: setGoals,
+      taxRooms: setTaxRooms,
+      categoryTaxTags: setCategoryTaxTags,
+      sharedItems: setSharedItems,
       debtExtra: setDebtExtra,
       debtSimExcluded: setDebtSimExcluded,
       budgetTargets: setBudgetTargets,
@@ -384,6 +395,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
     const todayKey = todayStr();
     useGoalRollovers({ goals, entries, setGoals, setEntries, logActivity });
     const { appFindings, appNotices } = useAppNotices({ activeFlow, activeYear, debtData, debtExtra, canWrite, showLowBanner, tab, navLowInfo, alertThresh, lowBannerKey, setLowBannerDismissed, setTab, showBackupNudge, dismissBackup, entries, setEntries, yearConfigs, setActiveYear, setYouSub });
+    const calendarFeed = useCalendarFeed({ household, canWrite, calendarFlows: forecastAhead, completed });
     const { notifyEnabled, setNotifyEnabled, notifPerm, notifyHour, setNotifyHour, pushState, enableNotifications, disableNotifications } = useNotifications({ household, yearFlows: forecastAllFlows, completed, alertThresh, activeYear, activeFlow, navLowInfo, todayKey });
     const tabs = [
       { id: "today", label: "Today", icon: "home" },
@@ -694,7 +706,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
           await updateMyName(nm);
           setPfOk("Profile updated.");
           setTimeout(() => setProfileForm(null), 900);
-        } catch (err) {
+        } catch (err: any) {
           setPfErr(err.message || "Couldn't update your profile.");
         }
       }}
@@ -753,7 +765,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
           await sbChangePassword(sessionUser.email, pwf.current, pwf.next);
           setPfOk("Password changed successfully.");
           setTimeout(() => setProfileForm(null), 900);
-        } catch (err) {
+        } catch (err: any) {
           setPfErr(err.message || "Couldn't change your password.");
         }
       }}
@@ -862,6 +874,19 @@ import { YearRolloverCard } from "./components/year-rollover.js";
           <main id="main-content" tabIndex={-1} className="cf-page content-area">
             <h1 className="cf-visually-hidden">{viewName(tab, flowSub, planSub)}</h1>
             <NoticeStack notices={appNotices} />
+            <ReceiptInbox
+              showCard={tab === "today"}
+              yearFlows={yearFlows}
+              completed={completed}
+              setCompleted={setCompleted}
+              setOverridesByYr={setOverridesByYr}
+              addEntry={addEntry}
+              setEntries={setEntries}
+              categories={categories}
+              apiKey={aiApiKey}
+              canWrite={canWrite}
+              pushUndo={pushUndo}
+            />
             {tab === "today" && <YearRolloverCard
               latestYear={latestYear}
               closeBalance={(() => { const f = yearFlows[latestYear] || []; return f.length ? f[f.length - 1].balance : 0; })()}
@@ -1061,6 +1086,37 @@ import { YearRolloverCard } from "./components/year-rollover.js";
                   setDebtSimExcluded={setDebtSimExcluded}
                 />
               </>}
+              {tab === "plan" && planSub === "tax" && <TaxView
+                flowsAhead={forecastAhead}
+                activeYear={activeYear}
+                yearsConfigured={sortedConfigs.map((yc) => yc.year)}
+                categories={categories}
+                taxRooms={taxRooms}
+                setTaxRooms={setTaxRooms}
+                categoryTaxTags={categoryTaxTags}
+                setCategoryTaxTags={setCategoryTaxTags}
+                canWrite={canWrite}
+                pushUndo={pushUndo}
+              />}
+              {tab === "plan" && planSub === "shared" && <SharedView
+                sharedItems={sharedItems}
+                setSharedItems={setSharedItems}
+                yearFlows={yearFlows}
+                canWrite={canWrite}
+                pushUndo={pushUndo}
+              />}
+              {tab === "plan" && planSub === "insights" && <AskPanel
+                flowsAhead={forecastAhead}
+                entries={entries}
+                yearConfigs={sortedConfigs}
+                overridesByYr={overridesByYr}
+                threshold={alertThresh}
+                goals={goals}
+                apiKey={aiApiKey}
+                currency={currency}
+                isOffline={isOffline}
+                onOpenSettings={() => { setTab("you"); window.location.hash = "#/you/ai"; }}
+              />}
               {tab === "plan" && planSub === "insights" && <AIInsightsView
                 flow={activeFlow}
                 openBal={activeOpenBal}
@@ -1077,6 +1133,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
               {tab === "help" && <HelpView />}
               {tab === "you" && <SettingsView
                 calendarFlows={forecastAhead}
+                calendarFeed={calendarFeed}
                 onOpenEntry={paletteFindEntry}
                 restoreEntryVersion={canWrite ? restoreEntryVersion : null}
                 youSub={youSub}
@@ -1100,6 +1157,8 @@ import { YearRolloverCard } from "./components/year-rollover.js";
                 setCategories={setCategories}
                 categoryColors={categoryColors}
                 setCategoryColors={setCategoryColors}
+                setCategoryTaxTags={setCategoryTaxTags}
+                setTaxRooms={setTaxRooms}
                 alertThreshold={alertThresh}
                 setAlertThreshold={setAlertThresh}
                 darkMode={darkMode}
