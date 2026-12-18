@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-qglQEudGQ+qRi9npbTVyOUX1+y/txAXVBoX5OecwuYk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-WgHdSPq56AP5cn31lAfnxbiKO13LtQy8fNF5coBlSNQ=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-nCjfYtwRo0xw9nc0xS1gt/aVspWCmZFwqILn8jMjBuk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -2188,6 +2188,12 @@
         .shared-split-add{display:flex;gap:var(--space-8);margin-top:var(--space-4);}
         .shared-split-add > .field-input{flex:1;min-width:0;}
         .shared-split-add > button{flex-shrink:0;white-space:nowrap;}
+        .cal-feed{margin-top:var(--space-20);padding-top:var(--space-16);border-top:1px solid var(--border);}
+        a.cf-btn{text-decoration:none;}
+        .cal-feed-title{font-weight:700;margin-bottom:var(--space-4);}
+        .cal-feed-url{display:flex;gap:var(--space-8);margin-top:var(--space-8);}
+        .cal-feed-url > .field-input{flex:1;min-width:0;font-family:var(--font-mono);font-size:var(--fs-xs);}
+        .cal-feed-url > button{flex-shrink:0;}
         .rin-card-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-12);}
         .rin-card-text{flex:1;min-width:12rem;}
         .rin-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);flex-wrap:wrap;}
@@ -4867,7 +4873,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v204';
+const CF_VERSION='v205';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -16980,6 +16986,45 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     return out.sort((a, b) => a.date.getTime() - b.date.getTime() || a.summary.localeCompare(b.summary));
   }
 
+  // src/lib/calendar-feed.ts
+  var feedUrl = (token, base = SUPABASE_URL) => `${String(base).replace(/\/+$/, "")}/functions/v1/ics-feed?t=${token}`;
+  var webcalUrl = (token, base = SUPABASE_URL) => feedUrl(token, base).replace(/^https?:/, "webcal:");
+  function feedIcs(flows, { completed = {}, includeIncome = false, format, now = /* @__PURE__ */ new Date() }) {
+    const events = billEventsFromFlows(flows, { from: now, completed, includeIncome, format });
+    return buildIcs(events, { calName: "CashFlow bills", now });
+  }
+  var feedSignature = (ics) => {
+    const body = String(ics || "").split("\r\n").filter((l) => !l.startsWith("DTSTAMP:")).join("\n");
+    let h = 2166136261;
+    for (let i = 0; i < body.length; i++) {
+      h ^= body.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return `${body.length}:${h.toString(16)}`;
+  };
+  async function loadFeed() {
+    if (!supabaseClient) return null;
+    const { data, error } = await supabaseClient.from("calendar_feeds").select("token, include_income").maybeSingle();
+    if (error || !data || !/^[0-9a-f]{64}$/.test(String(data.token || ""))) return null;
+    return { token: data.token, includeIncome: !!data.include_income };
+  }
+  async function enableFeed(includeIncome, rotate = false) {
+    if (!supabaseClient) throw new Error("Cloud sync isn't set up, so there is nowhere to publish a calendar link.");
+    const { data, error } = await supabaseClient.rpc("enable_calendar_feed", { p_include_income: includeIncome, p_rotate: rotate });
+    if (error) throw new Error(/calendar_feed|function .* does not exist/i.test(error.message) ? "The server needs updating for calendar links: run supabase/schema.sql and deploy the ics-feed function." : error.message);
+    return { token: String(data), includeIncome };
+  }
+  async function disableFeed() {
+    if (!supabaseClient) return;
+    const { error } = await supabaseClient.rpc("disable_calendar_feed");
+    if (error) throw new Error(error.message);
+  }
+  async function publishFeed(ics) {
+    if (!supabaseClient) return false;
+    const { data, error } = await supabaseClient.rpc("save_calendar_feed", { p_ics: ics });
+    return !error && data === true;
+  }
+
   // src/lib/entry-history.ts
   function stripNulls(v) {
     if (Array.isArray(v)) return v.map(stripNulls);
@@ -17581,8 +17626,23 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
   }, isOffline = false, houseValues = {}, houseSetters = {}, currency = DEFAULT_CURRENCY, setCurrency = () => {
   }, locale = DEFAULT_LOCALE, setLocale = () => {
   }, holidayRegionCode = DEFAULT_HOLIDAY_REGION, setHolidayRegionCode = () => {
-  }, calendarFlows = null, onOpenEntry = null, restoreEntryVersion = null }) {
+  }, calendarFlows = null, calendarFeed = null, onOpenEntry = null, restoreEntryVersion = null }) {
     const [calIncludeIncome, setCalIncludeIncome] = useLS("cf_ics_income", false);
+    const [feedBusy, setFeedBusy] = useState(false);
+    const [feedErr, setFeedErr] = useState("");
+    const [confirmFeedRotate, setConfirmFeedRotate] = useState(false);
+    const feedAction = async (fn, done = "") => {
+      setFeedBusy(true);
+      setFeedErr("");
+      try {
+        await fn();
+        if (done) toast(done, "success");
+      } catch (e) {
+        setFeedErr(e && e.message || "That didn't work. Try again.");
+      } finally {
+        setFeedBusy(false);
+      }
+    };
     setAiApiKey = setAiApiKey || (() => {
     });
     const [newCat, setNewCat] = useState("");
@@ -18461,7 +18521,49 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         },
         /* @__PURE__ */ React.createElement(Icon, { name: "calendar", size: 14 }),
         " Download calendar (.ics)"
-      )))) },
+      )), calendarFeed && calendarFeed.available && /* @__PURE__ */ React.createElement("div", { className: "cal-feed" }, /* @__PURE__ */ React.createElement("div", { className: "cal-feed-title" }, "Live calendar link"), !calendarFeed.feed ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "txl" }, "Subscribe once and your calendar keeps itself up to date: the link is refreshed whenever someone who can edit opens CashFlow, and calendar apps check it every few hours."), canWrite && /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          className: "cf-btn cf-btn--secondary cf-btn--md mt-8",
+          disabled: feedBusy || !calendarFeed.loaded,
+          onClick: () => feedAction(() => calendarFeed.turnOn(calIncludeIncome), "Calendar link is on.")
+        },
+        feedBusy ? "Turning on…" : "Turn on live link"
+      ), !canWrite && /* @__PURE__ */ React.createElement("p", { className: "hint mt-4" }, "Someone who can edit the budget can turn this on.")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "txl" }, "Anyone with this link can see your bills, so share it only with your calendar.", calendarFeed.feed.includeIncome ? " It includes income." : ""), /* @__PURE__ */ React.createElement("div", { className: "cal-feed-url" }, /* @__PURE__ */ React.createElement("input", { className: "field-input", readOnly: true, "aria-label": "Calendar link", value: feedUrl(calendarFeed.feed.token), onFocus: (e) => e.target.select() }), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--md", onClick: () => {
+        const url = feedUrl(calendarFeed.feed.token);
+        (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
+          () => toast("Link copied. In Google Calendar: Other calendars → From URL.", "success"),
+          () => toast("Couldn't copy — select the link and copy it.", "error")
+        );
+      } }, "Copy")), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap mt-8" }, /* @__PURE__ */ React.createElement("a", { className: "cf-btn cf-btn--primary cf-btn--md", href: webcalUrl(calendarFeed.feed.token) }, /* @__PURE__ */ React.createElement(Icon, { name: "calendar", size: 14 }), " Subscribe"), canWrite && calendarFeed.feed.includeIncome !== calIncludeIncome && /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          className: "cf-btn cf-btn--secondary cf-btn--md",
+          disabled: feedBusy,
+          onClick: () => feedAction(() => calendarFeed.turnOn(calIncludeIncome), calIncludeIncome ? "The link now includes income." : "The link now leaves income out.")
+        },
+        calIncludeIncome ? "Add income to the link" : "Take income off the link"
+      ), canWrite && /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--md", disabled: feedBusy, onClick: () => setConfirmFeedRotate(true) }, "New link"), canWrite && /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          className: "cf-btn cf-btn--secondary cf-btn--md",
+          disabled: feedBusy,
+          onClick: () => feedAction(() => calendarFeed.turnOff(), "Calendar link turned off. Calendars subscribed to it stop updating.")
+        },
+        "Turn off"
+      ))), feedErr && /* @__PURE__ */ React.createElement("div", { className: "form-err-text mt-8", role: "alert" }, feedErr)), confirmFeedRotate && /* @__PURE__ */ React.createElement(
+        ConfirmDialog,
+        {
+          title: "Make a new link?",
+          message: "The current link stops working straight away, and every calendar subscribed to it stops updating. Subscribe again with the new one.",
+          confirmLabel: "New link",
+          onConfirm: () => {
+            setConfirmFeedRotate(false);
+            feedAction(() => calendarFeed.turnOn(calIncludeIncome, true), "New link made. Subscribe your calendar to it.");
+          },
+          onCancel: () => setConfirmFeedRotate(false)
+        }
+      ))) },
       household: { title: "Household", value: () => members.length + (members.length === 1 ? " member" : " members"), render: () => /* @__PURE__ */ React.createElement(
         "div",
         null,
@@ -23058,6 +23160,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["Appearance", "Light or dark theme. The choice is per device."],
           ["Notifications", "One notification a day at the hour you choose, listing every bill due that day with its amount, plus a warning when your forecast balance is heading below your threshold. With background delivery configured these arrive as ordinary system notifications whether or not the app is open; without it they only appear while the app is open."],
           ["Bills in your calendar", "Under Notifications, Download calendar (.ics) saves a file with one all-day event for every unpaid bill in the next twelve months (and your income, if you ask), including a year you have not added yet. Open it to add the bills to Google Calendar, Apple Calendar or Outlook. It is a snapshot — download it again after changes; each bill keeps its id, so the newer file updates the events rather than doubling them."],
+          ["Live calendar link", "Below the download, Turn on live link gives your household a link to subscribe to instead, so the calendar keeps itself up to date: CashFlow refreshes it whenever someone who can edit opens the app, and calendar apps check it every few hours. Subscribe opens Apple Calendar or Outlook; for Google Calendar, Copy the link and add it under Other calendars → From URL. Anyone with the link can see your bills — New link replaces it (the old one stops working) and Turn off removes it."],
           ["Activity", "Every change anyone in the household made, newest first. A change to an entry has Open, which takes you to the entry, and — after an edit, an end or a delete — Restore, which puts back the version from before. Restoring an edit applies from this month on, so the months behind you keep what they were; restoring a delete or an end can be undone."],
           ["Budget Years", "Years are added in sequence — the next one only. The first year holds your opening balance; later years carry forward automatically. Switch the active year with the pills beside the logo."],
           ["Data Backup & Restore", "Exports everything to a JSON file, and restores one. Restoring replaces the data you have now, so export first if you are unsure."],
@@ -25519,6 +25622,56 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     ));
   }
 
+  // src/app/use-calendar-feed.ts
+  function useCalendarFeed({ household, canWrite, calendarFlows, completed }) {
+    const [feed, setFeed] = useState(null);
+    const [loaded, setLoaded] = useState(false);
+    useEffect(() => {
+      if (!household || !supabaseClient) return;
+      let live = true;
+      loadFeed().then((f) => {
+        if (live) {
+          setFeed(f);
+          setLoaded(true);
+        }
+      }).catch(() => {
+        if (live) setLoaded(true);
+      });
+      return () => {
+        live = false;
+      };
+    }, [household]);
+    const publishNow = useCallback(async (state, force = false) => {
+      if (!state || !canWrite || !calendarFlows) return false;
+      const ics = feedIcs(calendarFlows(366), { completed, includeIncome: state.includeIncome, format: (c) => fmt(c) });
+      const sig = state.token.slice(0, 8) + ":" + feedSignature(ics);
+      if (!force && safeStorage.get("cf_ics_feed_sig") === sig) return true;
+      const ok = await publishFeed(ics);
+      if (ok) safeStorage.set("cf_ics_feed_sig", sig);
+      return ok;
+    }, [canWrite, calendarFlows, completed]);
+    useEffect(() => {
+      if (!feed || !canWrite) return;
+      const id = setTimeout(() => {
+        publishNow(feed).catch(() => {
+        });
+      }, 3e3);
+      return () => clearTimeout(id);
+    }, [feed, publishNow, canWrite]);
+    const turnOn = async (includeIncome, rotate = false) => {
+      const next = await enableFeed(includeIncome, rotate);
+      await publishNow(next, true);
+      setFeed(next);
+      return next;
+    };
+    const turnOff = async () => {
+      await disableFeed();
+      safeStorage.set("cf_ics_feed_sig", "");
+      setFeed(null);
+    };
+    return { feed, loaded, available: !!(household && supabaseClient), turnOn, turnOff };
+  }
+
   // src/components/command-palette.tsx
   var YOU_TITLES = {
     accounts: "Accounts",
@@ -25714,6 +25867,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
 
   // src/lib/whats-new.ts
   var WHATS_NEW = [
+    { version: "v205", items: [
+      "A live calendar link: subscribe your calendar to your bills once (Settings → Notifications) and it keeps itself up to date — no more downloading the file again."
+    ] },
     { version: "v204", items: [
       "Receipt inbox: share a receipt photo to CashFlow on Android (or add one from Jump to), and it is matched to the bill it pays — file it and the bill is marked paid at the receipt’s amount, or add it as a new expense."
     ] },
@@ -26072,6 +26228,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const todayKey = todayStr();
     useGoalRollovers({ goals, entries, setGoals, setEntries, logActivity });
     const { appFindings, appNotices } = useAppNotices({ activeFlow, activeYear, debtData, debtExtra, canWrite, showLowBanner, tab, navLowInfo, alertThresh, lowBannerKey, setLowBannerDismissed, setTab, showBackupNudge, dismissBackup, entries, setEntries, yearConfigs, setActiveYear, setYouSub });
+    const calendarFeed = useCalendarFeed({ household, canWrite, calendarFlows: forecastAhead, completed });
     const { notifyEnabled, setNotifyEnabled, notifPerm, notifyHour, setNotifyHour, pushState, enableNotifications, disableNotifications } = useNotifications({ household, yearFlows: forecastAllFlows, completed, alertThresh, activeYear, activeFlow, navLowInfo, todayKey });
     const tabs = [
       { id: "today", label: "Today", icon: "home" },
@@ -26780,6 +26937,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         SettingsView,
         {
           calendarFlows: forecastAhead,
+          calendarFeed,
           onOpenEntry: paletteFindEntry,
           restoreEntryVersion: canWrite ? restoreEntryVersion : null,
           youSub,

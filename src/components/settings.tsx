@@ -5,6 +5,7 @@ import { accountIdOf, isInflowEvent, parseDate, signedAmount } from "../lib/date
 import { applyYearRollforward, planYearRollforward, yearRollforwardParts } from "../lib/year-copy.js";
 import { CURRENCIES, DEFAULT_CURRENCY, DEFAULT_LOCALE, MINUS, NUMBER_LOCALES, downloadBlob, fmt, memberName, moneySymbol, roundMoney } from "../lib/format.js";
 import { billEventsFromFlows, buildIcs } from "../lib/ics.js";
+import { feedUrl, webcalUrl } from "../lib/calendar-feed.js";
 import { planEntryRestore } from "../lib/entry-history.js";
 import { clearBiometric, getBiometricCredId, isBiometricAvailable, registerBiometric } from "../lib/biometric.js";
 import { HOUSEHOLD_BACKUP_FIELDS, exportHouseholdBackup, houseApply } from "../lib/household-sync.js";
@@ -459,6 +460,9 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
   export interface SettingsViewProps {
     /** Every year's flow, projected `days` ahead past the last budget year (useFlows forecastAhead), for the calendar file. */
     calendarFlows?: ((days: number) => Record<string, any[]>) | null;
+    /** The live calendar link (src/app/use-calendar-feed.ts). */
+    calendarFeed?: { feed: { token: string; includeIncome: boolean } | null; loaded: boolean; available: boolean;
+      turnOn: (includeIncome: boolean, rotate?: boolean) => Promise<any>; turnOff: () => Promise<void> } | null;
     /** Open an entry in the Entries editor. */
     onOpenEntry?: ((desc: string, id: string | number) => void) | null;
     /** Put back the version an activity line saved; null for a viewer. */
@@ -572,10 +576,25 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
   }, isOffline = false, houseValues = {}, houseSetters = {}, currency = DEFAULT_CURRENCY, setCurrency = () => {
   }, locale = DEFAULT_LOCALE, setLocale = () => {
   }, holidayRegionCode = DEFAULT_HOLIDAY_REGION, setHolidayRegionCode = () => {
-  }, calendarFlows = null, onOpenEntry = null, restoreEntryVersion = null }: SettingsViewProps) {
+  }, calendarFlows = null, calendarFeed = null, onOpenEntry = null, restoreEntryVersion = null }: SettingsViewProps) {
     // Per device, like the rest of this page's switches: it is a preference
     // about the file this device downloads.
     const [calIncludeIncome, setCalIncludeIncome] = useLS("cf_ics_income", false);
+    const [feedBusy, setFeedBusy] = useState(false);
+    const [feedErr, setFeedErr] = useState("");
+    const [confirmFeedRotate, setConfirmFeedRotate] = useState(false);
+    const feedAction = async (fn, done = "") => {
+      setFeedBusy(true);
+      setFeedErr("");
+      try {
+        await fn();
+        if (done) toast(done, "success");
+      } catch (e) {
+        setFeedErr((e && e.message) || "That didn't work. Try again.");
+      } finally {
+        setFeedBusy(false);
+      }
+    };
     setAiApiKey = setAiApiKey || (() => {
     });
     const [newCat, setNewCat] = useState("");
@@ -1526,6 +1545,52 @@ import type { Account, Entry, FlowRow, Goal, Member, OverridesByYear, YearConfig
             {" Download calendar (.ics)"}
           </button>
         </div>
+        {calendarFeed && calendarFeed.available && <div className="cal-feed">
+          <div className="cal-feed-title">Live calendar link</div>
+          {!calendarFeed.feed ? <>
+            <p className="txl">
+              Subscribe once and your calendar keeps itself up to date: the link is refreshed whenever someone who can edit opens CashFlow, and calendar apps check it every few hours.
+            </p>
+            {canWrite && <button className="cf-btn cf-btn--secondary cf-btn--md mt-8" disabled={feedBusy || !calendarFeed.loaded}
+              onClick={() => feedAction(() => calendarFeed.turnOn(calIncludeIncome), "Calendar link is on.")}>
+              {feedBusy ? "Turning on\u2026" : "Turn on live link"}
+            </button>}
+            {!canWrite && <p className="hint mt-4">Someone who can edit the budget can turn this on.</p>}
+          </> : <>
+            <p className="txl">
+              Anyone with this link can see your bills, so share it only with your calendar.{calendarFeed.feed.includeIncome ? " It includes income." : ""}
+            </p>
+            <div className="cal-feed-url">
+              <input className="field-input" readOnly aria-label="Calendar link" value={feedUrl(calendarFeed.feed.token)} onFocus={(e) => e.target.select()} />
+              <button className="cf-btn cf-btn--secondary cf-btn--md" onClick={() => {
+                const url = feedUrl(calendarFeed.feed.token);
+                (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
+                  () => toast("Link copied. In Google Calendar: Other calendars \u2192 From URL.", "success"),
+                  () => toast("Couldn't copy \u2014 select the link and copy it.", "error"));
+              }}>Copy</button>
+            </div>
+            <div className="cf-row cf-gap-8 cf-wrap mt-8">
+              <a className="cf-btn cf-btn--primary cf-btn--md" href={webcalUrl(calendarFeed.feed.token)}>
+                <Icon name="calendar" size={14} />{" Subscribe"}
+              </a>
+              {canWrite && calendarFeed.feed.includeIncome !== calIncludeIncome && <button className="cf-btn cf-btn--secondary cf-btn--md" disabled={feedBusy}
+                onClick={() => feedAction(() => calendarFeed.turnOn(calIncludeIncome), calIncludeIncome ? "The link now includes income." : "The link now leaves income out.")}>
+                {calIncludeIncome ? "Add income to the link" : "Take income off the link"}
+              </button>}
+              {canWrite && <button className="cf-btn cf-btn--secondary cf-btn--md" disabled={feedBusy} onClick={() => setConfirmFeedRotate(true)}>New link</button>}
+              {canWrite && <button className="cf-btn cf-btn--secondary cf-btn--md" disabled={feedBusy}
+                onClick={() => feedAction(() => calendarFeed.turnOff(), "Calendar link turned off. Calendars subscribed to it stop updating.")}>Turn off</button>}
+            </div>
+          </>}
+          {feedErr && <div className="form-err-text mt-8" role="alert">{feedErr}</div>}
+        </div>}
+        {confirmFeedRotate && <ConfirmDialog
+          title="Make a new link?"
+          message="The current link stops working straight away, and every calendar subscribed to it stops updating. Subscribe again with the new one."
+          confirmLabel="New link"
+          onConfirm={() => { setConfirmFeedRotate(false); feedAction(() => calendarFeed.turnOn(calIncludeIncome, true), "New link made. Subscribe your calendar to it."); }}
+          onCancel={() => setConfirmFeedRotate(false)}
+        />}
       </Card></> },
       household: { title: "Household", value: () => members.length + (members.length === 1 ? " member" : " members"), render: () => <div
       >

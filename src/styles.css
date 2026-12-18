@@ -2146,6 +2146,12 @@
         .shared-split-add{display:flex;gap:var(--space-8);margin-top:var(--space-4);}
         .shared-split-add > .field-input{flex:1;min-width:0;}
         .shared-split-add > button{flex-shrink:0;white-space:nowrap;}
+        .cal-feed{margin-top:var(--space-20);padding-top:var(--space-16);border-top:1px solid var(--border);}
+        a.cf-btn{text-decoration:none;}
+        .cal-feed-title{font-weight:700;margin-bottom:var(--space-4);}
+        .cal-feed-url{display:flex;gap:var(--space-8);margin-top:var(--space-8);}
+        .cal-feed-url > .field-input{flex:1;min-width:0;font-family:var(--font-mono);font-size:var(--fs-xs);}
+        .cal-feed-url > button{flex-shrink:0;}
         .rin-card-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-12);}
         .rin-card-text{flex:1;min-width:12rem;}
         .rin-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);flex-wrap:wrap;}

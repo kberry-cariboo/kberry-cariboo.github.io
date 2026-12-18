@@ -7644,6 +7644,41 @@ await test('ask: a question is answered, and a hypothetical is checked against t
   await ctx.close();
 });
 
+await test('calendar: the live link turns on, publishes the bills, and turns off', async () => {
+  const TOK = 'c0ffee'.repeat(10) + 'beef';
+  const withRpc = (x) => x.replace("rpc: (name) => name === 'load_household' ? resolved({ data: payload, receipts: [] }) : resolved(null),",
+    `rpc: (name, args) => { (window.__rpcs = window.__rpcs || []).push({ name, args });
+      if (name === 'load_household') return resolved({ data: payload, receipts: [] });
+      if (name === 'enable_calendar_feed') return resolved('${TOK}');
+      if (name === 'save_calendar_feed') return resolved(true);
+      return resolved(null); },`);
+  const { ctx, page } = await ctxPage({ stub: withRpc });
+  await page.goto(BASE + '#/you/notifications', { waitUntil: 'load' });
+  await settled(page);
+  await page.getByRole('button', { name: 'Turn on live link' }).click();
+  const box = page.getByLabel('Calendar link');
+  await box.waitFor();
+  const url = await box.inputValue();
+  if (!url.endsWith('/functions/v1/ics-feed?t=' + TOK)) throw new Error('link: ' + url);
+  const sub = await page.getByRole('link', { name: /Subscribe/ }).getAttribute('href');
+  if (!sub.startsWith('webcal://') || !sub.endsWith(TOK)) throw new Error('subscribe: ' + sub);
+  const rpcs = await page.evaluate(() => window.__rpcs.filter((r) => r.name !== 'load_household'));
+  const pub = rpcs.find((r) => r.name === 'save_calendar_feed');
+  if (!pub) throw new Error('nothing was published: ' + JSON.stringify(rpcs.map((r) => r.name)));
+  const ics = pub.args.p_ics;
+  if (!/^BEGIN:VCALENDAR/.test(ics) || !/SUMMARY:Internet/.test(ics) || /Salary/.test(ics)) throw new Error('published: ' + ics.slice(0, 400));
+  // A new link asks first.
+  await page.getByRole('button', { name: 'New link' }).click();
+  await page.getByRole('button', { name: 'New link' }).last().click();
+  await page.waitForTimeout(300);
+  const rot = await page.evaluate(() => window.__rpcs.filter((r) => r.name === 'enable_calendar_feed').map((r) => r.args.p_rotate));
+  if (rot.join() !== 'false,true') throw new Error('rotate: ' + rot.join());
+  await page.getByRole('button', { name: 'Turn off' }).click();
+  await page.getByRole('button', { name: 'Turn on live link' }).waitFor();
+  if (!(await page.evaluate(() => window.__rpcs.some((r) => r.name === 'disable_calendar_feed')))) throw new Error('not turned off on the server');
+  await ctx.close();
+});
+
 await test('receipts: a shared photo lands in the inbox, is read, and is filed on the bill it pays', async () => {
   const { ctx, page } = await ctxPage();
   await page.addInitScript(`try{localStorage.setItem('cf_ai_key', JSON.stringify('sk-test'))}catch(e){}`);

@@ -28,6 +28,7 @@ import { useInstallPrompt } from "./app/use-install-prompt.js";
 import { useFlows } from "./app/use-flows.js";
 import { useKeyboardShortcuts } from "./app/use-keyboard-shortcuts.js";
 import { useNotifications } from "./app/use-notifications.js";
+import { useCalendarFeed } from "./app/use-calendar-feed.js";
 import { useBackupNudge } from "./app/use-backup-nudge.js";
 import { useThemeAndFormat } from "./app/use-theme-and-format.js";
 import { useGlobalSearch } from "./app/use-global-search.js";
@@ -394,6 +395,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
     const todayKey = todayStr();
     useGoalRollovers({ goals, entries, setGoals, setEntries, logActivity });
     const { appFindings, appNotices } = useAppNotices({ activeFlow, activeYear, debtData, debtExtra, canWrite, showLowBanner, tab, navLowInfo, alertThresh, lowBannerKey, setLowBannerDismissed, setTab, showBackupNudge, dismissBackup, entries, setEntries, yearConfigs, setActiveYear, setYouSub });
+    const calendarFeed = useCalendarFeed({ household, canWrite, calendarFlows: forecastAhead, completed });
     const { notifyEnabled, setNotifyEnabled, notifPerm, notifyHour, setNotifyHour, pushState, enableNotifications, disableNotifications } = useNotifications({ household, yearFlows: forecastAllFlows, completed, alertThresh, activeYear, activeFlow, navLowInfo, todayKey });
     const tabs = [
       { id: "today", label: "Today", icon: "home" },
@@ -1131,6 +1133,7 @@ import { YearRolloverCard } from "./components/year-rollover.js";
               {tab === "help" && <HelpView />}
               {tab === "you" && <SettingsView
                 calendarFlows={forecastAhead}
+                calendarFeed={calendarFeed}
                 onOpenEntry={paletteFindEntry}
                 restoreEntryVersion={canWrite ? restoreEntryVersion : null}
                 youSub={youSub}

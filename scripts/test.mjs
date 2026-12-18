@@ -39,7 +39,7 @@ const GROUPS = {
     node('theme-tokens.mjs'), node('breakpoints.mjs'), node('contrast.mjs'), node('motion.mjs'),
     node('networth.mjs'), node('cat-detail.mjs'), node('sinking.mjs'), node('anomaly.mjs'),
     node('drift.mjs'), node('help-ia.mjs'), node('help-shots.mjs'), node('csv-import.mjs'), node('invariants.mjs'), node('budget-actions.mjs'), node('format.mjs'), node('command-palette.mjs'), node('entry-form.mjs'), node('money-tools.mjs'), node('subscriptions.mjs'), node('ics.mjs'), node('ofx.mjs'), node('entry-history.mjs'), node('goals.mjs'), node('tax.mjs'), node('ask.mjs'), node('split.mjs'), node('receipt-inbox.mjs'),
-    node('ai-proxy.mjs', '--experimental-strip-types'), node('vendor-hashes.mjs'), node('sync-merge.mjs'),
+    node('ai-proxy.mjs', '--experimental-strip-types'), node('ics-feed.mjs', '--experimental-strip-types'), node('vendor-hashes.mjs'), node('sync-merge.mjs'),
   ],
   sql: [
     psql('supabase/schema-test.sql'), psql('tests/viewer-role.sql'), psql('tests/invite-flow.sql'),

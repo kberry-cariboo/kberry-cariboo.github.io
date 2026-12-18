@@ -541,7 +541,7 @@ Ranked by value for effort, given what the app already computes.
 | 1 | ~~**Safe to spend until payday**~~ ✅ | Balance − bills before the next income − threshold. All inputs exist. The headline number for Today | S |
 | 2 | ~~**Auto-projected next year**~~ ✅ (§1.3) | Forecasts, alerts and Upcoming work across New Year without any setup | S–M |
 | 3 | ~~**Subscriptions audit**~~ ✅ | Find recurring small debits, show the annual cost, flag price rises. The drift detector already does the maths | S |
-| 4 | ~~**Bill calendar feed (ICS)**~~ ✅ (download; a live feed URL still to come) | Bills in the calendar you already use; notifications reach one device only | S |
+| 4 | ~~**Bill calendar feed (ICS)**~~ ✅ (download, and a live link to subscribe to — v205) | Bills in the calendar you already use; notifications reach one device only | S |
 | 5 | ~~**OFX/QFX import**~~ ✅ beside CSV; open banking (Flinks or Plaid) still to come | Reconciling actuals by hand is the biggest chore. OFX has unambiguous dates (§1.2) | M / L |
 | 6 | ~~**Reports tab**~~ ✅ (the charts; new reports still to come) | The analytics now on Today, plus year-over-year, category trends and a printable year-end summary | M |
 | 7 | ~~**Goals v2**~~ ✅ | Auto-fund from surplus, a projected completion date on the curve, milestones | M |

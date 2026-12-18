@@ -152,6 +152,7 @@ node tests/theme-tokens.mjs   # CSS palette vs its JS mirror, browser-free
 node tests/breakpoints.mjs    # one ladder of media widths, browser-free
 node tests/contrast.mjs       # WCAG contrast in both themes, browser-free
 node --experimental-strip-types tests/ai-proxy.mjs  # who the AI proxy serves, browser-free
+node --experimental-strip-types tests/ics-feed.mjs  # the live calendar link function, browser-free
 node tests/regression.mjs     # the browser suite
 node tests/layout-sweep.mjs   # every route at every width
 ```
@@ -858,6 +859,22 @@ one thing that isn't precomputed is whether a bill has since been marked paid �
 the function re-checks `completed_occurrences` at send time, drops those bills
 from the day's list, and re-words the message around what's left (skipping the
 notification entirely if everything due that day is settled).
+
+## Live calendar link
+
+Settings → Notifications → *Live calendar link* gives the household a URL that
+Google Calendar, Apple Calendar or Outlook can subscribe to. The app publishes
+the calendar text (`save_calendar_feed`) whenever someone who can edit opens it
+and the bills have changed; the `ics-feed` Edge Function serves it by the
+random token in the URL. To enable it:
+
+```bash
+supabase functions deploy ics-feed --no-verify-jwt
+```
+
+`--no-verify-jwt` because a calendar app cannot sign in: the token is the
+credential, and *New link* or *Turn off* revokes it. The `calendar_feeds` table
+and its RPCs are in `supabase/schema.sql`.
 
 ## Fonts, icons, manifest
 

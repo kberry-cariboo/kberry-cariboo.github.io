@@ -330,6 +330,11 @@ jobs:
       - name: Check the AI proxy answers household members only
         run: node --experimental-strip-types tests/ai-proxy.mjs
 
+      # Browser-free: the ics-feed Edge Function serves the live calendar link
+      # by token only, and a failed lookup is retried rather than unsubscribed.
+      - name: Check the live calendar link's function
+        run: node --experimental-strip-types tests/ics-feed.mjs
+
       # The two third-party bundles are pinned by SHA-256 in
       # src/vendor/SHA256SUMS, so replacing one is a deliberate, reviewable
       # change rather than an unreadable minified diff inside a larger one.
@@ -390,6 +395,11 @@ jobs:
       # the old zero-argument load still returns images inline for old tabs.
       - name: Check receipts are listed, fetched one at a time, and kept in their household
         run: psql -v ON_ERROR_STOP=1 -f tests/receipts.sql
+
+      # The live calendar link: only an editor turns it on, publishes or
+      # rotates it, and each household writes only its own.
+      - name: Check the live calendar link's table and RPCs
+        run: psql -v ON_ERROR_STOP=1 -f tests/calendar-feed.sql
 
       - name: Check the per-member daily AI allowance
         run: psql -v ON_ERROR_STOP=1 -f tests/ai-quota.sql

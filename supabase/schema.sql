@@ -237,6 +237,23 @@ create table if not exists tax_rooms (
   primary key (household_id, id)
 );
 
+-- The live calendar link (review §4.4 follow-up). A calendar app subscribes to
+-- a URL and re-reads it every few hours; it cannot sign in or send a header,
+-- so the URL's own token is the credential. The ics-feed Edge Function looks
+-- the token up here and returns `ics`, which the app publishes whenever a
+-- writer opens it and the bills have changed (save_calendar_feed). The events
+-- come from the same engine as everything else (holiday shifts, skips, moved
+-- dates), which a server-side rebuild could not promise. One link per
+-- household; a new link replaces the old one, which then stops working.
+create table if not exists calendar_feeds (
+  household_id uuid primary key references households(id) on delete cascade,
+  token text not null unique check (token ~ '^[0-9a-f]{64}$'),
+  ics text not null default '' check (length(ics) <= 2000000),
+  include_income boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- Shared costs between people (review §4.10): what one person paid and how it
 -- splits, or a settlement from one to another. People are names, not member
 -- ids — a roommate need not be in the app. src/lib/split.ts.
@@ -771,6 +788,7 @@ alter table completed_occurrences enable row level security;
 alter table assets enable row level security;
 alter table tax_rooms enable row level security;
 alter table shared_items enable row level security;
+alter table calendar_feeds enable row level security;
 alter table shared_shares enable row level security;
 alter table goals enable row level security;
 alter table debts enable row level security;
@@ -931,6 +949,12 @@ create policy "member read shared_items" on shared_items
   for select using (is_household_member(household_id));
 drop policy if exists "member read shared_shares" on shared_shares;
 create policy "member read shared_shares" on shared_shares
+  for select using (is_household_member(household_id));
+
+-- Members see the link (Settings shows it); the feed itself is served by the
+-- Edge Function with the service role, by token. Writes go through the RPCs.
+drop policy if exists "member read calendar_feeds" on calendar_feeds;
+create policy "member read calendar_feeds" on calendar_feeds
   for select using (is_household_member(household_id));
 
 drop policy if exists "member read tax_rooms" on tax_rooms;
@@ -2598,6 +2622,73 @@ begin
       using errcode = '42501';
   end if;
   delete from receipts where household_id = cf_my_household() and owner_key = p_owner_key;
+end $$;
+
+-- Live calendar link RPCs ------------------------------------------------------
+
+-- Turns the link on, or with p_rotate makes a new one (the old URL stops
+-- working at once). Returns the token: two v4 UUIDs' hex, 64 characters and
+-- 244 random bits — gen_random_uuid is core Postgres, where pgcrypto's
+-- gen_random_bytes is an extension that may sit outside this search_path.
+create or replace function enable_calendar_feed(p_include_income boolean default false, p_rotate boolean default false)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hid uuid := cf_my_household();
+  tok text;
+begin
+  if hid is null or not is_household_writer(hid) then
+    raise exception 'Only a member who can edit the budget can turn on the calendar link.'
+      using errcode = '42501';
+  end if;
+  tok := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+  insert into calendar_feeds (household_id, token, include_income)
+  values (hid, tok, coalesce(p_include_income, false))
+  on conflict (household_id) do update set
+    token = case when p_rotate then excluded.token else calendar_feeds.token end,
+    include_income = excluded.include_income,
+    updated_at = now();
+  return (select token from calendar_feeds where household_id = hid);
+end $$;
+
+-- Publishes the calendar text. Does nothing while the link is off, so a tab
+-- that missed the switch cannot turn it back on.
+create or replace function save_calendar_feed(p_ics text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hid uuid := cf_my_household();
+begin
+  if hid is null or not is_household_writer(hid) then
+    return false;
+  end if;
+  if p_ics is null or p_ics !~ '^BEGIN:VCALENDAR' then
+    raise exception 'That is not a calendar.';
+  end if;
+  update calendar_feeds set ics = p_ics, updated_at = now() where household_id = hid;
+  return found;
+end $$;
+
+create or replace function disable_calendar_feed()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hid uuid := cf_my_household();
+begin
+  if hid is null or not is_household_writer(hid) then
+    raise exception 'Only a member who can edit the budget can turn off the calendar link.'
+      using errcode = '42501';
+  end if;
+  delete from calendar_feeds where household_id = hid;
 end $$;
 
 -- Push notification RPCs -------------------------------------------------------
