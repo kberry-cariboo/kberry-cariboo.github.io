@@ -976,55 +976,6 @@ supabase functions deploy ics-feed --no-verify-jwt
 credential, and *New link* or *Turn off* revokes it. The `calendar_feeds` table
 and its RPCs are in `supabase/schema.sql`.
 
-## Hosting
-
-GitHub Pages serves the repository root and cannot send response headers,
-so the app has no clickjacking protection, HSTS or Permissions-Policy there.
-Cloudflare Pages and Netlify can. The repository is ready for either; moving
-is a decision for whoever owns the domain, and GitHub Pages keeps working
-until then.
-
-**What is published.** `node scripts/build-site.mjs` copies the site into
-`dist/`: `index.html`, `sw.js`, the manifest, icons, `fonts/`, `images/`,
-the privacy and terms pages, and `hosting/_headers`. It copies rather than
-builds (the committed `index.html` is already checked against `src/` in CI),
-so the host needs no `npm install`. `tests/site-dist.mjs` checks that every
-file the app loads is in `dist/` and nothing else is, and a regression test
-(`hosting:`) serves `dist/` with its headers applied, loads the app, starts
-the service worker and checks another site cannot frame it.
-
-**The headers** (`hosting/_headers`): `frame-ancestors 'none'` and
-`X-Frame-Options: DENY`, HSTS, `nosniff`, a Referrer-Policy, COOP, a
-Permissions-Policy that turns off camera, microphone, location and the like,
-and `no-cache` on the page, the worker and the manifest. The page's main
-Content-Security-Policy stays the `<meta>` that `build.js` writes; the header
-adds only `frame-ancestors`, which a `<meta>` cannot carry.
-
-**Cloudflare Pages:** Workers & Pages → Create → Pages → connect this
-repository. Framework preset *None*, build command
-`node scripts/build-site.mjs`, build output directory `dist`, production
-branch `main`.
-
-**Netlify:** Add new site → import this repository. `netlify.toml` already
-sets the build command and the `dist` publish directory.
-
-**After the first deploy, on the new address:**
-
-1. Supabase → Authentication → URL Configuration: set *Site URL* to the new
-   address and add it to *Redirect URLs*, or sign-up and password-reset
-   emails will link to the old one.
-2. If you set `ALLOWED_ORIGINS` for `ai-proxy`, add the new address.
-3. `privacy.html` and `terms.html` link to the GitHub Pages address; update
-   them if that address is going away.
-4. A browser treats a new address as a new app. Each person signs in again
-   there; the household comes back from the cloud. Things kept only on the
-   device do not move: the personal AI key, display preferences, and
-   notification permission (turn reminders on again in Settings →
-   Notifications). Before switching anyone over, make sure everyone's changes
-   have synced; Settings → Backup is the belt and braces.
-5. Keep GitHub Pages up until everyone has moved, then turn it off (or replace
-   `index.html` there with a page that links to the new address).
-
 ## Fonts, icons, manifest
 
 - `fonts/*.woff2` — self-hosted Schibsted Grotesk (UI) and Spline Sans Mono (figures), variable, latin and latin-ext subsets, so the installed PWA has real fonts offline.
