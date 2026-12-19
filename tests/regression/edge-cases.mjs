@@ -2307,3 +2307,43 @@ await test('entries on a phone: the type pills narrow the list to income or to e
 });
 
 export { countEntries, NW_ASSETS, withAssets, nwRead, ANOMALY_OVERRIDES, withAnomaly, DUE_GOAL, withDueGoal, DRIFT_OVERRIDES, withDrift, skiPass, busyYear, longHousing };
+
+// GitHub Pages can't send frame-ancestors, so the page guards itself: framed
+// by another site, it renders none of the app — nothing to lay a decoy over —
+// only a notice with a link out. Checked with a signed-in session (the worst
+// case: the full app would otherwise be one click away) and in a sandboxed
+// frame that allows scripts but not top navigation.
+await test('framing: another site that frames the app gets a notice, not the app', async () => {
+  const { createServer } = await import('http');
+  const framer = createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>framer</title>'); });
+  await new Promise((r) => framer.listen(0, '127.0.0.1', r));
+  const { ctx, page } = await ctxPage();
+  try {
+    // The same session, unframed, still runs the app.
+    await page.goto(BASE + '#/today', { waitUntil: 'load' });
+    await page.locator('.tab-bar-outer').waitFor();
+    if (await page.locator('#framed-notice').count()) throw new Error('the notice showed on a normal visit');
+
+    for (const sandbox of ['', ' sandbox="allow-scripts allow-same-origin"']) {
+      await page.goto(`http://127.0.0.1:${framer.address().port}/`);
+      await page.setContent(`<iframe id="f" src="${BASE}#/today" width="600" height="500"${sandbox}></iframe>`);
+      const frame = await (await page.waitForSelector('#f')).contentFrame();
+      await frame.waitForSelector('#framed-notice', { timeout: 8000 });
+      const inside = await frame.evaluate(() => ({
+        app: !!document.querySelector('.tab-bar-outer, .login-card, form'),
+        controls: document.querySelectorAll('#root button, #root input, #root select').length,
+        link: (() => { const a = document.querySelector('#framed-notice a'); return a && { target: a.target, rel: a.rel, href: a.href }; })(),
+        text: document.querySelector('#framed-notice').textContent,
+      }));
+      const label = sandbox ? 'sandboxed frame' : 'plain frame';
+      if (inside.app || inside.controls) throw new Error(label + ': app UI rendered inside the frame: ' + JSON.stringify(inside));
+      if (!/another website/.test(inside.text)) throw new Error(label + ': notice text missing: ' + inside.text);
+      if (!inside.link || inside.link.target !== '_blank' || !/noopener/.test(inside.link.rel) || !inside.link.href.startsWith(BASE)) {
+        throw new Error(label + ': the way out is wrong: ' + JSON.stringify(inside.link));
+      }
+    }
+  } finally {
+    await ctx.close();
+    framer.close();
+  }
+});

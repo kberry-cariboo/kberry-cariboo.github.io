@@ -10,7 +10,7 @@
 // is exactly what happened across the notification work: four rounds of
 // changes all shipped under v177, and the app kept showing the old Settings
 // copy after the new one was live.)
-const CF_VERSION='v208';
+const CF_VERSION='v209';
 if('serviceWorker'in navigator){
 try{
   const hadController=!!navigator.serviceWorker.controller;
@@ -88,7 +88,41 @@ function showError(t,m){
   wrap.appendChild(title);wrap.appendChild(pre);wrap.appendChild(hint);
   root.appendChild(wrap);
 }
+// Clickjacking guard. GitHub Pages can't send frame-ancestors or
+// X-Frame-Options, and a <meta> CSP can't set frame-ancestors, so nothing
+// stops another site from loading this page in a frame and laying its own
+// buttons over ours. This is the part we can do from the page itself: when it
+// isn't the top window, it never renders the app — no sign-in form, no
+// buttons, nothing to trick a click onto — and says so instead, with a link
+// that opens it in a tab of its own. It doesn't try to navigate the top
+// window out: a sandboxed frame blocks that, and the page doesn't need it.
+// If reading window.top fails for any reason, it counts as framed.
+function isFramed(){
+  try{ return window.top!==window.self; }catch(e){ return true; }
+}
+function showFramedNotice(){
+  const root=document.getElementById('root');
+  root.innerHTML='';
+  const wrap=document.createElement('div');
+  wrap.id='framed-notice';
+  wrap.style.cssText='font-family:var(--font-ui),sans-serif;min-height:100vh;padding:64px 20px;text-align:center;background:var(--headerBg);color:var(--headerText)';
+  const title=document.createElement('div');
+  title.style.cssText='font-size:17px;font-weight:700;margin-bottom:10px';
+  title.textContent='CashFlow can\u2019t open inside another website';
+  const text=document.createElement('p');
+  text.style.cssText='font-size:13px;opacity:0.75;max-width:420px;margin:0 auto 16px';
+  text.textContent='To keep your finances safe, it only runs in its own tab.';
+  const link=document.createElement('a');
+  link.href=location.href;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.style.cssText='color:inherit;font-size:14px;font-weight:600;text-decoration:underline';
+  link.textContent='Open CashFlow in a new tab';
+  wrap.appendChild(title);wrap.appendChild(text);wrap.appendChild(link);
+  root.appendChild(wrap);
+}
 document.addEventListener('DOMContentLoaded',function(){
+  if(isFramed()){showFramedNotice();return;}
   if(typeof React==='undefined'||typeof ReactDOM==='undefined'){showError('React failed to initialize','Inline React bundle did not load.');return;}
   if(typeof window.Recharts==='undefined'){showError('Chart library failed','Inline Recharts failed to init.');return;}
   try{ (() => {

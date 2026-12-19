@@ -47,10 +47,12 @@ every inline script by hash. `npm audit` reports no vulnerabilities.
   sits in `localStorage`. The CSP limits where it can be sent, but the
   proxy is the right default. Consider hiding the direct-key option behind
   "Advanced".
-- ✕ **No clickjacking header.** GitHub Pages can't send `frame-ancestors`, and a
+- ◐ **No clickjacking header.** GitHub Pages can't send `frame-ancestors`, and a
   meta tag can't set it. Moving hosting to Cloudflare Pages or Netlify would
   allow real headers (`frame-ancestors`, HSTS, `Permissions-Policy`). **Decided
-  against:** hosting stays on GitHub Pages, which is free. Accepted risk.
+  against:** hosting stays on GitHub Pages, which is free. Mitigated in the
+  page instead: framed by another site, the app renders nothing but a notice
+  with a link to open it in its own tab (see Part G).
 - ✅ **Unvalidated AI objects.** The AI proxy passes the `thinking` and
   `output_config` objects through as sent. Allow-list their keys.
 - ✅ **Untested Deno code.** `send-notifications` has no unit test of its own. Its
@@ -331,9 +333,10 @@ All ten are done (see Part D). The rest of Part B is done too, including the lar
 | AI request objects | The proxy rebuilds `thinking` and `output_config` key by key: `thinking` must be adaptive (with an optional `display`), `effort` must be a known level, and `format` must be a JSON schema. Unknown keys are dropped; bad values are refused with a 400 before anything is sent. Six new checks in `tests/ai-proxy.mjs`, one of them holding the app's own request unchanged |
 | Deploying from the dashboard | Each function also comes as one self-contained file in `supabase/deploy/`, for the dashboard's editor, which cannot add `../_shared/`. A test fails if a bundle falls behind its source |
 | Floating widgets over grids | From 1200px wide the app header stays pinned. Table headings pinned at the very top of the window, underneath it, and the month summary on Flow → List floated over the ledger. The month summary now scrolls with the page, and the headings of the ledger, Curve table and Entries stop just under the header (`--sticky-top`). Below 1200px the header scrolls away and the headings pin at the top, as before. A regression test checks all three grids at 1440px and 1000px, and fails on the old CSS |
+| Clickjacking on GitHub Pages | Hosting stays on GitHub Pages, which can't send `frame-ancestors`. The startup script now checks whether it is the top window; if not, it never renders the app (no sign-in form, no buttons to lay a decoy over) and shows a short notice with a link that opens CashFlow in its own tab. A regression test frames a signed-in session from another origin, in a plain and a sandboxed frame, and fails if any app control renders; it fails with the guard removed. HSTS and `Permissions-Policy` still can't be set from GitHub Pages |
 | Strict typing | The small hooks and helpers are now fully strict, along with the alerts episode type: 2,256 errors down to 2,182 |
 
-**Decided against:** moving hosting off GitHub Pages; it stays where it is, because it's free.
+**Decided against:** moving hosting off GitHub Pages; it stays where it is, because it's free. Framing is guarded from inside the page instead.
 
 **Still open:** continuing the strict-mode ratchet (2,182 left).
 

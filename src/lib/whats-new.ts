@@ -3,6 +3,14 @@
 // about, not a commit title. Add the new version's entry when CF_VERSION in
 // src/bootstrap-head.js moves; tests/help-ia.mjs checks the two agree.
 export const WHATS_NEW: { version: string; items: string[] }[] = [
+  { version: "v209", items: [
+    "Importing a bank statement now spots rows that match bills you already scheduled (same amount, within three days). They aren\u2019t added a second time, and the import offers to mark those bills paid, with an undo.",
+    "Bill reminders have Mark paid and Snooze right on the notification, and their dates follow your household\u2019s format.",
+    "Table headings stay in view while you scroll a long list. On a wide screen they stop just under the top bar.",
+    "Forms in Settings have room around them again instead of touching the edge of their card.",
+    "Settings \u2192 AI key now says whether shared AI is on. Using your own key has moved under Advanced.",
+    "CashFlow won\u2019t run inside another website\u2019s page. If someone tries, it shows a link to open it in its own tab instead.",
+  ] },
   { version: "v208", items: [
     "Live calendar link on Android: Subscribe now opens Google Calendar (or Outlook.com) in the browser to add it \u2014 Android has nothing that opens the old webcal link, so the button did nothing.",
     "Dragging across the Curve to compare two dates now works with a finger, not only a mouse.",
