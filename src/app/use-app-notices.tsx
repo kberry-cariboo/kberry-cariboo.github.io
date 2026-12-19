@@ -77,7 +77,11 @@ import type { DebtFigures } from "../types.js";
           ]
         });
       }
-      if (showBackupNudge) {
+      // Today and Settings only. It's a reminder, not a warning about the
+      // numbers on screen, and it arrives five seconds after load: on every
+      // page it took the top 130px of a phone and pushed the page down under
+      // a finger that was about to tap.
+      if (showBackupNudge && (tab === "today" || tab === "you")) {
         out.push({
           id: "backup", tone: "warn", icon: "save",
           plain: "A backup is 30+ days overdue",

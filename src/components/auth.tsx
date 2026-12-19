@@ -1,5 +1,6 @@
 // Getting in: sign-in and account creation, the lock screen, and creating or
 // joining a household.
+import { NAME_MAX } from "../lib/validate.js";
 import { safeStorage, useEffect, useRef, useState } from "../lib/runtime.js";
 import { isSupabaseConfigured } from "../lib/supabase-config.js";
 import { Segmented } from "./entry-form-parts.js";
@@ -138,7 +139,7 @@ import { Icon } from "./icon.js";
           </div>}
           <div className="mb-16">
             <label className="auth-field-label">Email address</label>
-            <input
+            <input maxLength={254}
               type="email"
               autoComplete="email"
               autoFocus={mode === "forgot"}
@@ -161,7 +162,7 @@ import { Icon } from "./icon.js";
           {mode !== "forgot" && <div className="mb-12">
             <label className="auth-field-label">Password</label>
             <div className="relative">
-              <input
+              <input maxLength={256}
                 id="pw-input"
                 type={showPw ? "text" : "password"}
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
@@ -314,7 +315,7 @@ import { Icon } from "./icon.js";
           </div> : <>
       <label className="auth-field-label">Password</label>
       <div className="relative mb-14">
-        <input
+        <input maxLength={256}
           type={showPw ? "text" : "password"}
           autoFocus={true}
           autoComplete="current-password"
@@ -420,7 +421,7 @@ import { Icon } from "./icon.js";
           />
           <div className="mb-12">
             <label className="field-label" htmlFor="hh-name">Your name</label>
-            <input
+            <input maxLength={NAME_MAX}
               id="hh-name"
               type="text"
               className="field-input field-input--lg"
@@ -434,7 +435,7 @@ import { Icon } from "./icon.js";
           </div>
           {mode === "join" && <div className="mb-12">
             <label className="field-label" htmlFor="hh-code">Invite code</label>
-            <input
+            <input maxLength={64}
               id="hh-code"
               type="text"
               className="field-input field-input--lg field-input--mono field-input--spaced"

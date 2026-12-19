@@ -103,7 +103,7 @@ import { MonthlyBriefCard } from "./monthly-brief.js";
             <div className="runway-afford-row">
               <label className="runway-afford-field">
                 <span className="field-label">Amount</span>
-                <input
+                <input maxLength={16}
                   className="field-input field-input--mono"
                   inputMode="decimal"
                   placeholder="e.g. 450"

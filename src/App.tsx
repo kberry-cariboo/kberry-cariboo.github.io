@@ -28,6 +28,8 @@ import { FeedbackToast, UndoToast } from "./components/toasts.js";
 import { LockScreen, LoginView } from "./components/auth.js";
 import { SelfTestView } from "./components/self-test.js";
 import { toast } from "./lib/toast.js";
+import { downloadCSV } from "./lib/format.js";
+import { LEDGER_HEADERS, ledgerRows } from "./lib/ledger-export.js";
 import { usePushPaid } from "./app/use-push-paid.js";
 import { LOCK_KEY, useIdleLock } from "./app/use-idle-lock.js";
 import { useRoute } from "./app/use-route.js";
@@ -885,6 +887,12 @@ import { YearRolloverCard } from "./components/year-rollover.js";
             setActiveYear={setActiveYear}
             addNextYear={canWrite ? () => addNextYearInline({ stay: true }) : void 0}
             exportBackup={() => exportHouseholdBackup(houseValues)}
+            exportLedger={() => {
+              // What the ledger shows: the active year, narrowed to one account if a filter is on.
+              const acct = activeAccount ? accounts.find((a) => a.id === activeAccount) : null;
+              const suffix = acct && acct.name ? "_" + String(acct.name).replace(/[^A-Za-z0-9]+/g, "-") : "";
+              downloadCSV(`CashFlow_Ledger_${activeYear}${suffix}.csv`, ledgerRows(activeFlow, accounts), LEDGER_HEADERS);
+            }}
             toggleDark={() => setDarkMode((v) => !v)}
             findEntry={paletteFindEntry}
           />

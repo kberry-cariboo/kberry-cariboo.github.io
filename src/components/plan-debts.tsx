@@ -11,6 +11,7 @@ import { ContextMenu } from "./forms.js";
 import { Icon } from "./icon.js";
 import { DASH_AXIS_TICK_X, DASH_AXIS_TICK_Y, projectPayoffBalances } from "./plan-dashboard-shared.js";
 import { MoneyInput } from "./money-input.js";
+import { NAME_MAX, NOTES_MAX, checkDate, checkMoney, checkPercent, checkText } from "../lib/validate.js";
 import { toast } from "../lib/toast.js";
 import type { Entry, FlowRow } from "../types.js";
 import { DateField } from "./date-field.js";
@@ -272,10 +273,15 @@ import type { PlanModel } from "./plan-model.js";
         setShowDebtForm(true);
       };
       const saveDebtForm = () => {
-        if (!debtFormData.label.trim()) return;
-        const balN = parseFloat(debtFormData.balance);
-        const rateN = parseFloat(debtFormData.rate);
-        const pmtN = parseFloat(debtFormData.payment);
+        // Each figure is optional (a debt can be tracked before its balance is
+        // known), but a figure that is there has to be a real one: a rate of
+        // 500% or a balance of "abc" used to be saved, or quietly dropped.
+        const name = checkText(debtFormData.label, { label: "Description", max: NAME_MAX });
+        const bal = checkMoney(debtFormData.balance, { label: "Balance", required: false, allowZero: true });
+        const rate = checkPercent(debtFormData.rate, { label: "Interest rate", required: false });
+        const pmt = checkMoney(debtFormData.payment, { label: "Monthly payment", required: false });
+        const bad = [name, bal, rate, pmt].find((c) => !c.ok);
+        if (bad) { setDebtFormData((p) => ({ ...p, err: bad.error })); return; }
         const { editKey } = debtFormData;
         // Balance/payment are entered in dollars but stored in cents — the
         // same at-rest convention schema v8 established for every other
@@ -287,9 +293,9 @@ import type { PlanModel } from "./plan-model.js";
           // the debts table). They were written as strings of cents, so a
           // debt held a number or a string depending on whether it had been
           // edited here or loaded. "" still means "not filled in yet".
-          balance: isNaN(balN) || balN < 0 ? "" : dollarsToCents(balN),
-          rate: isNaN(rateN) || rateN < 0 ? "" : rateN,
-          payment: isNaN(pmtN) || pmtN < 0 ? "" : dollarsToCents(pmtN)
+          balance: bal.value == null ? "" : bal.value,
+          rate: rate.value == null ? "" : rate.value,
+          payment: pmt.value == null ? "" : pmt.value
         };
         if (editKey) {
           setDebtData((p) => ({ ...p, [editKey]: { ...p[editKey], ...formVals } }));
@@ -336,15 +342,21 @@ import type { PlanModel } from "./plan-model.js";
       const nw = netWorthSummary({ assets, debtData, cash: nwCash, asOf: todayStr() });
       const blankAsset = { id: null, name: "", kind: "property", value: "", asOf: todayStr(), note: "" };
       const saveAssetForm = () => {
-        const name = ((assetForm && assetForm.name) || "").trim();
-        if (!name) return;
-        const valN = parseFloat(assetForm.value);
+        // "12abc" used to save as $12 and "abc" as $0; a name left empty did
+        // nothing at all. A value is confirmed on a day that has happened.
+        const nameC = checkText(assetForm && assetForm.name, { label: "Name", max: NAME_MAX });
+        const valC = checkMoney(assetForm.value, { label: "Value", allowZero: true });
+        const asOfC = checkDate(assetForm.asOf || todayStr(), { label: "The date", max: todayStr(), maxMessage: "The date a value was confirmed can\u2019t be in the future." });
+        const noteC = checkText(assetForm.note, { label: "Note", required: false, max: NOTES_MAX });
+        const bad = [nameC, valC, asOfC, noteC].find((c) => !c.ok);
+        if (bad) { setAssetForm((p) => ({ ...p, err: bad.error })); return; }
+        const name = nameC.value as string;
         const row = {
           name,
           kind: assetForm.kind || "other",
-          value: Number.isFinite(valN) ? dollarsToCents(valN) : 0,
-          asOf: assetForm.asOf || todayStr(),
-          note: (assetForm.note || "").trim()
+          value: valC.value as number,
+          asOf: asOfC.value as string,
+          note: noteC.value as string
         };
         if (assetForm.id) {
           setAssets((prev) => prev.map((a) => a.id === assetForm.id ? { ...a, ...row } : a));
@@ -429,13 +441,13 @@ import type { PlanModel } from "./plan-model.js";
         <div className="modal-card oem-card">
           <SheetHandle onDismiss={() => setShowAssetForm(false)} />
           <SectionTitle>{assetForm.id ? "Edit asset" : "Add asset"}</SectionTitle>
-          {assetField("asset-name", "Name", <input
+          {assetField("asset-name", "Name", <input maxLength={NAME_MAX}
             id="asset-name"
             autoFocus={autoFocusOnDesktop()}
             placeholder="e.g. House"
             value={assetForm.name}
             className="field-input"
-            onChange={(e) => setAssetForm((p) => ({ ...p, name: e.target.value }))}
+            onChange={(e) => setAssetForm((p) => ({ ...p, name: e.target.value, err: "" }))}
             onKeyDown={(e) => e.key === "Enter" && saveAssetForm()}
           />)}
           <div className="grid-2-12 mt-12">
@@ -447,13 +459,13 @@ import type { PlanModel } from "./plan-model.js";
             >
               {ASSET_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
             </select>)}
-            {assetField("asset-value", "Value", <input
+            {assetField("asset-value", "Value", <input maxLength={24}
               id="asset-value"
               inputMode="decimal"
               placeholder="0.00"
               value={assetForm.value}
               className="field-input"
-              onChange={(e) => setAssetForm((p) => ({ ...p, value: e.target.value }))}
+              onChange={(e) => setAssetForm((p) => ({ ...p, value: e.target.value, err: "" }))}
               onKeyDown={(e) => e.key === "Enter" && saveAssetForm()}
             />)}
           </div>
@@ -463,18 +475,20 @@ import type { PlanModel } from "./plan-model.js";
 
               value={assetForm.asOf}
               className="field-input"
-              onChange={(e) => setAssetForm((p) => ({ ...p, asOf: e.target.value }))}
+              max={todayStr()}
+              onChange={(e) => setAssetForm((p) => ({ ...p, asOf: e.target.value, err: "" }))}
             />)}
-            {assetField("asset-note", "Note", <input
+            {assetField("asset-note", "Note", <input maxLength={NOTES_MAX}
               id="asset-note"
               placeholder="optional"
               value={assetForm.note}
               className="field-input"
-              onChange={(e) => setAssetForm((p) => ({ ...p, note: e.target.value }))}
+              onChange={(e) => setAssetForm((p) => ({ ...p, note: e.target.value, err: "" }))}
               onKeyDown={(e) => e.key === "Enter" && saveAssetForm()}
             />)}
           </div>
-          <div className="cf-row cf-gap-8 mt-16 justify-end">
+          {assetForm.err && <div role="alert" className="field-error-text mt-8">{assetForm.err}</div>}
+            <div className="cf-row cf-gap-8 mt-16 justify-end">
             <button className="cf-btn cf-btn--secondary" onClick={() => setShowAssetForm(false)}>
               Cancel
             </button>
@@ -733,12 +747,12 @@ import type { PlanModel } from "./plan-model.js";
                   Description
                   <span className="required-mark">*</span>
                 </label>
-                <input
+                <input maxLength={NAME_MAX}
                   id="debt-desc"
                   autoFocus={autoFocusOnDesktop()}
                   placeholder="e.g. Personal Loan"
                   value={debtFormData.label}
-                  onChange={(e) => setDebtFormData((p) => ({ ...p, label: e.target.value }))}
+                  onChange={(e) => setDebtFormData((p) => ({ ...p, label: e.target.value, err: "" }))}
                   onKeyDown={(e) => e.key === "Enter" && saveDebtForm()}
                   className="field-input"
                 />
@@ -751,7 +765,7 @@ import type { PlanModel } from "./plan-model.js";
                     placeholder="e.g. 10000"
                     value={debtFormData.balance}
                     className="field-input"
-                    onChange={(v) => setDebtFormData((p) => ({ ...p, balance: v }))}
+                    onChange={(v) => setDebtFormData((p) => ({ ...p, balance: v, err: "" }))}
                   />
                 </div>
                 <div>
@@ -761,9 +775,12 @@ import type { PlanModel } from "./plan-model.js";
                     type="number"
                     inputMode="decimal"
                     placeholder="e.g. 5.9"
+                    min="0"
+                    max="100"
+                    step="0.001"
                     value={debtFormData.rate}
                     className="field-input"
-                    onChange={(e) => setDebtFormData((p) => ({ ...p, rate: e.target.value }))}
+                    onChange={(e) => setDebtFormData((p) => ({ ...p, rate: e.target.value, err: "" }))}
                   />
                 </div>
               </div>
@@ -781,7 +798,7 @@ import type { PlanModel } from "./plan-model.js";
                   placeholder="e.g. 500"
                   value={debtFormData.payment}
                   className="field-input"
-                  onChange={(v) => setDebtFormData((p) => ({ ...p, payment: v }))}
+                  onChange={(v) => setDebtFormData((p) => ({ ...p, payment: v, err: "" }))}
                 />
                 {(() => {
           // Auto-detection only catches a payment whose description/category
@@ -834,6 +851,7 @@ import type { PlanModel } from "./plan-model.js";
         })()}
               </div>
             </div>
+            {debtFormData.err && <div role="alert" className="field-error-text mt-8">{debtFormData.err}</div>}
             <div className="oem-footer-row">
               <button onClick={() => setShowDebtForm(false)} className="cf-btn cf-btn--secondary">
                 Cancel

@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "../lib/runtime.js";
 import { evalAmount, isExpression } from "../lib/amount-expr.js";
+import { MONEY_INPUT_MAX, MONEY_MAX_CENTS, NAME_MAX, NOTES_MAX, checkDate, checkMoney, checkNumber, checkText } from "../lib/validate.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { parseDate, todayStr } from "../lib/dates.js";
 import { fmt, memberName, moneySymbol } from "../lib/format.js";
@@ -198,13 +199,36 @@ import { AmountKeypad } from "./keypad.js";
     const amountDollars = amountCents == null ? NaN : amountCents / 100;
     const validate = () => {
       const errs: Record<string, string> = {};
-      if (!f.desc.trim()) errs.desc = "Give it a name.";
+      // The shared rules (lib/validate.ts), in this form's own words where
+      // it already had them.
+      const name = checkText(f.desc, { label: "Name", max: NAME_MAX });
+      if (!name.ok) errs.desc = f.desc.trim() ? name.error : "Give it a name.";
       if (!f.category) errs.category = "Please select a category.";
       const amt = amountDollars;
+      // Any operator after a digit is a sum attempt, a dangling "12+" included.
       if (isNaN(amt) || amt < 0) errs.amount = /\d\s*[-+*/\u00D7\u00F7\u2212]/.test(f.amount) ? "That sum doesn't work out \u2014 check the numbers and signs." : "Enter a valid amount ($0.00 or more).";
+      else if (Math.abs(amountCents as number) > MONEY_MAX_CENTS) errs.amount = checkMoney(String(amt), { allowZero: true }).error || "That amount is too large.";
+      // A typed figure (not a sum, whose result may well have fractions of a
+      // cent) with three decimals is a typo, not something to round quietly.
+      else if (!isExpression(f.amount) && /\.\d{3,}/.test(String(f.amount))) errs.amount = "Amount can have at most two decimal places.";
       if (amt === 0 && !f.notes.trim()) errs.notes = "A note is required when the amount is $0.00.";
-      if (!f.startDate) errs.startDate = "Date is required.";
-      if (f.repeats && f.recurEnd && f.startDate && f.recurEnd <= f.startDate) errs.recurEnd = "End date must be after start date.";
+      const notes = checkText(f.notes, { label: "Notes", required: false, max: NOTES_MAX });
+      if (!notes.ok) errs.notes = notes.error;
+      const start = checkDate(f.startDate, { label: "Date" });
+      if (!start.ok) errs.startDate = f.startDate ? start.error : "Date is required.";
+      if (f.repeats && f.recurUnit !== "semimonth") {
+        const every = checkNumber(String(f.recurEvery), { label: "Every", min: 1, max: 99 });
+        if (!every.ok) errs.recurEvery = every.error;
+      }
+      if (f.repeats && f.recurEnd) {
+        const end = checkDate(f.recurEnd, { label: "End date", required: false });
+        if (!end.ok) errs.recurEnd = end.error;
+        else if (f.startDate && f.recurEnd <= f.startDate) errs.recurEnd = "End date must be after start date.";
+      }
+      if (showMonthly && f.monthlyAmounts) {
+        const bad = f.monthlyAmounts.findIndex((v: unknown) => !checkMoney(String(v ?? 0), { allowZero: true }).ok);
+        if (bad >= 0) errs.monthly = `${MONTHS[bad]}: ${checkMoney(String(f.monthlyAmounts[bad] ?? 0), { label: "the amount", allowZero: true }).error}`;
+      }
       setErrors(errs);
       return !Object.keys(errs).length;
     };
@@ -271,7 +295,7 @@ import { AmountKeypad } from "./keypad.js";
         }
         <label className="field-label" htmlFor="entry-nl">Quick add <span className="field-label-note">— type it in words, optional</span></label>
         <div className="cf-row cf-gap-8 cf-wrap">
-          <input
+          <input maxLength={400}
             id="entry-nl"
             className="field-input flex-grow-220"
             placeholder="e.g. hydro $180 every second Tuesday"
@@ -345,7 +369,7 @@ import { AmountKeypad } from "./keypad.js";
         </label>
         <div className={"ef-amount-wrap ef-amount-wrap--" + f.type}>
           <span className="ef-amount-sym" aria-hidden="true">{sym}</span>
-          <input
+          <input maxLength={24}
             id="ef-amount"
             ref={amountRef}
             type="text"
@@ -390,7 +414,7 @@ import { AmountKeypad } from "./keypad.js";
           Name
           <span className="required-mark">*</span>
         </label>
-        <input
+        <input maxLength={NAME_MAX}
           id="ef-desc"
           className={inpCls(errors.desc)}
           value={f.desc}
@@ -516,18 +540,24 @@ import { AmountKeypad } from "./keypad.js";
             <input
               id="ef-recur-every"
               type="number"
-              inputMode="decimal"
+              inputMode="numeric"
               min="1"
               max="99"
+              step="1"
               className={inpCls(errors.recurEvery)}
+              aria-invalid={!!errors.recurEvery || undefined}
               value={f.recurEvery}
               onChange={(e) => {
-          const every = parseInt(e.target.value) || 1;
+          if (errors.recurEvery) setErrors((p) => ({ ...p, recurEvery: "" }));
+          // Whole numbers from 1 to 99: a schedule of every 0 or every 2.5
+          // weeks means nothing, and every 500 months is a typo.
+          const every = Math.min(99, Math.max(1, parseInt(e.target.value) || 1));
           set(
             f.recurUnit === "week" && every > 1 ? { recurEvery: every, recurDays: startWD !== null ? [startWD] : [] } : { recurEvery: every }
           );
         }}
             />
+            <FieldError msg={errors.recurEvery} />
           </div>}
           <div style={{ gridColumn: f.recurUnit === "semimonth" ? "1 / -1" : "auto" }}>
             <label className={lblCls} htmlFor="ef-recur-unit">Period</label>
@@ -678,9 +708,13 @@ import { AmountKeypad } from "./keypad.js";
           type="number"
           inputMode="decimal"
           step="0.01"
+          min="0"
+          max={MONEY_INPUT_MAX}
+          aria-label={`${MONTHS[mi]} amount`}
           className="month-amt-input"
           value={(f.monthlyAmounts || Array(12).fill(f.amount || 0))[mi] || ""}
           onChange={(ev) => {
+            if (errors.monthly) setErrors((p) => ({ ...p, monthly: "" }));
             const ma = [...f.monthlyAmounts || Array(12).fill(parseFloat(f.amount) || 0)];
             ma[mi] = parseFloat(ev.target.value) || 0;
             set({ monthlyAmounts: ma });
@@ -689,18 +723,26 @@ import { AmountKeypad } from "./keypad.js";
       </div>;
     })}
             </div>)}
+            <FieldError msg={errors.monthly} />
           </div>}
         </div>}
       </div>}
       <div className="mb-16">
         <label className={lblCls} htmlFor="ef-notes">Notes</label>
-        <input
+        <input maxLength={NOTES_MAX}
           id="ef-notes"
-          className={inpCls(false)}
+          className={inpCls(errors.notes)}
           value={f.notes}
           placeholder="Optional"
-          onChange={(e) => set({ notes: e.target.value })}
+          aria-invalid={!!errors.notes || undefined}
+          onChange={(e) => {
+          set({ notes: e.target.value });
+          if (errors.notes) setErrors((p) => ({ ...p, notes: "" }));
+        }}
         />
+        {/* The $0.00 rule set this error and nothing showed it, so Save just
+            did nothing. */}
+        <FieldError msg={errors.notes} />
       </div>
       {editHasHistory && <div className="mb-12 ef-applyfrom">
         <div className={lblCls} aria-hidden="true">Apply changes from</div>

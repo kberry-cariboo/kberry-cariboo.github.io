@@ -8,7 +8,7 @@
     className?: string;
   }
   export function Icon({ name, size = 20, strokeWidth = 2, style, className }: IconProps) {
-    const common: React.SVGProps<SVGSVGElement> = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", style, className, "aria-hidden": "true", focusable: "false" };
+    const common: React.SVGProps<SVGSVGElement> = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", style, className: className ? "cf-icon " + className : "cf-icon", "aria-hidden": "true", focusable: "false" };
     switch (name) {
       case "plus":
         return <svg {...common}><path d="M12 5v14" /><path d="M5 12h14" /></svg>;

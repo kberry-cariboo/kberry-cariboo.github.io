@@ -7,6 +7,8 @@
 // isn't in the app, a child with an allowance all need to be someone here.
 // Household members' names are offered first.
 
+import { MONEY_MAX_CENTS, checkDate } from "./validate.js";
+
 export interface SharedShare { person: string; amount: number }
 export interface SharedItem {
   id: string;
@@ -55,6 +57,7 @@ export function validateItem(item: Partial<SharedItem>) {
   if (!item) return "Nothing to save.";
   const amount = Math.round(Number(item.amount) || 0);
   if (!(amount > 0)) return "Enter an amount.";
+  if (amount > MONEY_MAX_CENTS) return "That amount is too large.";
   if (!norm(item.paidBy)) return item.kind === "settle" ? "Say who paid." : "Say who paid for it.";
   const shares = Array.isArray(item.shares) ? item.shares.filter((s) => s && norm(s.person)) : [];
   if (!shares.length) return item.kind === "settle" ? "Say who it was paid to." : "Split it between at least one person.";
@@ -66,7 +69,7 @@ export function validateItem(item: Partial<SharedItem>) {
   if (shares.some((s) => !(Number(s.amount) >= 0))) return "A share can't be negative.";
   const sum = shares.reduce((s, x) => s + Math.round(Number(x.amount) || 0), 0);
   if (sum !== amount) return `The shares add up to ${(sum / 100).toFixed(2)}, not ${(amount / 100).toFixed(2)}.`;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.date || ""))) return "Enter a date.";
+  if (!checkDate(item.date, { required: true }).ok) return "Enter a real date.";
   return "";
 }
 

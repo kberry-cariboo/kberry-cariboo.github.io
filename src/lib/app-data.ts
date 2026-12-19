@@ -143,6 +143,7 @@ import type { Account, FlowEvent, Member } from "../types.js";
     textMid: "#4E5B54",
     textLt: "#5C6862",
     border: "#DDE3DE",
+    controlBorder: "#7A8780",
     // `stripe` used to be byte-identical to `bg`, which made inactive sub-tab
     // pills invisible in light mode (mobile audit §4.2). It is its own tone now.
     stripe: "#EDF1EC",
@@ -196,6 +197,7 @@ import type { Account, FlowEvent, Member } from "../types.js";
     textMid: "#9AA9A1",
     textLt: "#8A968F",
     border: "#26312D",
+    controlBorder: "#6E7B75",
     stripe: "#1D2622",
     pastBg: "#131A17",
     headerBg: "#0A1210",

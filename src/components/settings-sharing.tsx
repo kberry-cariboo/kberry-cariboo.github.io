@@ -1,4 +1,5 @@
 // Settings pages under "Sharing & data": household, sync, backup, templates, activity.
+import { NAME_MAX } from "../lib/validate.js";
 import { migrateHouseholdPayload } from "../lib/migrate.js";
 import { isInflowEvent } from "../lib/dates.js";
 import { MINUS, fmt, memberName } from "../lib/format.js";
@@ -24,7 +25,7 @@ import type { SettingsModel } from "./settings-model.js";
       const isEditing = editMemberId === m.user_id;
       return <div key={m.user_id} className="member-row">
         <div className="flex-1-minw160">
-          {isEditing ? <input
+          {isEditing ? <input maxLength={NAME_MAX}
             autoFocus={true}
             aria-label="Member name"
             className="field-input member-edit-input"

@@ -12,6 +12,7 @@ import { AddEntryModal } from "./forms.js";
 import { Icon } from "./icon.js";
 import { DASH_AXIS_TICK_X, DASH_AXIS_TICK_Y } from "./plan-dashboard-shared.js";
 import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
+import { MONEY_INPUT_MAX, MONEY_INPUT_MIN, MONEY_MAX_CENTS, NAME_MAX, checkMoney, checkText } from "../lib/validate.js";
   export interface ForecastViewProps {
     /** Savings goals: each one funded inside the horizon is marked on the curve. */
     goals?: any[];
@@ -336,12 +337,16 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
             type="number"
             inputMode="decimal"
             step="0.01"
+            min="0"
+            max={MONEY_INPUT_MAX}
             aria-label={`New amount for ${e.desc}`}
             className="field-input field-input--mono scenario-amt"
             disabled={dropped}
             value={centsToDollars(amt)}
             onChange={(ev) => {
-          const v = dollarsToCents(ev.target.value);
+          // A what-if, so it never refuses: it holds the figure inside the
+          // same bounds every amount has.
+          const v = Math.min(MONEY_MAX_CENTS, Math.max(0, dollarsToCents(ev.target.value)));
           setAdj(v === e.amount ? null : { amount: v });
         }}
           />
@@ -677,6 +682,18 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
     const [income, setIncome] = useState({ desc: "", amount: "", category: "Income" });
     const [expense, setExpense] = useState({ desc: "", amount: "", category: categories[0] || "" });
     const [done, setDone] = useState(false);
+    const [stepErr, setStepErr] = useState("");
+    // A step's pair (name and amount) is optional as a whole: both empty
+    // skips it, one without the other or a bad figure says why.
+    const checkPair = (p: { desc: string; amount: string }, what: string): { ok: boolean; cents?: number; name?: string; error?: string } => {
+      if (!p.desc.trim() && !p.amount.trim()) return { ok: true };
+      const name = checkText(p.desc, { label: "The name", max: NAME_MAX });
+      if (!name.ok) return { ok: false, error: p.amount.trim() ? `Give the ${what} a name, or clear the amount to skip.` : name.error };
+      const amt = checkMoney(p.amount, { label: "The amount" });
+      if (!amt.ok) return { ok: false, error: amt.error };
+      return { ok: true, cents: amt.value as number, name: name.value };
+    };
+    const wizErr = stepErr && <div role="alert" className="field-error-text mt-8">{stepErr}</div>;
     if (done) return null;
     const steps = [
       // Step 0: Opening balance
@@ -692,8 +709,13 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
             type="number"
             inputMode="decimal"
             placeholder="e.g. 5000.00"
+            aria-label="Current bank balance"
+            min={MONEY_INPUT_MIN}
+            max={MONEY_INPUT_MAX}
+            step="0.01"
+            aria-invalid={!!stepErr || undefined}
             value={openBal}
-            onChange={(e) => setOpenBal(e.target.value)}
+            onChange={(e) => { setOpenBal(e.target.value); setStepErr(""); }}
             autoFocus={true}
             className="wizard-openbal-input"
           />
@@ -701,8 +723,13 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
         <div className="wizard-btn-row">
           <button
             onClick={() => {
-        const v = dollarsToCents(openBal);
-        setYearConfigs((prev) => prev.map((yc, i) => i === 0 ? { ...yc, openingBalance: v } : yc));
+        // Below zero is allowed (an overdrawn account); empty keeps what is set.
+        if (openBal.trim()) {
+          const chk = checkMoney(openBal, { label: "The balance", allowNegative: true, allowZero: true });
+          if (!chk.ok) { setStepErr(chk.error); return; }
+          setYearConfigs((prev) => prev.map((yc, i) => i === 0 ? { ...yc, openingBalance: chk.value as number } : yc));
+        }
+        setStepErr("");
         setStep(1);
       }}
             className="cf-btn cf-btn--primary wizard-next-btn"
@@ -713,6 +740,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
             Skip
           </button>
         </div>
+        {wizErr}
       </div>,
       // Step 1: First income
       <div key="s1">
@@ -720,11 +748,12 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
         <div className="wizard-step-title">Add your first income</div>
         <div className="wizard-step-subtitle">{`What's your main source of income? (e.g. "Payroll")`}</div>
         <div className="wizard-field-stack">
-          <input
+          <input maxLength={NAME_MAX}
             placeholder="Description e.g. Payroll"
+            aria-label="Income name"
             value={income.desc}
             autoFocus={true}
-            onChange={(e) => setIncome((p) => ({ ...p, desc: e.target.value }))}
+            onChange={(e) => { setIncome((p) => ({ ...p, desc: e.target.value })); setStepErr(""); }}
             className="wizard-text-input"
           />
           <div className="cf-row cf-gap-8">
@@ -733,21 +762,28 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
               type="number"
               inputMode="decimal"
               placeholder="Amount"
+              aria-label="Income amount, each pay"
+              min="0"
+              max={MONEY_INPUT_MAX}
+              step="0.01"
               value={income.amount}
               className="cf-text-mono-13 wizard-amount-input"
-              onChange={(e) => setIncome((p) => ({ ...p, amount: e.target.value }))}
+              onChange={(e) => { setIncome((p) => ({ ...p, amount: e.target.value })); setStepErr(""); }}
             />
           </div>
         </div>
         <div className="wizard-btn-row">
-          <button onClick={() => setStep(0)} className="cf-btn cf-btn--secondary cf-btn--wide">← Back</button>
+          <button onClick={() => { setStepErr(""); setStep(0); }} className="cf-btn cf-btn--secondary cf-btn--wide">← Back</button>
           <button
             onClick={() => {
-        if (income.desc.trim() && income.amount) {
+        const chk = checkPair(income, "income");
+        if (!chk.ok) { setStepErr(chk.error || ""); return; }
+        setStepErr("");
+        if (chk.cents != null) {
           addEntry({
-            desc: income.desc.trim(),
+            desc: chk.name,
             type: "income",
-            amount: dollarsToCents(income.amount),
+            amount: chk.cents,
             category: income.category,
             repeats: true,
             recurEvery: 1,
@@ -765,6 +801,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
             {income.desc.trim() && income.amount ? "Next \u2192" : "Skip \u2192"}
           </button>
         </div>
+        {wizErr}
       </div>,
       // Step 2: First expense
       <div key="s2">
@@ -772,11 +809,12 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
         <div className="wizard-step-title">Add your first expense</div>
         <div className="wizard-step-subtitle">{`What's a recurring expense? (e.g. "Mortgage", "Rent")`}</div>
         <div className="wizard-field-stack">
-          <input
+          <input maxLength={NAME_MAX}
             placeholder="Description e.g. Mortgage"
+            aria-label="Expense name"
             value={expense.desc}
             autoFocus={true}
-            onChange={(e) => setExpense((p) => ({ ...p, desc: e.target.value }))}
+            onChange={(e) => { setExpense((p) => ({ ...p, desc: e.target.value })); setStepErr(""); }}
             className="wizard-text-input"
           />
           <div className="cf-row cf-gap-8">
@@ -785,13 +823,18 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
               type="number"
               inputMode="decimal"
               placeholder="Monthly amount"
+              aria-label="Expense amount, each month"
+              min="0"
+              max={MONEY_INPUT_MAX}
+              step="0.01"
               value={expense.amount}
               className="cf-text-mono-13 wizard-amount-input"
-              onChange={(e) => setExpense((p) => ({ ...p, amount: e.target.value }))}
+              onChange={(e) => { setExpense((p) => ({ ...p, amount: e.target.value })); setStepErr(""); }}
             />
           </div>
           <select
             value={expense.category}
+            aria-label="Expense category"
             onChange={(e) => setExpense((p) => ({ ...p, category: e.target.value }))}
             className="wizard-text-input"
           >
@@ -799,14 +842,17 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
           </select>
         </div>
         <div className="wizard-btn-row">
-          <button onClick={() => setStep(1)} className="cf-btn cf-btn--secondary cf-btn--wide">← Back</button>
+          <button onClick={() => { setStepErr(""); setStep(1); }} className="cf-btn cf-btn--secondary cf-btn--wide">← Back</button>
           <button
             onClick={() => {
-        if (expense.desc.trim() && expense.amount) {
+        const chk = checkPair(expense, "expense");
+        if (!chk.ok) { setStepErr(chk.error || ""); return; }
+        setStepErr("");
+        if (chk.cents != null) {
           addEntry({
-            desc: expense.desc.trim(),
+            desc: chk.name,
             type: "expense",
-            amount: dollarsToCents(expense.amount),
+            amount: chk.cents,
             category: expense.category,
             repeats: true,
             recurEvery: 1,
@@ -825,6 +871,7 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
             {expense.desc.trim() && expense.amount ? "Finish \u2713" : "Skip & Finish"}
           </button>
         </div>
+        {wizErr}
       </div>
     ];
     return <Card className="wizard-card">

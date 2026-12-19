@@ -97,11 +97,12 @@ export interface CommandPaletteProps {
   setActiveYear: (y: number) => void;
   addNextYear?: () => void;
   exportBackup?: () => void;
+  exportLedger?: () => void;
   toggleDark?: () => void;
   findEntry: (desc: string, id?: unknown) => void;
 }
 
-export function CommandPalette({ years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, toggleDark, findEntry }: CommandPaletteProps) {
+export function CommandPalette({ years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, exportLedger, toggleDark, findEntry }: CommandPaletteProps) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
@@ -165,6 +166,7 @@ export function CommandPalette({ years, activeYear, entries, youTitles, go, setA
     out.push({ id: "do:receipts", label: "Receipt inbox\u2026", group: "Do", run: () => window.dispatchEvent(new CustomEvent("cf:receipt-inbox")) });
     years.filter((y) => y !== activeYear).forEach((y) => out.push({ id: "do:year:" + y, label: `Switch to ${y}`, group: "Do", run: () => setActiveYear(y) }));
     if (addNextYear && years.length) out.push({ id: "do:nextyear", label: `Add ${Math.max(...years) + 1}`, group: "Do", run: addNextYear });
+    if (exportLedger) out.push({ id: "do:ledger-csv", label: `Export ${activeYear} ledger (CSV)`, group: "Do", run: exportLedger });
     if (exportBackup) out.push({ id: "do:backup", label: "Export backup", group: "Do", run: exportBackup });
     if (toggleDark) out.push({ id: "do:dark", label: "Toggle dark mode", group: "Do", run: toggleDark });
     const seen = new Set();
@@ -175,7 +177,7 @@ export function CommandPalette({ years, activeYear, entries, youTitles, go, setA
       out.push({ id: "entry:" + e.id, label: d, group: "Entries", hint: fmt(signedAmount(e as Parameters<typeof signedAmount>[0]), true), run: () => findEntry(d, e.id) });
     });
     return out;
-  }, [years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, toggleDark, findEntry]);
+  }, [years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, exportLedger, toggleDark, findEntry]);
 
   const [recent, setRecent] = useState<string[]>(() => readRecent());
   const results = useMemo(() => rankCommands(commands, q, recent).slice(0, 12), [commands, q, recent]);
@@ -216,7 +218,7 @@ export function CommandPalette({ years, activeYear, entries, youTitles, go, setA
     >
       <div className="palette-input-row">
         <Icon name="search" size={16} />
-        <input
+        <input maxLength={200}
           ref={inputRef}
           className="palette-input"
           placeholder="Go to a page, run a command, or find an entry…"

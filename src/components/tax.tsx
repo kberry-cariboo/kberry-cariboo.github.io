@@ -2,6 +2,7 @@
 // the budget schedules into each account, and the year's spending in
 // categories tagged for tax — printable as the year-end summary. The logic is
 // src/lib/tax.ts; this is the screen.
+import { NAME_MAX, NOTES_MAX } from "../lib/validate.js";
 import { genId, useContext, useMemo, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { humanShortDate } from "../lib/dates.js";
@@ -98,7 +99,7 @@ export function TaxView({ flowsAhead, activeYear, yearsConfigured = [], categori
       return <>
         <label className="field-label" htmlFor="tax-help-born">Never contributed? Year of birth</label>
         <div className="cf-row cf-gap-8">
-          <input id="tax-help-born" className="field-input tax-help-input" inputMode="numeric" placeholder="1985" value={helper.birthYear}
+          <input maxLength={4} id="tax-help-born" className="field-input tax-help-input" inputMode="numeric" placeholder="1985" value={helper.birthYear}
             onChange={(e) => setHelper((h) => ({ ...h, birthYear: e.target.value.replace(/\D/g, "").slice(0, 4) }))} />
           {v !== null && <button className="cf-btn cf-btn--secondary cf-btn--compact" onClick={() => setForm((f) => ({ ...f, room: String(centsToDollars(v)) }))}>
             {"Use " + fmt(v)}
@@ -290,7 +291,7 @@ export function TaxView({ flowsAhead, activeYear, yearsConfigured = [], categori
       <div className="grid-2-12">
         <div>
           <label className="field-label" htmlFor="tax-owner">Whose</label>
-          <input id="tax-owner" className="field-input" list="tax-owner-names" placeholder="e.g. Sam" autoFocus={autoFocusOnDesktop()}
+          <input maxLength={NAME_MAX} id="tax-owner" className="field-input" list="tax-owner-names" placeholder="e.g. Sam" autoFocus={autoFocusOnDesktop()}
             value={form.owner} onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))} />
           <datalist id="tax-owner-names">{memberNames.map((n) => <option key={n} value={n} />)}</datalist>
         </div>
@@ -304,7 +305,7 @@ export function TaxView({ flowsAhead, activeYear, yearsConfigured = [], categori
       <div className="grid-2-12 mt-12">
         <div>
           <label className="field-label" htmlFor="tax-year">Year</label>
-          <input id="tax-year" className="field-input" inputMode="numeric" value={form.year}
+          <input maxLength={4} id="tax-year" className="field-input" inputMode="numeric" value={form.year}
             onChange={(e) => setForm((f) => ({ ...f, year: e.target.value.replace(/\D/g, "").slice(0, 4) }))} />
         </div>
         <div>
@@ -328,7 +329,7 @@ export function TaxView({ flowsAhead, activeYear, yearsConfigured = [], categori
       </div>
       <div className="mt-12">
         <label className="field-label" htmlFor="tax-note">Note</label>
-        <input id="tax-note" className="field-input" placeholder={`optional — e.g. from the ${parseInt(form.year, 10) - 1 || ""} Notice of Assessment`} value={form.note}
+        <input maxLength={NOTES_MAX} id="tax-note" className="field-input" placeholder={`optional — e.g. from the ${parseInt(form.year, 10) - 1 || ""} Notice of Assessment`} value={form.note}
           onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />
       </div>
       {formErr && <div className="form-err-text mt-8" role="alert">{formErr}</div>}

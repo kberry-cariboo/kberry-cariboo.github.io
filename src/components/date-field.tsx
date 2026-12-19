@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "../lib/runtime.js";
 import { _money } from "../lib/format.js";
 import { autoSeparate, datePattern, formatDateField, parseDateField } from "../lib/date-field.js";
 import { Icon } from "./icon.js";
+import { DATE_MAX, DATE_MIN, checkDate } from "../lib/validate.js";
 
 export interface DateFieldProps {
   value: string;
@@ -47,29 +48,44 @@ export function DateField({ value, onChange, id, className = "field-input", min,
   const pickerName = aria["aria-label"] ? `Open calendar for ${aria["aria-label"]}` : "Open calendar";
   const [text, setText] = useState(() => formatDateField(value, locale));
   const [editing, setEditing] = useState(false);
-  const [bad, setBad] = useState(false);
+  // A message when what was typed can't be used: not a date, or outside the
+  // field's range. It used to be a tooltip only, while the field went on
+  // holding its previous date, so the form saved a date the box didn't show.
+  const [bad, setBad] = useState("");
+  const lo = min && min > DATE_MIN ? min : DATE_MIN;
+  const hi = max && max < DATE_MAX ? max : DATE_MAX;
+  const inRange = (iso: string) => checkDate(iso, { label: "The date", min: lo, max: hi });
+  const errId = (id || "date") + "-err";
   const nativeRef = useRef<HTMLInputElement | null>(null);
   // Follow the value when it changes from outside — but not mid-typing, where
   // the partial text is the user's.
+  // Except while an unusable date is on screen with its message: the field
+  // has let go of its value (""), and that must not wipe what was typed.
   useEffect(() => {
-    if (!editing) { setText(formatDateField(value, locale)); setBad(false); }
+    if (editing || (!value && bad)) return;
+    setText(formatDateField(value, locale));
+    setBad("");
   }, [value, locale, editing]);
   const emit = (iso: string) => { if (onChange && iso !== value) onChange({ target: { value: iso } }); };
   const onText = (e: React.ChangeEvent<HTMLInputElement>) => {
     const el = e.target;
     const t = autoSeparate(text, el.value, locale, el.selectionStart === el.value.length);
     setText(t);
-    setBad(false);
+    setBad("");
     if (!t.trim()) { emit(""); return; }
     const iso = parseDateField(t, locale);
-    if (iso) emit(iso);
+    if (iso && inRange(iso).ok) emit(iso);
   };
   const onBlur = () => {
     setEditing(false);
     if (!text.trim()) return;
     const iso = parseDateField(text, locale);
-    if (iso) { setText(formatDateField(iso, locale)); setBad(false); }
-    else setBad(true);
+    const chk = iso ? inRange(iso) : null;
+    if (iso && chk && chk.ok) { setText(formatDateField(iso, locale)); setBad(""); return; }
+    // Unusable: say why at the field, and let go of the old date so the form
+    // can't save something other than what is on screen.
+    setBad(iso && chk ? chk.error || "" : `Type a date as ${pat.placeholder}.`);
+    emit("");
   };
   const openPicker = () => {
     const n = nativeRef.current;
@@ -83,7 +99,7 @@ export function DateField({ value, onChange, id, className = "field-input", min,
   };
   const friendly = friendlyDate(value, locale);
   const showFriendly = !editing && !bad && !!friendly && text === formatDateField(value, locale);
-  return <span className={"date-field" + (disabled ? " date-field--disabled" : "") + (showFriendly ? " date-field--friendly" : "")}>
+  return <><span className={"date-field" + (disabled ? " date-field--disabled" : "") + (showFriendly ? " date-field--friendly" : "")}>
     <input
       {...aria}
       id={id}
@@ -95,8 +111,8 @@ export function DateField({ value, onChange, id, className = "field-input", min,
       placeholder={editing ? pat.placeholder : (placeholder || pat.placeholder)}
       value={text}
       disabled={disabled}
-      aria-invalid={bad || undefined}
-      title={bad ? `Type a date as ${pat.placeholder}` : undefined}
+      aria-invalid={!!bad || undefined}
+      aria-describedby={[aria["aria-describedby"], bad ? errId : ""].filter(Boolean).join(" ") || undefined}
       onFocus={() => setEditing(true)}
       onChange={onText}
       onBlur={onBlur}
@@ -118,10 +134,12 @@ export function DateField({ value, onChange, id, className = "field-input", min,
       aria-hidden="true"
       // Named, so a <label> wrapping the field names the text box, not this.
       aria-label={pickerName + " picker"}
-      min={min}
-      max={max}
+      min={lo}
+      max={hi}
       defaultValue={value || ""}
-      onChange={(e) => { const iso = e.target.value; setText(formatDateField(iso, locale)); setBad(false); emit(iso); }}
+      onChange={(e) => { const iso = e.target.value; setText(formatDateField(iso, locale)); setBad(""); emit(iso); }}
     />
-  </span>;
+  </span>
+  {bad && <span id={errId} className="field-error-text date-field-err" role="alert">{bad}</span>}
+  </>;
 }

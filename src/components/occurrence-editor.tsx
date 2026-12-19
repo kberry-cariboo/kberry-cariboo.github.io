@@ -2,7 +2,8 @@
 import { useContext, useEffect, useState } from "../lib/runtime.js";
 import { daysInMonth, depositShiftNote } from "../lib/dates.js";
 import { FieldLabel, HelpTip, SheetHandle } from "./primitives.js";
-import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
+import { centsToDollars } from "../lib/migrate.js";
+import { MONEY_INPUT_MAX, NAME_MAX, NOTES_MAX, checkMoney, checkText } from "../lib/validate.js";
 import { memberName } from "../lib/format.js";
 import { autoFocusOnDesktop, compressReceiptImage, HouseholdContext, MONTHS } from "../lib/app-data.js";
 import { aiCanRun, aiErrorMessage, aiExtractReceipt } from "../lib/ai.js";
@@ -25,9 +26,9 @@ import { ReceiptLightbox } from "./modals.js";
   export function OccurrenceEditModal({ ev, orig, onSave, onCancel, onReset, onDelete, onEditEntry = null, onSkip = null, apiKey = "", isOffline = false, categories = [] }: OccurrenceEditModalProps) {
     const [desc, setDesc] = useState(ev.desc || (orig.desc || ""));
     const plannedCents = ev.plannedAmount !== void 0 ? ev.plannedAmount : ev.amount;
-    const [amount, setAmount] = useState(String(centsToDollars(plannedCents)));
+    const [amount, setAmount] = useState(centsToDollars(plannedCents).toFixed(2));
     const [actualAmount, setActualAmount] = useState(
-      ev.actualAmount !== void 0 ? String(centsToDollars(ev.actualAmount)) : ev.plannedAmount !== void 0 && ev.amount !== ev.plannedAmount ? String(centsToDollars(ev.amount)) : ""
+      ev.actualAmount !== void 0 ? centsToDollars(ev.actualAmount).toFixed(2) : ev.plannedAmount !== void 0 && ev.amount !== ev.plannedAmount ? centsToDollars(ev.amount).toFixed(2) : ""
     );
     const [actualErr, setActualErr] = useState("");
     const [day, setDay] = useState(String(ev.day));
@@ -41,6 +42,8 @@ import { ReceiptLightbox } from "./modals.js";
     const [attachment, setAttachment] = useState(ev.attachment || null);
     const [err, setErr] = useState("");
     const [dayErr, setDayErr] = useState("");
+    const [descErr, setDescErr] = useState("");
+    const [notesErr, setNotesErr] = useState("");
     const [paidOpen, setPaidOpen] = useState(() => actualAmount !== "");
     // Who last edited this occurrence, in a household of more than one. This
     // is the question a shared budget actually generates — "who moved the rent
@@ -72,10 +75,10 @@ import { ReceiptLightbox } from "./modals.js";
         const filled: string[] = [];
         if (got.merchant && got.merchant.trim()) {
           setDesc(got.merchant.trim());
-          filled.push("description");
+          filled.push("name");
         }
         if (Number.isFinite(got.total) && got.total > 0) {
-          setAmount(String(got.total));
+          setAmount(got.total.toFixed(2));
           filled.push("amount");
         }
         const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(got.date || "");
@@ -101,21 +104,20 @@ import { ReceiptLightbox } from "./modals.js";
     const inpCls = (isErr: unknown) => "field-input" + (isErr ? " field-error" : "");
     const lblCls = "field-label";
     const save = () => {
-      const rawAmount = Number(amount);
-      if (amount.trim() === "" || isNaN(rawAmount) || rawAmount < 0) {
-        setErr("Enter a valid amount.");
-        return;
-      }
-      let rawActual = null;
-      if (actualAmount.trim() !== "") {
-        rawActual = Number(actualAmount);
-        if (isNaN(rawActual) || rawActual < 0) {
-          setActualErr("Enter a valid actual amount, or leave it blank.");
-          return;
-        }
-      }
+      // The shared rules (lib/validate.ts). $0.00 is allowed here: a date
+      // that costs nothing this once is a real edit.
+      const name = checkText(desc, { label: "Name", max: NAME_MAX });
+      const sched = checkMoney(amount, { label: "Amount", allowZero: true });
+      const paid = checkMoney(actualAmount, { label: "Amount paid", allowZero: true, required: false });
+      const note = checkText(notes, { label: "Notes", required: false, max: NOTES_MAX });
+      setDescErr(name.ok ? "" : name.error);
+      setErr(sched.ok ? "" : sched.error);
+      setActualErr(paid.ok ? "" : paid.error + " Or leave it blank.");
+      setNotesErr(note.ok ? "" : note.error);
+      if (!name.ok || !sched.ok || !paid.ok || !note.ok) return;
+      const rawActual = paid.value;
       if (dayErr) return;
-      const a = dollarsToCents(amount);
+      const a = sched.value as number;
       const dNum = parseInt(day, 10);
       if (isNaN(dNum) || dNum < 1 || dNum > maxDay) {
         setDayErr(`Enter a day between 1 and ${maxDay}.`);
@@ -125,13 +127,13 @@ import { ReceiptLightbox } from "./modals.js";
       setDayErr("");
       setActualErr("");
       onSave({
-        desc,
+        desc: name.value,
         amount: a,
         month: isNaN(monthNum) ? ev.month : monthNum,
         day: dNum,
-        notes,
+        notes: note.value,
         attachment,
-        actualAmount: rawActual === null ? void 0 : dollarsToCents(actualAmount)
+        actualAmount: rawActual === null ? void 0 : rawActual
       });
     };
     useEffect(() => {
@@ -175,17 +177,22 @@ import { ReceiptLightbox } from "./modals.js";
         </div>
         <div className="cf-col cf-gap-14">
           <div>
-            <label className={lblCls} htmlFor="oem-desc">Description</label>
-            <input
+            <label className={lblCls} htmlFor="oem-desc">Name</label>
+            <input maxLength={NAME_MAX}
               id="oem-desc"
               autoFocus={autoFocusOnDesktop()}
-              className={inpCls(false)}
+              className={inpCls(!!descErr)}
+              aria-invalid={!!descErr || undefined}
               value={desc}
-              onChange={(e) => setDesc(e.target.value)}
+              onChange={(e) => {
+              setDesc(e.target.value);
+              setDescErr("");
+            }}
               onKeyDown={(e) => {
               if (e.key === "Enter") save();
             }}
             />
+            {descErr && <div className="field-error-text">{descErr}</div>}
           </div>
           <div>
             <label className={lblCls} htmlFor="oem-amount">
@@ -197,6 +204,9 @@ import { ReceiptLightbox } from "./modals.js";
               type="number"
               inputMode="decimal"
               step="0.01"
+              min="0"
+              max={MONEY_INPUT_MAX}
+              aria-invalid={!!err || undefined}
               className={inpCls(!!err)}
               value={amount}
               onChange={(e) => {
@@ -229,6 +239,9 @@ import { ReceiptLightbox } from "./modals.js";
               type="number"
               inputMode="decimal"
               step="0.01"
+              min="0"
+              max={MONEY_INPUT_MAX}
+              aria-invalid={!!actualErr || undefined}
               placeholder={`Same as scheduled ($${amount || "0.00"})`}
               className={inpCls(!!actualErr)}
               value={actualAmount}
@@ -282,15 +295,20 @@ import { ReceiptLightbox } from "./modals.js";
           </div>
           <div>
             <label className={lblCls} htmlFor="oem-notes">Notes</label>
-            <input
+            <input maxLength={NOTES_MAX}
               id="oem-notes"
-              className={inpCls(false)}
+              className={inpCls(!!notesErr)}
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              aria-invalid={!!notesErr || undefined}
+              onChange={(e) => {
+              setNotes(e.target.value);
+              setNotesErr("");
+            }}
               onKeyDown={(e) => {
               if (e.key === "Enter") save();
             }}
             />
+            {notesErr && <div className="field-error-text">{notesErr}</div>}
           </div>
           <div>
             <label className={lblCls}>Receipt / Photo</label>

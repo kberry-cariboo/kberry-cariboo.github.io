@@ -1,6 +1,6 @@
 // Today and Reports: lays out the dashboard panels in the household's order.
 import { genId } from "../lib/runtime.js";
-import { dollarsToCents } from "../lib/migrate.js";
+import { MONEY_INPUT_MAX, MONEY_INPUT_MIN, checkMoney } from "../lib/validate.js";
 import { fmt } from "../lib/format.js";
 import { haptic } from "../lib/app-data.js";
 import { Card, CategoryDetailSheet, HelpTip, PillToggle, SheetHandle } from "./primitives.js";
@@ -56,6 +56,12 @@ import { renderSubscriptions, renderKpis, renderBalanceChart, renderSurplusChart
       {done ? "✓" : n}
     </span>;
     const quickAdd = (type = "expense") => window.dispatchEvent(new CustomEvent("cf:quickadd", { detail: { type } }));
+    // An opening balance can be below zero (an overdrawn account) or zero.
+    const obCheck = obDraft === "" ? null : checkMoney(obDraft, { label: "Opening balance", allowNegative: true, allowZero: true });
+    const setOpening = () => {
+      if (!obCheck || !obCheck.ok) return;
+      setYearConfigs((prev) => prev.map((yc) => yc.year === activeYear ? { ...yc, openingBalance: obCheck.value as number } : yc));
+    };
     const firstRunPanel = entries.length === 0 && <Card className="firstrun-card">
       <div className="firstrun-title">Welcome — let's map out your cash flow</div>
       <div className="firstrun-subtitle">Three quick steps and this dashboard comes to life.</div>
@@ -71,24 +77,28 @@ import { renderSubscriptions, renderKpis, renderBalanceChart, renderSurplusChart
               type="number"
               inputMode="decimal"
               placeholder="e.g. 2500"
+              min={MONEY_INPUT_MIN}
+              max={MONEY_INPUT_MAX}
+              step="0.01"
+              aria-invalid={obCheck && !obCheck.ok || undefined}
+              aria-describedby={obCheck && !obCheck.ok ? "firstrun-ob-err" : undefined}
               value={obDraft}
               onChange={(e) => setObDraft(e.target.value)}
               aria-label="Opening balance"
               className="field-input field-input--mono firstrun-ob-input"
               onKeyDown={(e) => {
-      if (e.key === "Enter" && obDraft !== "") {
-        setYearConfigs((prev) => prev.map((yc) => yc.year === activeYear ? { ...yc, openingBalance: dollarsToCents(obDraft) } : yc));
-      }
+      if (e.key === "Enter") setOpening();
     }}
             />
             <button
               className="cf-btn cf-btn--secondary cf-btn--md"
-              disabled={obDraft === ""}
-              onClick={() => setYearConfigs((prev) => prev.map((yc) => yc.year === activeYear ? { ...yc, openingBalance: dollarsToCents(obDraft) } : yc))}
+              disabled={!obCheck || !obCheck.ok}
+              onClick={setOpening}
             >
               {openBal !== 0 ? "Update" : "Set"}
             </button>
           </span>
+          {obCheck && !obCheck.ok && <span id="firstrun-ob-err" className="field-error-text">{obCheck.error}</span>}
         </div>
         <div className="cf-row cf-gap-12 cf-wrap">
           {stepBadge(2, false)}

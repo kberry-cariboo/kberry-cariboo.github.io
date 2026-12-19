@@ -2,7 +2,7 @@
 import { useState } from "../lib/runtime.js";
 import { humanShortDate, parseDate, todayStr } from "../lib/dates.js";
 import { fmt } from "../lib/format.js";
-import { dollarsToCents } from "../lib/migrate.js";
+import { MONEY_INPUT_MAX, MONEY_INPUT_MIN, checkMoney } from "../lib/validate.js";
 import { FieldError, SheetHandle } from "./primitives.js";
   export interface ReconcileModalProps {
     projected: any;
@@ -42,9 +42,9 @@ import { FieldError, SheetHandle } from "./primitives.js";
       const days = Math.round(((new Date(todayStr())).getTime() - from.getTime()) / 864e5);
       return Number.isFinite(days) && days >= 0 ? days : null;
     })();
-    const parsed = actual.trim() === "" ? null : Number(actual);
-    const valid = parsed !== null && Number.isFinite(parsed);
-    const actualCents = valid ? dollarsToCents(actual) : null;
+    const check = checkMoney(actual, { label: "The balance", allowNegative: true, allowZero: true });
+    const valid = check.ok && check.value !== null;
+    const actualCents = valid ? check.value : null;
     const diff = actualCents !== null ? actualCents - projected : null;
     // What the adjustment says about the projection, rather than just its size.
     // Only worth saying when there is a stretch of time to divide by — the
@@ -57,7 +57,7 @@ import { FieldError, SheetHandle } from "./primitives.js";
     })();
     const submit = () => {
       if (!valid) {
-        setErr("Enter the balance your bank shows today.");
+        setErr(check.ok ? "Enter the balance your bank shows today." : check.error);
         return;
       }
       if (diff === 0) {
@@ -89,6 +89,9 @@ import { FieldError, SheetHandle } from "./primitives.js";
           type="number"
           inputMode="decimal"
           step="0.01"
+          min={MONEY_INPUT_MIN}
+          max={MONEY_INPUT_MAX}
+          aria-invalid={!!err || undefined}
           autoFocus={true}
           className={"field-input field-input--mono" + (err ? " field-error" : "")}
           placeholder="0.00"

@@ -1,5 +1,6 @@
 // Plan → Shared: costs split between people, who owes whom, and settling up.
 // The arithmetic is src/lib/split.ts; this is the screen.
+import { NAME_MAX, NOTES_MAX } from "../lib/validate.js";
 import { genId, useContext, useMemo, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { humanShortDate, isOutflowEvent, todayStr } from "../lib/dates.js";
@@ -200,7 +201,7 @@ export function SharedView({ sharedItems = [], setSharedItems, yearFlows = {}, c
         </select>
       </div>}
       <label className="field-label" htmlFor="sh-desc">What for</label>
-      <input id="sh-desc" className="field-input" placeholder="e.g. Groceries" autoFocus={autoFocusOnDesktop()} value={form.desc}
+      <input maxLength={NAME_MAX} id="sh-desc" className="field-input" placeholder="e.g. Groceries" autoFocus={autoFocusOnDesktop()} value={form.desc}
         onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} />
       <div className="grid-2-12 mt-12">
         <div>
@@ -214,7 +215,7 @@ export function SharedView({ sharedItems = [], setSharedItems, yearFlows = {}, c
       </div>
       <div className="mt-12">
         <label className="field-label" htmlFor="sh-paid">Paid by</label>
-        <input id="sh-paid" className="field-input" list="sh-people" placeholder="Name" value={form.paidBy}
+        <input maxLength={NAME_MAX} id="sh-paid" className="field-input" list="sh-people" placeholder="Name" value={form.paidBy}
           onChange={(e) => setForm((f) => ({ ...f, paidBy: e.target.value }))} />
         <datalist id="sh-people">{formPeople.map((p) => <option key={p} value={p} />)}</datalist>
       </div>
@@ -236,13 +237,13 @@ export function SharedView({ sharedItems = [], setSharedItems, yearFlows = {}, c
               </label>
               {form.mode === "amounts" && form.with[p] && <MoneyInput className="field-input shared-split-input" aria-label={`Share for ${p}`} placeholder="0"
                 value={form.amounts[p] || ""} onChange={(v) => setForm((f) => ({ ...f, amounts: { ...f.amounts, [p]: v } }))} />}
-              {form.mode === "percent" && form.with[p] && <input className="field-input shared-split-input" inputMode="decimal" aria-label={`Percent for ${p}`} placeholder="%"
+              {form.mode === "percent" && form.with[p] && <input maxLength={8} className="field-input shared-split-input" inputMode="decimal" aria-label={`Percent for ${p}`} placeholder="%"
                 value={form.pcts[p] || ""} onChange={(e) => setForm((f) => ({ ...f, pcts: { ...f.pcts, [p]: e.target.value.replace(/[^\d.]/g, "") } }))} />}
               <span className="shared-split-amt">{share ? fmt(share.amount) : ""}</span>
             </div>;
           })}
           <div className="shared-split-add">
-            <input className="field-input" placeholder="Add someone" aria-label="Add someone to the split" value={newPerson}
+            <input maxLength={NAME_MAX} className="field-input" placeholder="Add someone" aria-label="Add someone to the split" value={newPerson}
               onChange={(e) => setNewPerson(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPerson(); } }} />
             <button className="cf-btn cf-btn--secondary cf-btn--compact" onClick={addPerson} disabled={!newPerson.trim()}>Add</button>
           </div>
@@ -253,7 +254,7 @@ export function SharedView({ sharedItems = [], setSharedItems, yearFlows = {}, c
       </div>
       <div className="mt-12">
         <label className="field-label" htmlFor="sh-note">Note</label>
-        <input id="sh-note" className="field-input" placeholder="optional" value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />
+        <input maxLength={NOTES_MAX} id="sh-note" className="field-input" placeholder="optional" value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />
       </div>
       {err && <div className="form-err-text mt-8" role="alert">{err}</div>}
       <div className="cf-row cf-gap-8 mt-16 justify-end">

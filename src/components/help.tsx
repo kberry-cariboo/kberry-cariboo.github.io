@@ -23,7 +23,7 @@ import { SectionNav } from "./nav.js";
           ["Add your recurring entries", "Pay, rent or mortgage, loan payments, utilities, subscriptions. Recurring entries fill the whole year from one definition."],
           ["Set an alert threshold", "Settings → Alert Threshold. Balances below it are flagged amber on Today, in the Curve and in the Flow grid; below zero is red."]
         ] },
-        { shot: ["settings-years", "You \u2192 Budget Years. The opening balance sits on the first year in the list; later years say what they carry forward from."] },
+        { shot: ["settings-years", "Settings \u2192 Budget years. The opening balance sits on the first year in the list; later years say what they carry forward from."] },
         { p: "Everything is stored on your device first. If the app is configured with a Supabase project, your household's data also syncs to the cloud and to other devices signed in to the same household." }
       ]
     },
@@ -35,11 +35,11 @@ import { SectionNav } from "./nav.js";
 
         { sub: "1. Set up your first budget" },
         { steps: [
-          ["Open You \u2192 Budget Years", "The avatar at the top right opens the menu; Settings is in it. That is where it lives at every width — the phone's bottom bar carries the four destinations and the + Add button, not Settings."],
+          ["Open Settings \u2192 Budget years", "The avatar at the top right opens the menu; Settings is in it. That is where it lives at every width — the phone's bottom bar carries the four destinations and the + Add button, not Settings."],
           ["Type your opening balance", "What is in the account today. It goes on the first year in the list \u2014 every later year carries forward from the one before it, so you enter this once and never again."],
           ["Add your income", "Flow \u2192 Entries \u2192 + Add Entry. Start with pay: choose Income, enter the amount of one paycheque, and set how often it repeats."],
           ["Add the bills you already know", "Rent or mortgage, loans, utilities, subscriptions. One entry each, with its own schedule \u2014 a monthly bill entered once fills the whole year."],
-          ["Set an alert threshold", "You \u2192 Alert Threshold. Any projected balance below it is flagged amber; below zero is red. Pick the number that would actually worry you."]
+          ["Set an alert threshold", "Settings \u2192 Alert threshold. Any projected balance below it is flagged amber; below zero is red. Pick the number that would actually worry you."]
         ] },
         { p: "That is enough for a working forecast. Today will now show a balance for any date in the year." },
 
@@ -61,7 +61,7 @@ import { SectionNav } from "./nav.js";
           ["Paid a different amount?", "Leave it blank and the occurrence counts as paid exactly as scheduled. Fill it in and your running balance and Envelopes use the real figure."],
           ["Save", "Only that date changes. The entry still says what you expect to pay, so next month is unaffected."]
         ] },
-        { p: "You \u2192 Audit lists the twenty most recent overrides, each with a one-click revert, if you want to check or undo what has been changed. In a household with more than one member each one names who made it, and the occurrence editor says so too \u2014 so \u201cwho moved the rent to the 3rd?\u201d has an answer. Entries carry their author the same way; open one and the form says who added it. Changes made before this existed have no author recorded and simply show nothing." },
+        { p: "Settings \u2192 Activity \u2192 Edited dates lists the twenty most recent overrides, each with a one-click revert, if you want to check or undo what has been changed. In a household with more than one member each one names who made it, and the occurrence editor says so too \u2014 so \u201cwho moved the rent to the 3rd?\u201d has an answer. Entries carry their author the same way; open one and the form says who added it. Changes made before this existed have no author recorded and simply show nothing." },
 
         { sub: "4. Change or skip a single date" },
         { p: "Right-click a row in the budget grid \u2014 long-press on touch, or use the \u22EE button at the end of the row \u2014 to open the row menu. Every option on it affects one date except Edit recurring entry and Delete entry, which affect all of them." },
@@ -86,7 +86,7 @@ import { SectionNav } from "./nav.js";
         { sub: "6. Roll into next year" },
         { p: "Recurring entries without an end date flow into a new year on their own. What needs carrying over is everything else \u2014 and one button does all of it." },
         { steps: [
-          ["Add the year", "You \u2192 Budget Years \u2192 + Add <year>, or the + Add <year> pill at the end of the month strip once you are in November or December. Both do exactly the same work."],
+          ["Add the year", "Settings \u2192 Budget years \u2192 + Add <year>, or the + Add <year> pill at the end of the month strip once you are in November or December. Both do exactly the same work."],
           ["Check what it says it did", "It reports the budget targets copied, the one-time entries brought forward, the modified occurrences carried over, and the occurrences it mirrored last year's amount pattern onto."],
           ["Fill in the gaps and re-run it if you like", "Copy \u2192 <year> on the earlier year syncs anything you have added since. It is safe to press repeatedly: it only ever adds what is missing, and never touches anything you have already edited in the new year."]
         ] },
@@ -95,11 +95,11 @@ import { SectionNav } from "./nav.js";
         { sub: "7. Back up, and restore" },
         { p: "Export a backup before anything you are unsure about. The app reminds you every 30 days." },
         { steps: [
-          ["You \u2192 Data Backup & Restore \u2192 Export Backup", "Saves a dated CashFlow_Backup_YYYY-MM-DD.json holding everything the app stores for your household \u2014 entries, per-date edits, targets, goals, debts, assets, categories, holidays and receipt photos."],
+          ["Settings \u2192 Backup & restore \u2192 Export Backup", "Saves a dated CashFlow_Backup_YYYY-MM-DD.json holding everything the app stores for your household \u2014 entries, per-date edits, targets, goals, debts, assets, categories, holidays and receipt photos."],
           ["Keep it somewhere that isn't this device", "That is the point of it."],
           ["To restore, choose Import Backup", "Pick the file, read what the confirmation says, and confirm."]
         ] },
-        { shot: ["settings-backup", "You \u2192 Data Backup & Restore."] },
+        { shot: ["settings-backup", "Settings \u2192 Backup & restore."] },
         { p: "Restoring replaces everything with what is in the file, and anything the file doesn't carry goes back to its default \u2014 which is why it asks first. The toast that follows offers one undo, for the few seconds it is up; after that the only way back is another backup." },
         { p: "Signed in, the server keeps backups of its own as well: a copy of the household every night it has changed, the last 30 of them, under Server backups on the same page. Restore on any of them works the same way as a file \u2014 it asks first, and offers the one undo. Back up now takes a copy straight away, before something you are unsure about. Receipt photos are kept separately and are not part of these copies." }
       ]
@@ -174,9 +174,9 @@ import { SectionNav } from "./nav.js";
           ["Entries", "The master list of entry definitions. Filter by type, category, schedule, status or date range, sort any column, and search descriptions, notes, categories and amounts. Tick rows to move several to another category at once, or delete them together — both offer a single undo for the whole selection."]
         ] },
         { sub: "Accounts" },
-        { p: "A household\u2019s money lives in more than one place, so every entry belongs to an account \u2014 chequing, savings, a credit card, cash. Add and name them under You \u2192 Accounts. A credit card is an ordinary account here whose balance simply runs below zero; there is no separate arithmetic for it." },
+        { p: "A household\u2019s money lives in more than one place, so every entry belongs to an account \u2014 chequing, savings, a credit card, cash. Add and name them under Settings \u2192 Accounts. A credit card is an ordinary account here whose balance simply runs below zero; there is no separate arithmetic for it." },
         { p: "Every view adds all of them together unless you narrow it with the Account picker above the budget, which appears once you have more than one. Narrowing recomputes the running balance from that account\u2019s own share of the year\u2019s opening balance, over only its own events." },
-        { p: "There is one opening balance, set per budget year under You \u2192 Budget Years. Each account after the first says how much of it is sitting there, and the first account takes the remainder \u2014 so the shares always add up to the one figure you set, and saying \u201cmy savings opened with $10,000\u201d moves $10,000 of the household\u2019s opening balance into savings rather than conjuring it." },
+        { p: "There is one opening balance, set per budget year under Settings \u2192 Budget years. Each account after the first says how much of it is sitting there, and the first account takes the remainder \u2014 so the shares always add up to the one figure you set, and saying \u201cmy savings opened with $10,000\u201d moves $10,000 of the household\u2019s opening balance into savings rather than conjuring it." },
         { p: "A transfer can now name a second account, which makes it one entry and two movements: out of the first, into the second. Each account\u2019s balance changes and the household\u2019s total does not, which is what a transfer between your own accounts actually does. A transfer with no destination keeps its old meaning \u2014 money leaving or arriving from outside the accounts you track." },
         { p: "Removing an account never removes money: the entries filed under it move back to your first account, unchanged." },
         { sub: "Searching" },
@@ -280,7 +280,7 @@ import { SectionNav } from "./nav.js";
     },
     {
       id: "help-settings",
-      title: "You \u2014 settings reference",
+      title: "Settings reference",
       blocks: [
         { sub: "General" },
         { defs: [
@@ -316,7 +316,7 @@ import { SectionNav } from "./nav.js";
       blocks: [
         { p: "Shortcuts work whenever you are not typing in a field — except ⌘K, which works anywhere." },
         { keys: [
-          ["⌘K / Ctrl+K", "Command palette: go to any page or Settings page, add an entry, switch year, export a backup, or find an entry by name"],
+          ["⌘K / Ctrl+K", "Command palette: go to any page or Settings page, add an entry, switch year, export the year's ledger as a spreadsheet (CSV) or a backup, or find an entry by name"],
           ["1–5", "Switch tabs, in order (5 is Reports)"],
           ["D / B / E / P / A / S", "Today · Flow · Envelopes · Plan · Insights · You"],
           ["F / R", "Flow → Curve · Entries"],

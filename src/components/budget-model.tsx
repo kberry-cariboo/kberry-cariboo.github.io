@@ -339,11 +339,11 @@ import { TodayLineCard } from "./today-line.js";
     useEffect(() => {
       clearSel();
     }, [monthIdx, flowSub, activeYear]);
-    const [bvaModalData, setBvaModalData] = useState<{ cat: string; target: string; editCat: string | null; rollover?: boolean }>({ cat: "", target: "", editCat: null });
+    const [bvaModalData, setBvaModalData] = useState<{ cat: string; target: string; editCat: string | null; rollover?: boolean; err?: string }>({ cat: "", target: "", editCat: null });
     const [bvaCtxMenu, setBvaCtxMenu] = useState(null);
     // "Move money…" (review §2.4): lower one envelope's target for this month
     // and raise another's by the same amount, so the month's plan total holds.
-    const [moveMoney, setMoveMoney] = useState(null);
+    const [moveMoney, setMoveMoney] = useState<{ from: string; to: string; amount: string; err: string } | null>(null);
     // Which envelope's breakdown is open. The row says Housing is $4,183.32
     // of $4,183.32 and stops there; the payments behind it were two screens
     // away, in Flow, behind a filter set by hand — the same gap Today's
@@ -445,7 +445,7 @@ import { TodayLineCard } from "./today-line.js";
             title={isDone ? "Paid \u2014 click to mark unpaid" : "Select to mark paid"}
             className="cf-checkbtn budget-row-checkbtn"
             style={{
-              border: isDone || selIds.has(ev.id) ? "none" : "1.5px solid var(--border)",
+              border: isDone || selIds.has(ev.id) ? "none" : "1.5px solid var(--controlBorder)",
               background: isDone ? "var(--greenDk)" : selIds.has(ev.id) ? "var(--primary)" : "transparent"
             }}
           >

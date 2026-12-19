@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-sdXqD3AHwJ7A2CFYxh4NRkJ6TXkF5FBwIjkqfqcvzRM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ffx70EACeYZFvit6RAekPdnc7Z4r9uhGdbuiKuCbpjE=' 'sha256-yguTar7nNdIl5V7yWAiHf5g5ciJDTvXQq9oUQltIEdw=' 'sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=' 'sha256-x60q00tcEhiQhXY0b0GrCE2+HhU0v33bAEleBPFOLgs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://vhwrflyqcubvybolbifl.supabase.co wss://vhwrflyqcubvybolbifl.supabase.co https://api.anthropic.com https://canada-holidays.ca; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>CashFlow Budget</title>
 <meta name="theme-color" content="#14413A" media="(prefers-color-scheme: light)"/>
@@ -362,6 +362,10 @@
           --textMid:#4E5B54;
           --textLt:#5C6862;
           --border:#DDE3DE;
+          /* The outline of an empty control (the mark-paid square): 3:1 on the
+             card, the zebra stripe and the past-date tint. --border is for
+             dividers and was 1.3:1, so an unticked box nearly vanished. */
+          --controlBorder:#7A8780;
           --stripe:#EDF1EC;
           --pastBg:#EDF0EB;
           --headerBg:#14413A;
@@ -406,6 +410,7 @@
             --textMid:#9AA9A1;
             --textLt:#8A968F;
             --border:#26312D;
+            --controlBorder:#6E7B75;
             --stripe:#1D2622;
             --pastBg:#131A17;
             --headerBg:#0A1210;
@@ -444,6 +449,7 @@
           --textMid:#9AA9A1;
           --textLt:#8A968F;
           --border:#26312D;
+            --controlBorder:#6E7B75;
           --stripe:#1D2622;
           --pastBg:#131A17;
           --headerBg:#0A1210;
@@ -472,6 +478,7 @@
         .field-input.field-error{border-color:var(--red);background:var(--tint-red);}
         .field-input--mono{font-family:var(--font-mono);}
         .field-error-text{font-family:var(--font-ui);font-size:var(--fs-2xs);color:var(--red);margin-top:var(--space-4);}
+        .date-field-err{display:block;}
         .field-hint-text{font-family:var(--font-ui);font-size:var(--fs-3xs);color:var(--textLt);margin-top:var(--space-4);}
         /* ── Field-level help (HelpTip) ──
            The "?" sits inline in a label, so it must not disturb the line it
@@ -869,6 +876,9 @@
           font-size:var(--fs-2xs);font-weight:600;color:var(--accent);text-decoration:underline;
           text-underline-offset:2px;white-space:nowrap;}
         .bva-set-target:hover{color:var(--primary);}
+        /* An icon beside text in a flex row never gives up its width: the Debts
+           notice's card icon was squeezed to 6px by its paragraph. */
+        .cf-icon{flex-shrink:0;}
         .debt-needs-balance{display:flex;gap:var(--space-12);align-items:flex-start;padding:var(--space-16) var(--space-18);
           border:1px dashed var(--border);border-radius:var(--radius-10);background:var(--stripe);
           color:var(--textMid);font-size:var(--fs-sm);}
@@ -1255,7 +1265,17 @@
         .entries-sort-arrow{font-size:var(--fs-3xs);}
         .entries-tr{border-bottom:1px solid var(--border);cursor:context-menu;}
         .entries-empty-cell{padding:var(--space-32);text-align:center;color:var(--textLt);}
-        .entries-mobile-card{padding:var(--space-12) var(--space-14);border-bottom:1px solid var(--border);background:var(--bgCard);cursor:context-menu;}
+        .entries-mobile-card{padding:var(--space-12) var(--space-14);border-bottom:1px solid var(--border);background:var(--bgCard);cursor:pointer;}
+        /* An entry's name, as the button that opens it: looks like the text it
+           replaced, underlines on hover. */
+        .entry-open-btn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-decoration:inherit;text-align:left;cursor:pointer;max-width:100%;white-space:inherit;vertical-align:baseline;}
+        /* In the desktop table a long name ends in an ellipsis inside its cell. */
+        .entries-desc-cell .entry-open-btn{overflow:hidden;text-overflow:ellipsis;}
+        .entry-open-btn:hover{text-decoration:underline;}
+        /* The padded-halo pattern: the name stays text-sized, its hit area is
+           44px tall (and a little wider than a short name like "Rent"). */
+        .entry-open-btn{position:relative;}
+        .entry-open-btn::after{content:"";position:absolute;top:-14px;bottom:-14px;left:-10px;right:-10px;}
         .entries-mobile-card-toprow{display:flex;align-items:flex-start;gap:var(--space-10);margin-bottom:var(--space-4);}
         .entries-mobile-desc{font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .entries-mobile-amount{font-weight:600;white-space:nowrap;flex-shrink:0;}
@@ -1504,8 +1524,14 @@
         /* The personal key is an advanced option behind a disclosure: a
            44px row, like every other tappable line. */
         .ai-advanced{border-top:1px solid var(--stripe);padding-top:var(--space-4);}
-        .ai-advanced-summary{display:flex;align-items:center;min-height:44px;cursor:pointer;
-          font-size:var(--fs-sm);font-weight:600;color:var(--text);}
+        .ai-advanced-summary{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12);min-height:44px;cursor:pointer;
+          font-size:var(--fs-sm);font-weight:600;color:var(--text);list-style:none;}
+        .ai-advanced-summary::-webkit-details-marker{display:none;}
+        /* display:flex drops the browser's disclosure triangle, which left the
+           row looking like a heading. A chevron says it opens. */
+        .ai-advanced-summary::after{content:"";flex-shrink:0;width:8px;height:8px;margin-right:var(--space-4);
+          border-right:2px solid var(--textMid);border-bottom:2px solid var(--textMid);transform:rotate(45deg) translateY(-2px);transition:transform var(--dur-base);}
+        .ai-advanced[open] > .ai-advanced-summary::after{transform:rotate(-135deg) translateY(-2px);}
         .key-disclaimer-row{display:flex;align-items:flex-start;gap:var(--space-6);margin-top:var(--space-10);font-size:var(--fs-2xs);color:var(--textLt);}
         .dollar-md{font-size:var(--fs-xl);color:var(--textMid);}
         /* min-width:0 so `flex-1` can actually shrink it. An <input> defaults
@@ -1872,13 +1898,17 @@
           background:var(--inputBg);color:var(--text);outline:none;min-height:38px;}
         .account-filter-select:focus{border-color:var(--focus-ring);}
         /* Accounts list in Settings: name, kind, opening share, remove. */
-        .account-row{display:flex;align-items:center;gap:var(--space-10);flex-wrap:wrap;
-          padding:var(--space-8) 0;border-bottom:1px solid var(--border);}
+        .account-row{display:flex;align-items:flex-end;gap:var(--space-10) var(--space-12);flex-wrap:wrap;
+          padding:var(--space-10) 0;border-bottom:1px solid var(--border);}
         .account-row:last-child{border-bottom:none;}
-        .account-name{flex:1 1 180px;min-width:0;}
-        .account-kind{flex:0 0 140px;}
+        .account-field{display:flex;flex-direction:column;gap:var(--space-4);min-width:0;}
+        .account-field-label{font-size:var(--fs-2xs);font-weight:600;color:var(--textMid);}
+        .account-field--name{flex:1 1 180px;max-width:360px;}
+        .account-field--kind{flex:0 0 150px;}
+        .account-field--opening{flex:0 0 auto;}
+        .account-opening-note{display:flex;align-items:center;gap:var(--space-4);min-height:40px;}
+        .account-name,.account-kind{width:100%;min-width:0;}
         .account-opening{width:120px;}
-        .account-opening-note{flex:0 0 auto;}
         .row-account-tag{margin-left:var(--space-8);font-size:var(--fs-3xs);color:var(--textLt);
           border:1px solid var(--border);border-radius:var(--radius-6);padding:1px var(--space-6);white-space:nowrap;}
         .cal-grid{display:flex;flex-direction:column;}
@@ -5700,6 +5730,7 @@ document.addEventListener('DOMContentLoaded',function(){
     textMid: "#4E5B54",
     textLt: "#5C6862",
     border: "#DDE3DE",
+    controlBorder: "#7A8780",
     // `stripe` used to be byte-identical to `bg`, which made inactive sub-tab
     // pills invisible in light mode (mobile audit §4.2). It is its own tone now.
     stripe: "#EDF1EC",
@@ -5753,6 +5784,7 @@ document.addEventListener('DOMContentLoaded',function(){
     textMid: "#9AA9A1",
     textLt: "#8A968F",
     border: "#26312D",
+    controlBorder: "#6E7B75",
     stripe: "#1D2622",
     pastBg: "#131A17",
     headerBg: "#0A1210",
@@ -8903,8 +8935,8 @@ document.addEventListener('DOMContentLoaded',function(){
       if (lastLoadedHousehold.current === household.id) return;
       lastLoadedHousehold.current = household.id;
       initialized.current = false;
-      loadData().then((ok) => {
-        if (!ok) lastLoadedHousehold.current = null;
+      loadData().then((ok2) => {
+        if (!ok2) lastLoadedHousehold.current = null;
       });
     }, [household, loadData]);
     useEffect(() => {
@@ -8945,8 +8977,8 @@ document.addEventListener('DOMContentLoaded',function(){
       }
       initialized.current = true;
       setDivergence(null);
-      const ok = await saveDataRef.current(false);
-      if (ok) toast("This device's version is now the shared one.");
+      const ok2 = await saveDataRef.current(false);
+      if (ok2) toast("This device's version is now the shared one.");
     }, [divergence, household]);
     const discardLocalChanges = useCallback(async () => {
       if (!divergence) return;
@@ -9545,6 +9577,83 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     return { ...aiReadResponse(await res.json(), schema), via: "direct" };
   }
 
+  // src/lib/validate.ts
+  var MONEY_MAX_CENTS = 99999999999;
+  var DATE_MIN_YEAR = 1900;
+  var DATE_MAX_YEAR = 2200;
+  var DATE_MIN = `${DATE_MIN_YEAR}-01-01`;
+  var DATE_MAX = `${DATE_MAX_YEAR}-12-31`;
+  var NAME_MAX = 120;
+  var NOTES_MAX = 2e3;
+  var ok = (value) => ({ ok: true, value });
+  var no = (error) => ({ ok: false, error });
+  var money = (cents) => "$" + (cents / 100).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function checkMoney(raw, rules = {}) {
+    const { label = "Amount", required = true, allowNegative = false, allowZero = false } = rules;
+    const text2 = (raw == null ? "" : String(raw)).trim().replace(/[$\s]/g, "").replace(/,(?=\d{3}(\D|$))/g, "").replace(/\u2212/g, "-");
+    if (text2 === "") return required ? no(`${label} is needed.`) : ok(null);
+    if (!/^-?(\d+\.?\d*|\.\d+)$/.test(text2)) return no(`${label} needs a number, like 120.50.`);
+    const neg = text2.startsWith("-");
+    const [, frac = ""] = text2.replace("-", "").split(".");
+    if (frac.length > 2) return no(`${label} can have at most two decimal places.`);
+    const cents = Math.round(Number(text2) * 100);
+    if (!Number.isFinite(cents)) return no(`${label} needs a number, like 120.50.`);
+    if (neg && cents !== 0 && !allowNegative) return no(`${label} can’t be negative.`);
+    if (cents === 0 && !allowZero) return no(`${label} needs to be more than zero.`);
+    const max = Math.min(rules.maxCents ?? MONEY_MAX_CENTS, MONEY_MAX_CENTS);
+    if (Math.abs(cents) > max) return no(`${label} can’t be more than ${money(max)}.`);
+    if (rules.minCents != null && cents < rules.minCents) return no(`${label} can’t be less than ${money(rules.minCents)}.`);
+    return ok(cents);
+  }
+  function checkNumber(raw, rules) {
+    const { label = "This", required = true, min, max, decimals = 0, unit = "" } = rules;
+    const text2 = (raw == null ? "" : String(raw)).trim().replace(/%$/, "").trim();
+    if (text2 === "") return required ? no(`${label} is needed.`) : ok(null);
+    if (!/^-?(\d+\.?\d*|\.\d+)$/.test(text2)) return no(`${label} needs a number.`);
+    const frac = text2.split(".")[1] || "";
+    if (frac.length > decimals) return no(decimals === 0 ? `${label} needs a whole number.` : `${label} can have at most ${decimals} decimal place${decimals === 1 ? "" : "s"}.`);
+    const n = Number(text2);
+    if (!Number.isFinite(n)) return no(`${label} needs a number.`);
+    if (n < min || n > max) return no(`${label} needs to be between ${min}${unit} and ${max}${unit}.`);
+    return ok(n);
+  }
+  var checkPercent = (raw, rules = {}) => checkNumber(raw, { label: "Rate", min: 0, max: 100, decimals: 3, unit: "%", ...rules });
+  var ISO2 = /^(\d{4})-(\d{2})-(\d{2})$/;
+  var isRealIsoDate = (s) => {
+    const m = ISO2.exec(s);
+    if (!m) return false;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (y < DATE_MIN_YEAR || y > DATE_MAX_YEAR || mo < 1 || mo > 12 || d < 1) return false;
+    return d <= new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  };
+  var humanDate = (iso5) => {
+    const [y, m, d] = iso5.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
+  };
+  function checkDate(raw, rules = {}) {
+    const { label = "Date", required = true } = rules;
+    const text2 = (raw == null ? "" : String(raw)).trim();
+    if (text2 === "") return required ? no(`${label} is needed.`) : ok(null);
+    if (!ISO2.test(text2)) return no(`${label} isn’t a date the app can read.`);
+    if (!isRealIsoDate(text2)) {
+      const y = +text2.slice(0, 4);
+      return y < DATE_MIN_YEAR || y > DATE_MAX_YEAR ? no(`${label} needs a year between ${DATE_MIN_YEAR} and ${DATE_MAX_YEAR}.`) : no(`${label} isn’t a real day on the calendar.`);
+    }
+    if (rules.min && text2 < rules.min) return no(rules.minMessage || `${label} can’t be before ${humanDate(rules.min)}.`);
+    if (rules.max && text2 > rules.max) return no(rules.maxMessage || `${label} can’t be after ${humanDate(rules.max)}.`);
+    return ok(text2);
+  }
+  function checkText(raw, rules = {}) {
+    const { label = "Name", required = true, max = NAME_MAX } = rules;
+    const text2 = (raw == null ? "" : String(raw)).replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, " ").trim();
+    if (!text2) return required ? no(`${label} is needed.`) : ok("");
+    if (text2.length > max) return no(`${label} can be at most ${max} characters (it has ${text2.length}).`);
+    return ok(text2);
+  }
+  var MONEY_INPUT_MAX = String(MONEY_MAX_CENTS / 100);
+  var MONEY_INPUT_MIN = "-" + MONEY_INPUT_MAX;
+  var clampCents = (c, allowNegative = true) => !Number.isFinite(c) ? 0 : Math.min(MONEY_MAX_CENTS, Math.max(allowNegative ? -MONEY_MAX_CENTS : 0, Math.round(c)));
+
   // src/lib/amount-expr.ts
   function evalAmount(text2) {
     if (text2 == null) return null;
@@ -9637,7 +9746,7 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
   var AI_RECUR_UNITS = ["day", "week", "month", "year", "semimonth", "monthend", "monthweekday"];
   var DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var FILLED = "Filled the form in from your description — check it over before saving.";
-  function isRealIsoDate(v) {
+  function isRealIsoDate2(v) {
     if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
     const d = parseDate(v);
     return !!d && localDateStr(d) === v;
@@ -9651,7 +9760,7 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     if (d.type === "income" || d.type === "expense") patch.type = d.type;
     if (typeof d.amount === "number" && Number.isFinite(d.amount) && d.amount > 0) patch.amount = String(d.amount);
     if (typeof d.category === "string" && categories.includes(d.category)) patch.category = d.category;
-    if (isRealIsoDate(d.start_date)) patch.startDate = d.start_date;
+    if (isRealIsoDate2(d.start_date)) patch.startDate = d.start_date;
     if (patch.repeats) {
       const unit = AI_RECUR_UNITS.includes(d.recur_unit) ? d.recur_unit : "month";
       patch.recurUnit = unit;
@@ -9664,7 +9773,7 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
         note = `Filled the form in from your description. A schedule every ${patch.recurEvery} weeks can only fall on one weekday, so it's set to ${DAY_NAMES[wd]} — add a second entry for the other day.`;
         patch.recurDays = [wd];
       }
-      if (isRealIsoDate(d.recur_end) && (!patch.startDate || d.recur_end >= patch.startDate)) patch.recurEnd = d.recur_end;
+      if (isRealIsoDate2(d.recur_end) && (!patch.startDate || d.recur_end >= patch.startDate)) patch.recurEnd = d.recur_end;
     }
     if (text(d.notes)) patch.notes = text(d.notes);
     return { patch, note };
@@ -9672,7 +9781,7 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
 
   // src/components/icon.tsx
   function Icon({ name, size = 20, strokeWidth = 2, style, className }) {
-    const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", style, className, "aria-hidden": "true", focusable: "false" };
+    const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", style, className: className ? "cf-icon " + className : "cf-icon", "aria-hidden": "true", focusable: "false" };
     switch (name) {
       case "plus":
         return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("path", { d: "M12 5v14" }), /* @__PURE__ */ React.createElement("path", { d: "M5 12h14" }));
@@ -9922,6 +10031,7 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     ), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: NAME_MAX,
         id,
         role: "combobox",
         "aria-expanded": open2,
@@ -10079,8 +10189,8 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     if (!(y >= 1e3 && y <= 9999 && m >= 1 && m <= 12 && d >= 1)) return false;
     return d <= new Date(y, m, 0).getDate();
   }
-  function formatDateField(iso4, locale = "en-CA") {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso4 || ""));
+  function formatDateField(iso5, locale = "en-CA") {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso5 || ""));
     if (!m) return "";
     const p = datePattern(locale);
     const v = { y: m[1], m: m[2], d: m[3] };
@@ -10092,9 +10202,9 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     const p = datePattern(locale);
     let parts = null;
     let order = p.order;
-    const iso4 = /^(\d{4})[-./ ](\d{1,2})[-./ ](\d{1,2})$/.exec(s);
-    if (iso4) {
-      parts = iso4.slice(1);
+    const iso5 = /^(\d{4})[-./ ](\d{1,2})[-./ ](\d{1,2})$/.exec(s);
+    if (iso5) {
+      parts = iso5.slice(1);
       order = ["y", "m", "d"];
     } else if (/^\d{8}$/.test(s)) {
       const w = { y: 4, m: 2, d: 2 };
@@ -10142,13 +10252,13 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
   }
 
   // src/components/date-field.tsx
-  function friendlyDate(iso4, locale) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso4 || ""));
+  function friendlyDate(iso5, locale) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso5 || ""));
     if (!m) return "";
     try {
       return new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
     } catch (e) {
-      return iso4;
+      return iso5;
     }
   }
   function DateField({ value, onChange, id, className = "field-input", min, max, disabled, autoFocus, placeholder, ...aria }) {
@@ -10157,37 +10267,44 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     const pickerName = aria["aria-label"] ? `Open calendar for ${aria["aria-label"]}` : "Open calendar";
     const [text2, setText] = useState(() => formatDateField(value, locale));
     const [editing, setEditing] = useState(false);
-    const [bad, setBad] = useState(false);
+    const [bad, setBad] = useState("");
+    const lo = min && min > DATE_MIN ? min : DATE_MIN;
+    const hi = max && max < DATE_MAX ? max : DATE_MAX;
+    const inRange = (iso5) => checkDate(iso5, { label: "The date", min: lo, max: hi });
+    const errId = (id || "date") + "-err";
     const nativeRef = useRef(null);
     useEffect(() => {
-      if (!editing) {
-        setText(formatDateField(value, locale));
-        setBad(false);
-      }
+      if (editing || !value && bad) return;
+      setText(formatDateField(value, locale));
+      setBad("");
     }, [value, locale, editing]);
-    const emit = (iso4) => {
-      if (onChange && iso4 !== value) onChange({ target: { value: iso4 } });
+    const emit = (iso5) => {
+      if (onChange && iso5 !== value) onChange({ target: { value: iso5 } });
     };
     const onText = (e) => {
       const el = e.target;
       const t = autoSeparate(text2, el.value, locale, el.selectionStart === el.value.length);
       setText(t);
-      setBad(false);
+      setBad("");
       if (!t.trim()) {
         emit("");
         return;
       }
-      const iso4 = parseDateField(t, locale);
-      if (iso4) emit(iso4);
+      const iso5 = parseDateField(t, locale);
+      if (iso5 && inRange(iso5).ok) emit(iso5);
     };
     const onBlur = () => {
       setEditing(false);
       if (!text2.trim()) return;
-      const iso4 = parseDateField(text2, locale);
-      if (iso4) {
-        setText(formatDateField(iso4, locale));
-        setBad(false);
-      } else setBad(true);
+      const iso5 = parseDateField(text2, locale);
+      const chk = iso5 ? inRange(iso5) : null;
+      if (iso5 && chk && chk.ok) {
+        setText(formatDateField(iso5, locale));
+        setBad("");
+        return;
+      }
+      setBad(iso5 && chk ? chk.error || "" : `Type a date as ${pat.placeholder}.`);
+      emit("");
     };
     const openPicker = () => {
       const n = nativeRef.current;
@@ -10205,7 +10322,7 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
     };
     const friendly = friendlyDate(value, locale);
     const showFriendly = !editing && !bad && !!friendly && text2 === formatDateField(value, locale);
-    return /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
       "span",
       { className: "date-field" + (disabled ? " date-field--disabled" : "") + (showFriendly ? " date-field--friendly" : "") },
       /* @__PURE__ */ React.createElement(
@@ -10221,8 +10338,8 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
           placeholder: editing ? pat.placeholder : placeholder || pat.placeholder,
           value: text2,
           disabled,
-          "aria-invalid": bad || void 0,
-          title: bad ? `Type a date as ${pat.placeholder}` : void 0,
+          "aria-invalid": !!bad || void 0,
+          "aria-describedby": [aria["aria-describedby"], bad ? errId : ""].filter(Boolean).join(" ") || void 0,
           onFocus: () => setEditing(true),
           onChange: onText,
           onBlur,
@@ -10249,18 +10366,18 @@ Also pick the best-fitting category from: ${categories.join(", ")}` : ""}` }
           tabIndex: -1,
           "aria-hidden": "true",
           "aria-label": pickerName + " picker",
-          min,
-          max,
+          min: lo,
+          max: hi,
           defaultValue: value || "",
           onChange: (e) => {
-            const iso4 = e.target.value;
-            setText(formatDateField(iso4, locale));
-            setBad(false);
-            emit(iso4);
+            const iso5 = e.target.value;
+            setText(formatDateField(iso5, locale));
+            setBad("");
+            emit(iso5);
           }
         }
       )
-    );
+    ), bad && /* @__PURE__ */ React.createElement("span", { id: errId, className: "field-error-text date-field-err", role: "alert" }, bad));
   }
 
   // src/components/keypad.tsx
@@ -10460,13 +10577,31 @@ ${text2}` }],
     const amountDollars = amountCents == null ? NaN : amountCents / 100;
     const validate = () => {
       const errs = {};
-      if (!f.desc.trim()) errs.desc = "Give it a name.";
+      const name = checkText(f.desc, { label: "Name", max: NAME_MAX });
+      if (!name.ok) errs.desc = f.desc.trim() ? name.error : "Give it a name.";
       if (!f.category) errs.category = "Please select a category.";
       const amt = amountDollars;
       if (isNaN(amt) || amt < 0) errs.amount = /\d\s*[-+*/\u00D7\u00F7\u2212]/.test(f.amount) ? "That sum doesn't work out — check the numbers and signs." : "Enter a valid amount ($0.00 or more).";
+      else if (Math.abs(amountCents) > MONEY_MAX_CENTS) errs.amount = checkMoney(String(amt), { allowZero: true }).error || "That amount is too large.";
+      else if (!isExpression(f.amount) && /\.\d{3,}/.test(String(f.amount))) errs.amount = "Amount can have at most two decimal places.";
       if (amt === 0 && !f.notes.trim()) errs.notes = "A note is required when the amount is $0.00.";
-      if (!f.startDate) errs.startDate = "Date is required.";
-      if (f.repeats && f.recurEnd && f.startDate && f.recurEnd <= f.startDate) errs.recurEnd = "End date must be after start date.";
+      const notes = checkText(f.notes, { label: "Notes", required: false, max: NOTES_MAX });
+      if (!notes.ok) errs.notes = notes.error;
+      const start = checkDate(f.startDate, { label: "Date" });
+      if (!start.ok) errs.startDate = f.startDate ? start.error : "Date is required.";
+      if (f.repeats && f.recurUnit !== "semimonth") {
+        const every = checkNumber(String(f.recurEvery), { label: "Every", min: 1, max: 99 });
+        if (!every.ok) errs.recurEvery = every.error;
+      }
+      if (f.repeats && f.recurEnd) {
+        const end = checkDate(f.recurEnd, { label: "End date", required: false });
+        if (!end.ok) errs.recurEnd = end.error;
+        else if (f.startDate && f.recurEnd <= f.startDate) errs.recurEnd = "End date must be after start date.";
+      }
+      if (showMonthly && f.monthlyAmounts) {
+        const bad = f.monthlyAmounts.findIndex((v) => !checkMoney(String(v ?? 0), { allowZero: true }).ok);
+        if (bad >= 0) errs.monthly = `${MONTHS[bad]}: ${checkMoney(String(f.monthlyAmounts[bad] ?? 0), { label: "the amount", allowZero: true }).error}`;
+      }
       setErrors(errs);
       return !Object.keys(errs).length;
     };
@@ -10520,6 +10655,7 @@ ${text2}` }],
     return /* @__PURE__ */ React.createElement(React.Fragment, null, addedBy && addedBy !== "you" && /* @__PURE__ */ React.createElement("div", { className: "entry-addedby" }, "Added by ", addedBy), !initial && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "entry-nl" }, "Quick add ", /* @__PURE__ */ React.createElement("span", { className: "field-label-note" }, "— type it in words, optional")), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 cf-wrap" }, /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: 400,
         id: "entry-nl",
         className: "field-input flex-grow-220",
         placeholder: "e.g. hydro $180 every second Tuesday",
@@ -10584,6 +10720,7 @@ ${text2}` }],
     )), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-amount" }, "Amount", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement("div", { className: "ef-amount-wrap ef-amount-wrap--" + f.type }, /* @__PURE__ */ React.createElement("span", { className: "ef-amount-sym", "aria-hidden": "true" }, sym), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: 24,
         id: "ef-amount",
         ref: amountRef,
         type: "text",
@@ -10631,6 +10768,7 @@ ${text2}` }],
     ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.amount })), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-desc" }, "Name", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: NAME_MAX,
         id: "ef-desc",
         className: inpCls(errors.desc),
         value: f.desc,
@@ -10733,19 +10871,22 @@ ${text2}` }],
       {
         id: "ef-recur-every",
         type: "number",
-        inputMode: "decimal",
+        inputMode: "numeric",
         min: "1",
         max: "99",
+        step: "1",
         className: inpCls(errors.recurEvery),
+        "aria-invalid": !!errors.recurEvery || void 0,
         value: f.recurEvery,
         onChange: (e) => {
-          const every = parseInt(e.target.value) || 1;
+          if (errors.recurEvery) setErrors((p) => ({ ...p, recurEvery: "" }));
+          const every = Math.min(99, Math.max(1, parseInt(e.target.value) || 1));
           set(
             f.recurUnit === "week" && every > 1 ? { recurEvery: every, recurDays: startWD !== null ? [startWD] : [] } : { recurEvery: every }
           );
         }
       }
-    )), /* @__PURE__ */ React.createElement("div", { style: { gridColumn: f.recurUnit === "semimonth" ? "1 / -1" : "auto" } }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-recur-unit" }, "Period"), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.recurEvery })), /* @__PURE__ */ React.createElement("div", { style: { gridColumn: f.recurUnit === "semimonth" ? "1 / -1" : "auto" } }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-recur-unit" }, "Period"), /* @__PURE__ */ React.createElement(
       "select",
       {
         id: "ef-recur-unit",
@@ -10884,9 +11025,13 @@ ${text2}` }],
             type: "number",
             inputMode: "decimal",
             step: "0.01",
+            min: "0",
+            max: MONEY_INPUT_MAX,
+            "aria-label": `${MONTHS[mi]} amount`,
             className: "month-amt-input",
             value: (f.monthlyAmounts || Array(12).fill(f.amount || 0))[mi] || "",
             onChange: (ev) => {
+              if (errors.monthly) setErrors((p) => ({ ...p, monthly: "" }));
               const ma = [...f.monthlyAmounts || Array(12).fill(parseFloat(f.amount) || 0)];
               ma[mi] = parseFloat(ev.target.value) || 0;
               set({ monthlyAmounts: ma });
@@ -10894,16 +11039,21 @@ ${text2}` }],
           }
         ));
       })
-    ))))), /* @__PURE__ */ React.createElement("div", { className: "mb-16" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-notes" }, "Notes"), /* @__PURE__ */ React.createElement(
+    )), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.monthly })))), /* @__PURE__ */ React.createElement("div", { className: "mb-16" }, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "ef-notes" }, "Notes"), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: NOTES_MAX,
         id: "ef-notes",
-        className: inpCls(false),
+        className: inpCls(errors.notes),
         value: f.notes,
         placeholder: "Optional",
-        onChange: (e) => set({ notes: e.target.value })
+        "aria-invalid": !!errors.notes || void 0,
+        onChange: (e) => {
+          set({ notes: e.target.value });
+          if (errors.notes) setErrors((p) => ({ ...p, notes: "" }));
+        }
       }
-    )), editHasHistory && /* @__PURE__ */ React.createElement("div", { className: "mb-12 ef-applyfrom" }, /* @__PURE__ */ React.createElement("div", { className: lblCls, "aria-hidden": "true" }, "Apply changes from"), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement(FieldError, { msg: errors.notes })), editHasHistory && /* @__PURE__ */ React.createElement("div", { className: "mb-12 ef-applyfrom" }, /* @__PURE__ */ React.createElement("div", { className: lblCls, "aria-hidden": "true" }, "Apply changes from"), /* @__PURE__ */ React.createElement(
       Segmented,
       {
         label: "Apply changes from",
@@ -11291,7 +11441,7 @@ ${text2}` }],
           title: paid ? "Paid — tap to mark unpaid" : onToggleSelect ? "Select to mark paid" : "Mark paid",
           className: "cf-checkbtn budget-card-checkbtn",
           style: {
-            border: paid || selected ? "none" : "1.5px solid var(--border)",
+            border: paid || selected ? "none" : "1.5px solid var(--controlBorder)",
             background: paid ? "var(--greenDk)" : selected ? "var(--primary)" : "transparent"
           }
         },
@@ -11841,7 +11991,7 @@ ${text2}` }],
       else onEnd(choice === "on" ? onDate : defaultEnd);
     };
     const opt = (id, title, sub) => /* @__PURE__ */ React.createElement("label", { className: "rdel-opt" + (choice === id ? " rdel-opt--on" : "") + (id === "all" ? " rdel-opt--danger" : "") }, /* @__PURE__ */ React.createElement("input", { type: "radio", name: "rdel", value: id, checked: choice === id, onChange: () => setChoice(id) }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("span", { className: "rdel-opt-title" }, title), /* @__PURE__ */ React.createElement("span", { className: "rdel-opt-sub" }, sub)));
-    return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "alertdialog", "aria-modal": "true", "aria-label": "End or delete a repeating entry" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card confirm-dialog-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: onCancel }), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-title" }, `“${desc}” repeats`), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-message" }, "It has already been used, so choose what should happen to it."), /* @__PURE__ */ React.createElement("div", { className: "rdel-opts", role: "radiogroup", "aria-label": "What to do" }, opt("today", "End it today", `The last date is ${fmtDate(defaultEnd, null)}. Every earlier date, past years included, is kept.`), opt("on", "End it on…", "Keep it until a date you choose."), choice === "on" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Last date"), /* @__PURE__ */ React.createElement(DateField, { className: "field-input", value: onDate, min: startDate || void 0, onChange: (e) => setOnDate(e.target.value) }), !dateOk && /* @__PURE__ */ React.createElement("span", { className: "error-text-mt6" }, "Pick a date on or after it starts (", fmtDate(startDate, null), ").")), opt("all", "Delete everywhere, including past years", "Removes it from every budget year. Past months will change."), choice === "all" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Type ", /* @__PURE__ */ React.createElement("strong", null, "delete"), " to confirm"), /* @__PURE__ */ React.createElement("input", { className: "field-input", value: typed, onChange: (e) => setTyped(e.target.value), autoComplete: "off" }))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 justify-end mt-16" }, /* @__PURE__ */ React.createElement("button", { onClick: onCancel, className: "cf-btn cf-btn--secondary", autoFocus: true }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: go, disabled: !ready, className: "cf-btn " + (choice === "all" ? "cf-btn--danger-solid" : "cf-btn--primary") }, choice === "all" ? "Delete everywhere" : "End entry"))));
+    return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "alertdialog", "aria-modal": "true", "aria-label": "End or delete a repeating entry" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card confirm-dialog-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: onCancel }), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-title" }, `“${desc}” repeats`), /* @__PURE__ */ React.createElement("div", { className: "confirm-dialog-message" }, "It has already been used, so choose what should happen to it."), /* @__PURE__ */ React.createElement("div", { className: "rdel-opts", role: "radiogroup", "aria-label": "What to do" }, opt("today", "End it today", `The last date is ${fmtDate(defaultEnd, null)}. Every earlier date, past years included, is kept.`), opt("on", "End it on…", "Keep it until a date you choose."), choice === "on" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Last date"), /* @__PURE__ */ React.createElement(DateField, { className: "field-input", value: onDate, min: startDate || void 0, onChange: (e) => setOnDate(e.target.value) }), !dateOk && /* @__PURE__ */ React.createElement("span", { className: "error-text-mt6" }, "Pick a date on or after it starts (", fmtDate(startDate, null), ").")), opt("all", "Delete everywhere, including past years", "Removes it from every budget year. Past months will change."), choice === "all" && /* @__PURE__ */ React.createElement("label", { className: "rdel-sub-field" }, /* @__PURE__ */ React.createElement("span", { className: "txl" }, "Type ", /* @__PURE__ */ React.createElement("strong", null, "delete"), " to confirm"), /* @__PURE__ */ React.createElement("input", { maxLength: NAME_MAX, className: "field-input", value: typed, onChange: (e) => setTyped(e.target.value), autoComplete: "off" }))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 justify-end mt-16" }, /* @__PURE__ */ React.createElement("button", { onClick: onCancel, className: "cf-btn cf-btn--secondary", autoFocus: true }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: go, disabled: !ready, className: "cf-btn " + (choice === "all" ? "cf-btn--danger-solid" : "cf-btn--primary") }, choice === "all" ? "Delete everywhere" : "End entry"))));
   }
   var HELPTIP_SEQ = 0;
   function HelpTip({ text: text2, label = "", align = "start", icon = "?", variant = "" }) {
@@ -12953,7 +13103,7 @@ ${list}` }],
       const arcMeta = { color: archived ? "var(--textLt)" : "var(--textMid)", textDecoration: archived ? "line-through" : "none" };
       switch (col) {
         case "desc":
-          return /* @__PURE__ */ React.createElement("td", { key: col, className: "entries-desc-cell", style: arcText, title: e.desc }, e.desc, archived && /* @__PURE__ */ React.createElement("span", { className: "historical-tag" }, " · historical"));
+          return /* @__PURE__ */ React.createElement("td", { key: col, className: "entries-desc-cell", style: arcText, title: e.desc }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "entry-open-btn", onClick: () => openEdit(e) }, e.desc), archived && /* @__PURE__ */ React.createElement("span", { className: "historical-tag" }, " · historical"));
         case "type":
           return /* @__PURE__ */ React.createElement("td", { key: col, className: "entries-col-type", style: { opacity: archived ? 0.5 : 1 } }, /* @__PURE__ */ React.createElement(
             "span",
@@ -13108,6 +13258,7 @@ ${list}` }],
       ), "All years"), /* @__PURE__ */ React.createElement("div", { className: "entries-search-wrap" }, /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 13, className: "entries-search-icon" }), /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: 200,
           placeholder: `Search ${activeYear} entries…`,
           value: globalSearch,
           onChange: (e) => setGlobalSearch(e.target.value),
@@ -13339,7 +13490,10 @@ ${list}` }],
           textDecoration: archived ? "line-through" : "none"
         };
         const isInc = signedAmount(e) >= 0;
-        return /* @__PURE__ */ React.createElement("div", { key: e.id, onContextMenu: (ev) => openCtx(ev, e), className: "entries-mobile-card" }, /* @__PURE__ */ React.createElement("div", { className: "entries-mobile-card-toprow" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "entries-mobile-desc", style: arcStyle }, e.desc, archived && /* @__PURE__ */ React.createElement("span", { className: "historical-tag" }, " · historical"))), /* @__PURE__ */ React.createElement(
+        return /* @__PURE__ */ React.createElement("div", { key: e.id, onContextMenu: (ev) => openCtx(ev, e), onClick: () => openEdit(e), className: "entries-mobile-card" }, /* @__PURE__ */ React.createElement("div", { className: "entries-mobile-card-toprow" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "entries-mobile-desc", style: arcStyle }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "entry-open-btn", onClick: (ev) => {
+          ev.stopPropagation();
+          openEdit(e);
+        } }, e.desc), archived && /* @__PURE__ */ React.createElement("span", { className: "historical-tag" }, " · historical"))), /* @__PURE__ */ React.createElement(
           "div",
           {
             className: "cf-text-mono-13 entries-mobile-amount",
@@ -13459,8 +13613,8 @@ ${list}` }],
     if (!divergence) return null;
     const when = (() => {
       try {
-        const iso4 = localStorage.getItem("cf_unsaved_since");
-        return iso4 ? new Date(iso4).toLocaleString() : null;
+        const iso5 = localStorage.getItem("cf_unsaved_since");
+        return iso5 ? new Date(iso5).toLocaleString() : null;
       } catch (e) {
         return null;
       }
@@ -13696,9 +13850,9 @@ ${list}` }],
       const days = Math.round((new Date(todayStr()).getTime() - from.getTime()) / 864e5);
       return Number.isFinite(days) && days >= 0 ? days : null;
     })();
-    const parsed = actual.trim() === "" ? null : Number(actual);
-    const valid = parsed !== null && Number.isFinite(parsed);
-    const actualCents = valid ? dollarsToCents(actual) : null;
+    const check = checkMoney(actual, { label: "The balance", allowNegative: true, allowZero: true });
+    const valid = check.ok && check.value !== null;
+    const actualCents = valid ? check.value : null;
     const diff = actualCents !== null ? actualCents - projected : null;
     const driftLine = (() => {
       if (!valid || !diff || !sinceDays) return "";
@@ -13708,7 +13862,7 @@ ${list}` }],
     })();
     const submit = () => {
       if (!valid) {
-        setErr("Enter the balance your bank shows today.");
+        setErr(check.ok ? "Enter the balance your bank shows today." : check.error);
         return;
       }
       if (diff === 0) {
@@ -13725,6 +13879,9 @@ ${list}` }],
         type: "number",
         inputMode: "decimal",
         step: "0.01",
+        min: MONEY_INPUT_MIN,
+        max: MONEY_INPUT_MAX,
+        "aria-invalid": !!err || void 0,
         autoFocus: true,
         className: "field-input field-input--mono" + (err ? " field-error" : ""),
         placeholder: "0.00",
@@ -13760,9 +13917,9 @@ ${list}` }],
   function OccurrenceEditModal({ ev, orig, onSave, onCancel, onReset, onDelete, onEditEntry = null, onSkip = null, apiKey = "", isOffline = false, categories = [] }) {
     const [desc, setDesc] = useState(ev.desc || (orig.desc || ""));
     const plannedCents = ev.plannedAmount !== void 0 ? ev.plannedAmount : ev.amount;
-    const [amount, setAmount] = useState(String(centsToDollars(plannedCents)));
+    const [amount, setAmount] = useState(centsToDollars(plannedCents).toFixed(2));
     const [actualAmount, setActualAmount] = useState(
-      ev.actualAmount !== void 0 ? String(centsToDollars(ev.actualAmount)) : ev.plannedAmount !== void 0 && ev.amount !== ev.plannedAmount ? String(centsToDollars(ev.amount)) : ""
+      ev.actualAmount !== void 0 ? centsToDollars(ev.actualAmount).toFixed(2) : ev.plannedAmount !== void 0 && ev.amount !== ev.plannedAmount ? centsToDollars(ev.amount).toFixed(2) : ""
     );
     const [actualErr, setActualErr] = useState("");
     const [day2, setDay] = useState(String(ev.day));
@@ -13776,6 +13933,8 @@ ${list}` }],
     const [attachment, setAttachment] = useState(ev.attachment || null);
     const [err, setErr] = useState("");
     const [dayErr, setDayErr] = useState("");
+    const [descErr, setDescErr] = useState("");
+    const [notesErr, setNotesErr] = useState("");
     const [paidOpen, setPaidOpen] = useState(() => actualAmount !== "");
     const { members: hhMembers, sessionUser: hhUser } = useContext(HouseholdContext);
     const editedBy = memberName(ev._by, hhMembers, { selfId: hhUser ? hhUser.id : void 0 });
@@ -13800,10 +13959,10 @@ ${list}` }],
         const filled = [];
         if (got.merchant && got.merchant.trim()) {
           setDesc(got.merchant.trim());
-          filled.push("description");
+          filled.push("name");
         }
         if (Number.isFinite(got.total) && got.total > 0) {
-          setAmount(String(got.total));
+          setAmount(got.total.toFixed(2));
           filled.push("amount");
         }
         const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(got.date || "");
@@ -13826,21 +13985,18 @@ ${list}` }],
     const inpCls = (isErr) => "field-input" + (isErr ? " field-error" : "");
     const lblCls = "field-label";
     const save = () => {
-      const rawAmount = Number(amount);
-      if (amount.trim() === "" || isNaN(rawAmount) || rawAmount < 0) {
-        setErr("Enter a valid amount.");
-        return;
-      }
-      let rawActual = null;
-      if (actualAmount.trim() !== "") {
-        rawActual = Number(actualAmount);
-        if (isNaN(rawActual) || rawActual < 0) {
-          setActualErr("Enter a valid actual amount, or leave it blank.");
-          return;
-        }
-      }
+      const name = checkText(desc, { label: "Name", max: NAME_MAX });
+      const sched = checkMoney(amount, { label: "Amount", allowZero: true });
+      const paid = checkMoney(actualAmount, { label: "Amount paid", allowZero: true, required: false });
+      const note = checkText(notes, { label: "Notes", required: false, max: NOTES_MAX });
+      setDescErr(name.ok ? "" : name.error);
+      setErr(sched.ok ? "" : sched.error);
+      setActualErr(paid.ok ? "" : paid.error + " Or leave it blank.");
+      setNotesErr(note.ok ? "" : note.error);
+      if (!name.ok || !sched.ok || !paid.ok || !note.ok) return;
+      const rawActual = paid.value;
       if (dayErr) return;
-      const a = dollarsToCents(amount);
+      const a = sched.value;
       const dNum = parseInt(day2, 10);
       if (isNaN(dNum) || dNum < 1 || dNum > maxDay) {
         setDayErr(`Enter a day between 1 and ${maxDay}.`);
@@ -13850,13 +14006,13 @@ ${list}` }],
       setDayErr("");
       setActualErr("");
       onSave({
-        desc,
+        desc: name.value,
         amount: a,
         month: isNaN(monthNum) ? ev.month : monthNum,
         day: dNum,
-        notes,
+        notes: note.value,
         attachment,
-        actualAmount: rawActual === null ? void 0 : dollarsToCents(actualAmount)
+        actualAmount: rawActual === null ? void 0 : rawActual
       });
     };
     useEffect(() => {
@@ -13884,19 +14040,24 @@ ${list}` }],
       /* @__PURE__ */ React.createElement(
         "div",
         { className: "cf-col cf-gap-14" },
-        /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-desc" }, "Description"), /* @__PURE__ */ React.createElement(
+        /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-desc" }, "Name"), /* @__PURE__ */ React.createElement(
           "input",
           {
+            maxLength: NAME_MAX,
             id: "oem-desc",
             autoFocus: autoFocusOnDesktop(),
-            className: inpCls(false),
+            className: inpCls(!!descErr),
+            "aria-invalid": !!descErr || void 0,
             value: desc,
-            onChange: (e) => setDesc(e.target.value),
+            onChange: (e) => {
+              setDesc(e.target.value);
+              setDescErr("");
+            },
             onKeyDown: (e) => {
               if (e.key === "Enter") save();
             }
           }
-        )),
+        ), descErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, descErr)),
         /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-amount" }, "Amount scheduled", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
           "input",
           {
@@ -13904,6 +14065,9 @@ ${list}` }],
             type: "number",
             inputMode: "decimal",
             step: "0.01",
+            min: "0",
+            max: MONEY_INPUT_MAX,
+            "aria-invalid": !!err || void 0,
             className: inpCls(!!err),
             value: amount,
             onChange: (e) => {
@@ -13933,6 +14097,9 @@ ${list}` }],
             type: "number",
             inputMode: "decimal",
             step: "0.01",
+            min: "0",
+            max: MONEY_INPUT_MAX,
+            "aria-invalid": !!actualErr || void 0,
             placeholder: `Same as scheduled ($${amount || "0.00"})`,
             className: inpCls(!!actualErr),
             value: actualAmount,
@@ -13964,8 +14131,8 @@ ${list}` }],
             min: `${evYear}-01-01`,
             max: `${evYear}-12-31`,
             onChange: (e) => {
-              const iso4 = e.target.value;
-              const mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso4 || "");
+              const iso5 = e.target.value;
+              const mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso5 || "");
               if (!mm) return;
               if (Number(mm[1]) !== evYear) {
                 setDayErr(`Pick a date in ${evYear}. To move it to another year, edit the recurring entry.`);
@@ -13985,15 +14152,20 @@ ${list}` }],
         /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "oem-notes" }, "Notes"), /* @__PURE__ */ React.createElement(
           "input",
           {
+            maxLength: NOTES_MAX,
             id: "oem-notes",
-            className: inpCls(false),
+            className: inpCls(!!notesErr),
             value: notes,
-            onChange: (e) => setNotes(e.target.value),
+            "aria-invalid": !!notesErr || void 0,
+            onChange: (e) => {
+              setNotes(e.target.value);
+              setNotesErr("");
+            },
             onKeyDown: (e) => {
               if (e.key === "Enter") save();
             }
           }
-        )),
+        ), notesErr && /* @__PURE__ */ React.createElement("div", { className: "field-error-text" }, notesErr)),
         /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls }, "Receipt / Photo"), attachment ? /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, /* @__PURE__ */ React.createElement(
           "img",
           {
@@ -14084,7 +14256,12 @@ ${list}` }],
         return ha - hb || a.localeCompare(b);
       });
       const doMove = () => {
-        const cents = dollarsToCents(moveMoney.amount);
+        const amt = checkMoney(moveMoney.amount, { label: "Amount" });
+        if (!amt.ok) {
+          setMoveMoney((m2) => ({ ...m2, err: amt.error }));
+          return;
+        }
+        const cents = amt.value;
         const r = moveTarget(budgetTargets, bKey, moveMoney.from, moveMoney.to, cents);
         if (!r.ok) {
           setMoveMoney((m2) => ({ ...m2, err: r.reason }));
@@ -14114,8 +14291,10 @@ ${list}` }],
           type: "number",
           inputMode: "decimal",
           min: "0",
+          max: MONEY_INPUT_MAX,
           step: "0.01",
           className: "field-input field-input--mono",
+          "aria-invalid": !!moveMoney.err || void 0,
           placeholder: centsToDollars(have).toFixed(2),
           value: moveMoney.amount,
           onChange: (e) => setMoveMoney((m2) => ({ ...m2, amount: e.target.value, err: "" })),
@@ -14132,8 +14311,16 @@ ${list}` }],
       const bKey = `${activeYear || (/* @__PURE__ */ new Date()).getFullYear()}:${monthIdx}`;
       const availCats = !bvaModalData.editCat ? [...categories].sort((a, b) => a.localeCompare(b)).filter((c) => !(c in (budgetTargets[bKey] || {}))) : null;
       const saveBva = () => {
-        const t = dollarsToCents(bvaModalData.target);
-        if (!bvaModalData.cat || t < 0) return;
+        if (!bvaModalData.cat) {
+          setBvaModalData((p) => ({ ...p, err: "Choose a category." }));
+          return;
+        }
+        const chk = checkMoney(bvaModalData.target, { label: "Target", allowZero: true });
+        if (!chk.ok) {
+          setBvaModalData((p) => ({ ...p, err: chk.error }));
+          return;
+        }
+        const t = chk.value;
         setBudgetTargets((prev) => {
           const next = { ...prev, [bKey]: { ...prev[bKey] || {}, [bvaModalData.cat]: t } };
           const ro = { ...prev._rollover || {} };
@@ -14145,32 +14332,37 @@ ${list}` }],
         logActivity("target", `${bvaModalData.editCat ? "Changed" : "Set"} the ${MONTHS[monthIdx]} target for ${bvaModalData.cat} to ${fmt(t)}`);
         setShowBvaModal(false);
       };
-      return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Budget target" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card confirm-dialog-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "modal-title-lg" }, bvaModalData.editCat ? "Edit Budget Target" : "Add Budget Line"), /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-14" }, !bvaModalData.editCat ? /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label" }, "Category", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
+      return /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Budget target" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card confirm-dialog-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "modal-title-lg" }, bvaModalData.editCat ? "Edit Budget Target" : "Add Budget Line"), /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-14" }, !bvaModalData.editCat ? /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "bva-cat" }, "Category", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
         "select",
         {
+          id: "bva-cat",
           autoFocus: autoFocusOnDesktop(),
           value: bvaModalData.cat,
-          onChange: (e) => setBvaModalData((p) => ({ ...p, cat: e.target.value })),
+          onChange: (e) => setBvaModalData((p) => ({ ...p, cat: e.target.value, err: "" })),
           className: "field-input"
         },
         /* @__PURE__ */ React.createElement("option", { value: "" }, "— Select category —"),
         availCats.map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, c))
-      )) : /* @__PURE__ */ React.createElement("div", { className: "txm" }, "Category: ", /* @__PURE__ */ React.createElement("strong", { className: "c-text" }, bvaModalData.editCat)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label" }, "Monthly Budget Target $", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
+      )) : /* @__PURE__ */ React.createElement("div", { className: "txm" }, "Category: ", /* @__PURE__ */ React.createElement("strong", { className: "c-text" }, bvaModalData.editCat)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "bva-target" }, "Monthly Budget Target $", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
         "input",
         {
+          id: "bva-target",
           autoFocus: !!bvaModalData.editCat,
           type: "number",
           inputMode: "decimal",
           min: "0",
+          max: MONEY_INPUT_MAX,
+          step: "0.01",
           placeholder: "e.g. 1500",
           className: "field-input field-input--mono",
+          "aria-invalid": !!bvaModalData.err || void 0,
           value: bvaModalData.target,
-          onChange: (e) => setBvaModalData((p) => ({ ...p, target: e.target.value })),
+          onChange: (e) => setBvaModalData((p) => ({ ...p, target: e.target.value, err: "" })),
           onKeyDown: (e) => {
             if (e.key === "Enter") saveBva();
           }
         }
-      )), /* @__PURE__ */ React.createElement("div", { className: "checkbox-help-row" }, /* @__PURE__ */ React.createElement("label", { className: "rollover-label" }, /* @__PURE__ */ React.createElement(
+      ), bvaModalData.err && /* @__PURE__ */ React.createElement("div", { role: "alert", className: "error-text-mt6" }, bvaModalData.err)), /* @__PURE__ */ React.createElement("div", { className: "checkbox-help-row" }, /* @__PURE__ */ React.createElement("label", { className: "rollover-label" }, /* @__PURE__ */ React.createElement(
         "input",
         {
           type: "checkbox",
@@ -15077,7 +15269,7 @@ ${list}` }],
               title: isDone ? "Paid — click to mark unpaid" : "Select to mark paid",
               className: "cf-checkbtn budget-row-checkbtn",
               style: {
-                border: isDone || selIds.has(ev.id) ? "none" : "1.5px solid var(--border)",
+                border: isDone || selIds.has(ev.id) ? "none" : "1.5px solid var(--controlBorder)",
                 background: isDone ? "var(--greenDk)" : selIds.has(ev.id) ? "var(--primary)" : "transparent"
               }
             },
@@ -16125,12 +16317,14 @@ ${list}` }],
           type: "number",
           inputMode: "decimal",
           step: "0.01",
+          min: "0",
+          max: MONEY_INPUT_MAX,
           "aria-label": `New amount for ${e.desc}`,
           className: "field-input field-input--mono scenario-amt",
           disabled: dropped,
           value: centsToDollars(amt),
           onChange: (ev) => {
-            const v = dollarsToCents(ev.target.value);
+            const v = Math.min(MONEY_MAX_CENTS, Math.max(0, dollarsToCents(ev.target.value)));
             setAdj(v === e.amount ? null : { amount: v });
           }
         }
@@ -16412,6 +16606,16 @@ ${list}` }],
     const [income, setIncome] = useState({ desc: "", amount: "", category: "Income" });
     const [expense, setExpense] = useState({ desc: "", amount: "", category: categories[0] || "" });
     const [done, setDone] = useState(false);
+    const [stepErr, setStepErr] = useState("");
+    const checkPair = (p, what) => {
+      if (!p.desc.trim() && !p.amount.trim()) return { ok: true };
+      const name = checkText(p.desc, { label: "The name", max: NAME_MAX });
+      if (!name.ok) return { ok: false, error: p.amount.trim() ? `Give the ${what} a name, or clear the amount to skip.` : name.error };
+      const amt = checkMoney(p.amount, { label: "The amount" });
+      if (!amt.ok) return { ok: false, error: amt.error };
+      return { ok: true, cents: amt.value, name: name.value };
+    };
+    const wizErr = stepErr && /* @__PURE__ */ React.createElement("div", { role: "alert", className: "field-error-text mt-8" }, stepErr);
     if (done) return null;
     const steps = [
       // Step 0: Opening balance
@@ -16421,8 +16625,16 @@ ${list}` }],
           type: "number",
           inputMode: "decimal",
           placeholder: "e.g. 5000.00",
+          "aria-label": "Current bank balance",
+          min: MONEY_INPUT_MIN,
+          max: MONEY_INPUT_MAX,
+          step: "0.01",
+          "aria-invalid": !!stepErr || void 0,
           value: openBal,
-          onChange: (e) => setOpenBal(e.target.value),
+          onChange: (e) => {
+            setOpenBal(e.target.value);
+            setStepErr("");
+          },
           autoFocus: true,
           className: "wizard-openbal-input"
         }
@@ -16430,22 +16642,34 @@ ${list}` }],
         "button",
         {
           onClick: () => {
-            const v = dollarsToCents(openBal);
-            setYearConfigs((prev) => prev.map((yc, i) => i === 0 ? { ...yc, openingBalance: v } : yc));
+            if (openBal.trim()) {
+              const chk = checkMoney(openBal, { label: "The balance", allowNegative: true, allowZero: true });
+              if (!chk.ok) {
+                setStepErr(chk.error);
+                return;
+              }
+              setYearConfigs((prev) => prev.map((yc, i) => i === 0 ? { ...yc, openingBalance: chk.value } : yc));
+            }
+            setStepErr("");
             setStep(1);
           },
           className: "cf-btn cf-btn--primary wizard-next-btn"
         },
         "Next →"
-      ), /* @__PURE__ */ React.createElement("button", { onClick: () => setDone(true), className: "cf-btn cf-btn--secondary cf-btn--wide" }, "Skip"))),
+      ), /* @__PURE__ */ React.createElement("button", { onClick: () => setDone(true), className: "cf-btn cf-btn--secondary cf-btn--wide" }, "Skip")), wizErr),
       // Step 1: First income
       /* @__PURE__ */ React.createElement("div", { key: "s1" }, /* @__PURE__ */ React.createElement("div", { className: "wizard-step-icon wizard-icon--green" }, /* @__PURE__ */ React.createElement(Icon, { name: "banknote", size: 34 })), /* @__PURE__ */ React.createElement("div", { className: "wizard-step-title" }, "Add your first income"), /* @__PURE__ */ React.createElement("div", { className: "wizard-step-subtitle" }, `What's your main source of income? (e.g. "Payroll")`), /* @__PURE__ */ React.createElement("div", { className: "wizard-field-stack" }, /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: NAME_MAX,
           placeholder: "Description e.g. Payroll",
+          "aria-label": "Income name",
           value: income.desc,
           autoFocus: true,
-          onChange: (e) => setIncome((p) => ({ ...p, desc: e.target.value })),
+          onChange: (e) => {
+            setIncome((p) => ({ ...p, desc: e.target.value }));
+            setStepErr("");
+          },
           className: "wizard-text-input"
         }
       ), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8" }, /* @__PURE__ */ React.createElement("span", { className: "c-textMid" }, moneySymbol()), /* @__PURE__ */ React.createElement(
@@ -16454,19 +16678,35 @@ ${list}` }],
           type: "number",
           inputMode: "decimal",
           placeholder: "Amount",
+          "aria-label": "Income amount, each pay",
+          min: "0",
+          max: MONEY_INPUT_MAX,
+          step: "0.01",
           value: income.amount,
           className: "cf-text-mono-13 wizard-amount-input",
-          onChange: (e) => setIncome((p) => ({ ...p, amount: e.target.value }))
+          onChange: (e) => {
+            setIncome((p) => ({ ...p, amount: e.target.value }));
+            setStepErr("");
+          }
         }
-      ))), /* @__PURE__ */ React.createElement("div", { className: "wizard-btn-row" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setStep(0), className: "cf-btn cf-btn--secondary cf-btn--wide" }, "← Back"), /* @__PURE__ */ React.createElement(
+      ))), /* @__PURE__ */ React.createElement("div", { className: "wizard-btn-row" }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+        setStepErr("");
+        setStep(0);
+      }, className: "cf-btn cf-btn--secondary cf-btn--wide" }, "← Back"), /* @__PURE__ */ React.createElement(
         "button",
         {
           onClick: () => {
-            if (income.desc.trim() && income.amount) {
+            const chk = checkPair(income, "income");
+            if (!chk.ok) {
+              setStepErr(chk.error || "");
+              return;
+            }
+            setStepErr("");
+            if (chk.cents != null) {
               addEntry({
-                desc: income.desc.trim(),
+                desc: chk.name,
                 type: "income",
-                amount: dollarsToCents(income.amount),
+                amount: chk.cents,
                 category: income.category,
                 repeats: true,
                 recurEvery: 1,
@@ -16482,15 +16722,20 @@ ${list}` }],
           className: "cf-btn cf-btn--primary wizard-next-btn"
         },
         income.desc.trim() && income.amount ? "Next →" : "Skip →"
-      ))),
+      )), wizErr),
       // Step 2: First expense
       /* @__PURE__ */ React.createElement("div", { key: "s2" }, /* @__PURE__ */ React.createElement("div", { className: "wizard-step-icon wizard-icon--red" }, /* @__PURE__ */ React.createElement(Icon, { name: "credit-card", size: 34 })), /* @__PURE__ */ React.createElement("div", { className: "wizard-step-title" }, "Add your first expense"), /* @__PURE__ */ React.createElement("div", { className: "wizard-step-subtitle" }, `What's a recurring expense? (e.g. "Mortgage", "Rent")`), /* @__PURE__ */ React.createElement("div", { className: "wizard-field-stack" }, /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: NAME_MAX,
           placeholder: "Description e.g. Mortgage",
+          "aria-label": "Expense name",
           value: expense.desc,
           autoFocus: true,
-          onChange: (e) => setExpense((p) => ({ ...p, desc: e.target.value })),
+          onChange: (e) => {
+            setExpense((p) => ({ ...p, desc: e.target.value }));
+            setStepErr("");
+          },
           className: "wizard-text-input"
         }
       ), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8" }, /* @__PURE__ */ React.createElement("span", { className: "c-textMid" }, moneySymbol()), /* @__PURE__ */ React.createElement(
@@ -16499,27 +16744,44 @@ ${list}` }],
           type: "number",
           inputMode: "decimal",
           placeholder: "Monthly amount",
+          "aria-label": "Expense amount, each month",
+          min: "0",
+          max: MONEY_INPUT_MAX,
+          step: "0.01",
           value: expense.amount,
           className: "cf-text-mono-13 wizard-amount-input",
-          onChange: (e) => setExpense((p) => ({ ...p, amount: e.target.value }))
+          onChange: (e) => {
+            setExpense((p) => ({ ...p, amount: e.target.value }));
+            setStepErr("");
+          }
         }
       )), /* @__PURE__ */ React.createElement(
         "select",
         {
           value: expense.category,
+          "aria-label": "Expense category",
           onChange: (e) => setExpense((p) => ({ ...p, category: e.target.value })),
           className: "wizard-text-input"
         },
         categories.filter((c) => c !== "Income").map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, c))
-      )), /* @__PURE__ */ React.createElement("div", { className: "wizard-btn-row" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setStep(1), className: "cf-btn cf-btn--secondary cf-btn--wide" }, "← Back"), /* @__PURE__ */ React.createElement(
+      )), /* @__PURE__ */ React.createElement("div", { className: "wizard-btn-row" }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+        setStepErr("");
+        setStep(1);
+      }, className: "cf-btn cf-btn--secondary cf-btn--wide" }, "← Back"), /* @__PURE__ */ React.createElement(
         "button",
         {
           onClick: () => {
-            if (expense.desc.trim() && expense.amount) {
+            const chk = checkPair(expense, "expense");
+            if (!chk.ok) {
+              setStepErr(chk.error || "");
+              return;
+            }
+            setStepErr("");
+            if (chk.cents != null) {
               addEntry({
-                desc: expense.desc.trim(),
+                desc: chk.name,
                 type: "expense",
-                amount: dollarsToCents(expense.amount),
+                amount: chk.cents,
                 category: expense.category,
                 repeats: true,
                 recurEvery: 1,
@@ -16536,7 +16798,7 @@ ${list}` }],
           className: "wizard-finish-btn"
         },
         expense.desc.trim() && expense.amount ? "Finish ✓" : "Skip & Finish"
-      )))
+      )), wizErr)
     ];
     return /* @__PURE__ */ React.createElement(Card, { className: "wizard-card" }, /* @__PURE__ */ React.createElement("div", { className: "wizard-dots-row" }, [0, 1, 2].map((i) => /* @__PURE__ */ React.createElement(
       "div",
@@ -16581,8 +16843,8 @@ ${list}` }],
     const CACHE_KEY = `cf_ai_report_v2_${activeYear}`;
     useEffect(() => {
       let alive = true;
-      aiProbeProxy().then((ok) => {
-        if (alive) setProxyReady(ok);
+      aiProbeProxy().then((ok2) => {
+        if (alive) setProxyReady(ok2);
       });
       return () => {
         alive = false;
@@ -17116,7 +17378,7 @@ Fill every field of the response schema. Rules:
         },
         onChange: (e) => {
           const raw = e.target.value.replace(/,/g, "");
-          if (raw === "" || /^\d*\.?\d{0,2}$/.test(raw)) onChange(raw);
+          if (raw === "" || /^\d*\.?\d{0,2}$/.test(raw) && !(parseFloat(raw) * 100 > MONEY_MAX_CENTS)) onChange(raw);
         },
         style
       }
@@ -17311,10 +17573,15 @@ Fill every field of the response schema. Rules:
       setShowDebtForm(true);
     };
     const saveDebtForm = () => {
-      if (!debtFormData.label.trim()) return;
-      const balN = parseFloat(debtFormData.balance);
-      const rateN = parseFloat(debtFormData.rate);
-      const pmtN = parseFloat(debtFormData.payment);
+      const name = checkText(debtFormData.label, { label: "Description", max: NAME_MAX });
+      const bal = checkMoney(debtFormData.balance, { label: "Balance", required: false, allowZero: true });
+      const rate = checkPercent(debtFormData.rate, { label: "Interest rate", required: false });
+      const pmt = checkMoney(debtFormData.payment, { label: "Monthly payment", required: false });
+      const bad = [name, bal, rate, pmt].find((c) => !c.ok);
+      if (bad) {
+        setDebtFormData((p) => ({ ...p, err: bad.error }));
+        return;
+      }
       const { editKey } = debtFormData;
       const formVals = {
         label: debtFormData.label.trim(),
@@ -17322,9 +17589,9 @@ Fill every field of the response schema. Rules:
         // the debts table). They were written as strings of cents, so a
         // debt held a number or a string depending on whether it had been
         // edited here or loaded. "" still means "not filled in yet".
-        balance: isNaN(balN) || balN < 0 ? "" : dollarsToCents(balN),
-        rate: isNaN(rateN) || rateN < 0 ? "" : rateN,
-        payment: isNaN(pmtN) || pmtN < 0 ? "" : dollarsToCents(pmtN)
+        balance: bal.value == null ? "" : bal.value,
+        rate: rate.value == null ? "" : rate.value,
+        payment: pmt.value == null ? "" : pmt.value
       };
       if (editKey) {
         setDebtData((p) => ({ ...p, [editKey]: { ...p[editKey], ...formVals } }));
@@ -17362,15 +17629,22 @@ Fill every field of the response schema. Rules:
     const nw = netWorthSummary({ assets, debtData, cash: nwCash, asOf: todayStr() });
     const blankAsset = { id: null, name: "", kind: "property", value: "", asOf: todayStr(), note: "" };
     const saveAssetForm = () => {
-      const name = (assetForm && assetForm.name || "").trim();
-      if (!name) return;
-      const valN = parseFloat(assetForm.value);
+      const nameC = checkText(assetForm && assetForm.name, { label: "Name", max: NAME_MAX });
+      const valC = checkMoney(assetForm.value, { label: "Value", allowZero: true });
+      const asOfC = checkDate(assetForm.asOf || todayStr(), { label: "The date", max: todayStr(), maxMessage: "The date a value was confirmed can’t be in the future." });
+      const noteC = checkText(assetForm.note, { label: "Note", required: false, max: NOTES_MAX });
+      const bad = [nameC, valC, asOfC, noteC].find((c) => !c.ok);
+      if (bad) {
+        setAssetForm((p) => ({ ...p, err: bad.error }));
+        return;
+      }
+      const name = nameC.value;
       const row = {
         name,
         kind: assetForm.kind || "other",
-        value: Number.isFinite(valN) ? dollarsToCents(valN) : 0,
-        asOf: assetForm.asOf || todayStr(),
-        note: (assetForm.note || "").trim()
+        value: valC.value,
+        asOf: asOfC.value,
+        note: noteC.value
       };
       if (assetForm.id) {
         setAssets((prev) => prev.map((a) => a.id === assetForm.id ? { ...a, ...row } : a));
@@ -17426,12 +17700,13 @@ Fill every field of the response schema. Rules:
       /* @__PURE__ */ React.createElement("div", { className: "modal-card oem-card" }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setShowAssetForm(false) }), /* @__PURE__ */ React.createElement(SectionTitle, null, assetForm.id ? "Edit asset" : "Add asset"), assetField("asset-name", "Name", /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: NAME_MAX,
           id: "asset-name",
           autoFocus: autoFocusOnDesktop(),
           placeholder: "e.g. House",
           value: assetForm.name,
           className: "field-input",
-          onChange: (e) => setAssetForm((p) => ({ ...p, name: e.target.value })),
+          onChange: (e) => setAssetForm((p) => ({ ...p, name: e.target.value, err: "" })),
           onKeyDown: (e) => e.key === "Enter" && saveAssetForm()
         }
       )), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12 mt-12" }, assetField("asset-kind", "Kind", /* @__PURE__ */ React.createElement(
@@ -17446,12 +17721,13 @@ Fill every field of the response schema. Rules:
       )), assetField("asset-value", "Value", /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: 24,
           id: "asset-value",
           inputMode: "decimal",
           placeholder: "0.00",
           value: assetForm.value,
           className: "field-input",
-          onChange: (e) => setAssetForm((p) => ({ ...p, value: e.target.value })),
+          onChange: (e) => setAssetForm((p) => ({ ...p, value: e.target.value, err: "" })),
           onKeyDown: (e) => e.key === "Enter" && saveAssetForm()
         }
       ))), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12 mt-12" }, assetField("asset-asof", "Value confirmed on", /* @__PURE__ */ React.createElement(
@@ -17460,19 +17736,21 @@ Fill every field of the response schema. Rules:
           id: "asset-asof",
           value: assetForm.asOf,
           className: "field-input",
-          onChange: (e) => setAssetForm((p) => ({ ...p, asOf: e.target.value }))
+          max: todayStr(),
+          onChange: (e) => setAssetForm((p) => ({ ...p, asOf: e.target.value, err: "" }))
         }
       )), assetField("asset-note", "Note", /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: NOTES_MAX,
           id: "asset-note",
           placeholder: "optional",
           value: assetForm.note,
           className: "field-input",
-          onChange: (e) => setAssetForm((p) => ({ ...p, note: e.target.value })),
+          onChange: (e) => setAssetForm((p) => ({ ...p, note: e.target.value, err: "" })),
           onKeyDown: (e) => e.key === "Enter" && saveAssetForm()
         }
-      ))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 mt-16 justify-end" }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: () => setShowAssetForm(false) }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary", onClick: saveAssetForm }, "Save")))
+      ))), assetForm.err && /* @__PURE__ */ React.createElement("div", { role: "alert", className: "field-error-text mt-8" }, assetForm.err), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 mt-16 justify-end" }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: () => setShowAssetForm(false) }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary", onClick: saveAssetForm }, "Save")))
     );
     return /* @__PURE__ */ React.createElement(React.Fragment, null, netWorthView, assetFormModal, planSub === "strategy" && (() => {
       const simDebtsAll = allRows.map((row) => {
@@ -17667,11 +17945,12 @@ Fill every field of the response schema. Rules:
       /* @__PURE__ */ React.createElement("div", { className: "modal-card oem-card" }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setShowDebtForm(false) }), /* @__PURE__ */ React.createElement("div", { className: "modal-title-lg" }, debtFormData.editKey ? "Edit Debt" : "Add Debt"), /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-14" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "debt-desc" }, "Description", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: NAME_MAX,
           id: "debt-desc",
           autoFocus: autoFocusOnDesktop(),
           placeholder: "e.g. Personal Loan",
           value: debtFormData.label,
-          onChange: (e) => setDebtFormData((p) => ({ ...p, label: e.target.value })),
+          onChange: (e) => setDebtFormData((p) => ({ ...p, label: e.target.value, err: "" })),
           onKeyDown: (e) => e.key === "Enter" && saveDebtForm(),
           className: "field-input"
         }
@@ -17682,7 +17961,7 @@ Fill every field of the response schema. Rules:
           placeholder: "e.g. 10000",
           value: debtFormData.balance,
           className: "field-input",
-          onChange: (v) => setDebtFormData((p) => ({ ...p, balance: v }))
+          onChange: (v) => setDebtFormData((p) => ({ ...p, balance: v, err: "" }))
         }
       )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "debt-rate" }, "Interest Rate %"), /* @__PURE__ */ React.createElement(
         "input",
@@ -17691,9 +17970,12 @@ Fill every field of the response schema. Rules:
           type: "number",
           inputMode: "decimal",
           placeholder: "e.g. 5.9",
+          min: "0",
+          max: "100",
+          step: "0.001",
           value: debtFormData.rate,
           className: "field-input",
-          onChange: (e) => setDebtFormData((p) => ({ ...p, rate: e.target.value }))
+          onChange: (e) => setDebtFormData((p) => ({ ...p, rate: e.target.value, err: "" }))
         }
       ))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
         FieldLabel,
@@ -17711,7 +17993,7 @@ Fill every field of the response schema. Rules:
           placeholder: "e.g. 500",
           value: debtFormData.payment,
           className: "field-input",
-          onChange: (v) => setDebtFormData((p) => ({ ...p, payment: v }))
+          onChange: (v) => setDebtFormData((p) => ({ ...p, payment: v, err: "" }))
         }
       ), (() => {
         const recurExpenses = entries.filter((e) => e.type === "expense" && e.repeats);
@@ -17744,7 +18026,7 @@ Fill every field of the response schema. Rules:
           /* @__PURE__ */ React.createElement("option", { value: "" }, "— choose an entry —"),
           recurGroups.map((g) => /* @__PURE__ */ React.createElement("option", { key: g.desc, value: g.desc }, g.desc, " (", fmt(g.monthly), "/mo)"))
         ));
-      })())), /* @__PURE__ */ React.createElement("div", { className: "oem-footer-row" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowDebtForm(false), className: "cf-btn cf-btn--secondary" }, "Cancel"), /* @__PURE__ */ React.createElement(
+      })())), debtFormData.err && /* @__PURE__ */ React.createElement("div", { role: "alert", className: "field-error-text mt-8" }, debtFormData.err), /* @__PURE__ */ React.createElement("div", { className: "oem-footer-row" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowDebtForm(false), className: "cf-btn cf-btn--secondary" }, "Cancel"), /* @__PURE__ */ React.createElement(
         "button",
         {
           onClick: saveDebtForm,
@@ -18008,6 +18290,7 @@ Fill every field of the response schema. Rules:
         return /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-14" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: lblCls, htmlFor: "goal-name" }, "Goal name", /* @__PURE__ */ React.createElement("span", { className: "required-mark" }, "*")), /* @__PURE__ */ React.createElement(
           "input",
           {
+            maxLength: NAME_MAX,
             id: "goal-name",
             autoFocus: autoFocusOnDesktop(),
             className: inpCls(goalErrors.name),
@@ -18249,10 +18532,15 @@ Fill every field of the response schema. Rules:
       const saved = dollarsToCents(goalForm.saved);
       const monthly = dollarsToCents(goalForm.monthly);
       if (!name) errs.name = "Name is required.";
+      else if (name.length > NAME_MAX) errs.name = `Keep the name under ${NAME_MAX} characters.`;
       if (isNaN(target) || target <= 0) errs.target = "Enter a target above $0.";
+      else if (target > MONEY_MAX_CENTS) errs.target = "That target is too large.";
       if (saved < 0) errs.saved = "Cannot be negative.";
       if (monthly < 0) errs.monthly = "Cannot be negative.";
-      if (goalForm.targetDate && isNaN((/* @__PURE__ */ new Date(goalForm.targetDate + "T00:00:00")).getTime())) errs.targetDate = "Invalid date.";
+      if (goalForm.targetDate) {
+        const d = checkDate(goalForm.targetDate, { label: "The target date" });
+        if (!d.ok) errs.targetDate = d.error;
+      }
       if (goalForm.payoutEntry && !goalForm.targetDate) errs.targetDate = "Target date is required for a payout expense.";
       setGoalErrors(errs);
       if (Object.keys(errs).length) return;
@@ -19235,6 +19523,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       }, "aria-label": "Close the affordability check" }, "✕")), /* @__PURE__ */ React.createElement("div", { className: "runway-afford-row" }, /* @__PURE__ */ React.createElement("label", { className: "runway-afford-field" }, /* @__PURE__ */ React.createElement("span", { className: "field-label" }, "Amount"), /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: 16,
           className: "field-input field-input--mono",
           inputMode: "decimal",
           placeholder: "e.g. 450",
@@ -20475,31 +20764,39 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       done ? "✓" : n
     );
     const quickAdd = (type = "expense") => window.dispatchEvent(new CustomEvent("cf:quickadd", { detail: { type } }));
+    const obCheck = obDraft === "" ? null : checkMoney(obDraft, { label: "Opening balance", allowNegative: true, allowZero: true });
+    const setOpening = () => {
+      if (!obCheck || !obCheck.ok) return;
+      setYearConfigs((prev) => prev.map((yc) => yc.year === activeYear ? { ...yc, openingBalance: obCheck.value } : yc));
+    };
     const firstRunPanel = entries.length === 0 && /* @__PURE__ */ React.createElement(Card, { className: "firstrun-card" }, /* @__PURE__ */ React.createElement("div", { className: "firstrun-title" }, "Welcome — let's map out your cash flow"), /* @__PURE__ */ React.createElement("div", { className: "firstrun-subtitle" }, "Three quick steps and this dashboard comes to life."), /* @__PURE__ */ React.createElement("div", { className: "cf-col cf-gap-14" }, /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, stepBadge(1, openBal !== 0), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-text" }, /* @__PURE__ */ React.createElement("strong", null, "Set your opening balance"), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-hint" }, "What's in the account today?")), /* @__PURE__ */ React.createElement("span", { className: "cf-row cf-gap-8" }, /* @__PURE__ */ React.createElement(
       "input",
       {
         type: "number",
         inputMode: "decimal",
         placeholder: "e.g. 2500",
+        min: MONEY_INPUT_MIN,
+        max: MONEY_INPUT_MAX,
+        step: "0.01",
+        "aria-invalid": obCheck && !obCheck.ok || void 0,
+        "aria-describedby": obCheck && !obCheck.ok ? "firstrun-ob-err" : void 0,
         value: obDraft,
         onChange: (e) => setObDraft(e.target.value),
         "aria-label": "Opening balance",
         className: "field-input field-input--mono firstrun-ob-input",
         onKeyDown: (e) => {
-          if (e.key === "Enter" && obDraft !== "") {
-            setYearConfigs((prev) => prev.map((yc) => yc.year === activeYear ? { ...yc, openingBalance: dollarsToCents(obDraft) } : yc));
-          }
+          if (e.key === "Enter") setOpening();
         }
       }
     ), /* @__PURE__ */ React.createElement(
       "button",
       {
         className: "cf-btn cf-btn--secondary cf-btn--md",
-        disabled: obDraft === "",
-        onClick: () => setYearConfigs((prev) => prev.map((yc) => yc.year === activeYear ? { ...yc, openingBalance: dollarsToCents(obDraft) } : yc))
+        disabled: !obCheck || !obCheck.ok,
+        onClick: setOpening
       },
       openBal !== 0 ? "Update" : "Set"
-    ))), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, stepBadge(2, false), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-text" }, /* @__PURE__ */ React.createElement("strong", null, "Add your income"), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-hint" }, "Paycheques and anything else that comes in, with how often")), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--md", onClick: () => quickAdd("income") }, "+ Add income")), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, stepBadge(3, false), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-text" }, /* @__PURE__ */ React.createElement("strong", null, "Add your bills"), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-hint" }, "Rent, utilities, loans — recurring entries fill the whole year")), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--md", onClick: () => quickAdd("expense") }, "+ Add bills"))), /* @__PURE__ */ React.createElement("div", { className: "firstrun-footer" }, /* @__PURE__ */ React.createElement("span", { className: "firstrun-footer-text" }, "Just looking around? Load clearly-marked fictional data — one tap removes it again."), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--md", onClick: loadSampleData }, "Load sample data")));
+    )), obCheck && !obCheck.ok && /* @__PURE__ */ React.createElement("span", { id: "firstrun-ob-err", className: "field-error-text" }, obCheck.error)), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, stepBadge(2, false), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-text" }, /* @__PURE__ */ React.createElement("strong", null, "Add your income"), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-hint" }, "Paycheques and anything else that comes in, with how often")), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--md", onClick: () => quickAdd("income") }, "+ Add income")), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-12 cf-wrap" }, stepBadge(3, false), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-text" }, /* @__PURE__ */ React.createElement("strong", null, "Add your bills"), /* @__PURE__ */ React.createElement("span", { className: "firstrun-step-hint" }, "Rent, utilities, loans — recurring entries fill the whole year")), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary cf-btn--md", onClick: () => quickAdd("expense") }, "+ Add bills"))), /* @__PURE__ */ React.createElement("div", { className: "firstrun-footer" }, /* @__PURE__ */ React.createElement("span", { className: "firstrun-footer-text" }, "Just looking around? Load clearly-marked fictional data — one tap removes it again."), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--md", onClick: loadSampleData }, "Load sample data")));
     return /* @__PURE__ */ React.createElement(
       "div",
       { className: "cf-page dash-wrap dash-page" },
@@ -20847,7 +21144,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["Add your recurring entries", "Pay, rent or mortgage, loan payments, utilities, subscriptions. Recurring entries fill the whole year from one definition."],
           ["Set an alert threshold", "Settings → Alert Threshold. Balances below it are flagged amber on Today, in the Curve and in the Flow grid; below zero is red."]
         ] },
-        { shot: ["settings-years", "You → Budget Years. The opening balance sits on the first year in the list; later years say what they carry forward from."] },
+        { shot: ["settings-years", "Settings → Budget years. The opening balance sits on the first year in the list; later years say what they carry forward from."] },
         { p: "Everything is stored on your device first. If the app is configured with a Supabase project, your household's data also syncs to the cloud and to other devices signed in to the same household." }
       ]
     },
@@ -20858,11 +21155,11 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { p: "The seven things people actually do, in order, with the screen each step happens on. The sections after this one are the reference: what every view and setting does." },
         { sub: "1. Set up your first budget" },
         { steps: [
-          ["Open You → Budget Years", "The avatar at the top right opens the menu; Settings is in it. That is where it lives at every width — the phone's bottom bar carries the four destinations and the + Add button, not Settings."],
+          ["Open Settings → Budget years", "The avatar at the top right opens the menu; Settings is in it. That is where it lives at every width — the phone's bottom bar carries the four destinations and the + Add button, not Settings."],
           ["Type your opening balance", "What is in the account today. It goes on the first year in the list — every later year carries forward from the one before it, so you enter this once and never again."],
           ["Add your income", "Flow → Entries → + Add Entry. Start with pay: choose Income, enter the amount of one paycheque, and set how often it repeats."],
           ["Add the bills you already know", "Rent or mortgage, loans, utilities, subscriptions. One entry each, with its own schedule — a monthly bill entered once fills the whole year."],
-          ["Set an alert threshold", "You → Alert Threshold. Any projected balance below it is flagged amber; below zero is red. Pick the number that would actually worry you."]
+          ["Set an alert threshold", "Settings → Alert threshold. Any projected balance below it is flagged amber; below zero is red. Pick the number that would actually worry you."]
         ] },
         { p: "That is enough for a working forecast. Today will now show a balance for any date in the year." },
         { sub: "2. Add a recurring bill" },
@@ -20882,7 +21179,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["Paid a different amount?", "Leave it blank and the occurrence counts as paid exactly as scheduled. Fill it in and your running balance and Envelopes use the real figure."],
           ["Save", "Only that date changes. The entry still says what you expect to pay, so next month is unaffected."]
         ] },
-        { p: "You → Audit lists the twenty most recent overrides, each with a one-click revert, if you want to check or undo what has been changed. In a household with more than one member each one names who made it, and the occurrence editor says so too — so “who moved the rent to the 3rd?” has an answer. Entries carry their author the same way; open one and the form says who added it. Changes made before this existed have no author recorded and simply show nothing." },
+        { p: "Settings → Activity → Edited dates lists the twenty most recent overrides, each with a one-click revert, if you want to check or undo what has been changed. In a household with more than one member each one names who made it, and the occurrence editor says so too — so “who moved the rent to the 3rd?” has an answer. Entries carry their author the same way; open one and the form says who added it. Changes made before this existed have no author recorded and simply show nothing." },
         { sub: "4. Change or skip a single date" },
         { p: "Right-click a row in the budget grid — long-press on touch, or use the ⋮ button at the end of the row — to open the row menu. Every option on it affects one date except Edit recurring entry and Delete entry, which affect all of them." },
         { shot: ["row-menu", "The row menu. Everything above the divider is about this one date."] },
@@ -20904,7 +21201,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { sub: "6. Roll into next year" },
         { p: "Recurring entries without an end date flow into a new year on their own. What needs carrying over is everything else — and one button does all of it." },
         { steps: [
-          ["Add the year", "You → Budget Years → + Add <year>, or the + Add <year> pill at the end of the month strip once you are in November or December. Both do exactly the same work."],
+          ["Add the year", "Settings → Budget years → + Add <year>, or the + Add <year> pill at the end of the month strip once you are in November or December. Both do exactly the same work."],
           ["Check what it says it did", "It reports the budget targets copied, the one-time entries brought forward, the modified occurrences carried over, and the occurrences it mirrored last year's amount pattern onto."],
           ["Fill in the gaps and re-run it if you like", "Copy → <year> on the earlier year syncs anything you have added since. It is safe to press repeatedly: it only ever adds what is missing, and never touches anything you have already edited in the new year."]
         ] },
@@ -20912,11 +21209,11 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         { sub: "7. Back up, and restore" },
         { p: "Export a backup before anything you are unsure about. The app reminds you every 30 days." },
         { steps: [
-          ["You → Data Backup & Restore → Export Backup", "Saves a dated CashFlow_Backup_YYYY-MM-DD.json holding everything the app stores for your household — entries, per-date edits, targets, goals, debts, assets, categories, holidays and receipt photos."],
+          ["Settings → Backup & restore → Export Backup", "Saves a dated CashFlow_Backup_YYYY-MM-DD.json holding everything the app stores for your household — entries, per-date edits, targets, goals, debts, assets, categories, holidays and receipt photos."],
           ["Keep it somewhere that isn't this device", "That is the point of it."],
           ["To restore, choose Import Backup", "Pick the file, read what the confirmation says, and confirm."]
         ] },
-        { shot: ["settings-backup", "You → Data Backup & Restore."] },
+        { shot: ["settings-backup", "Settings → Backup & restore."] },
         { p: "Restoring replaces everything with what is in the file, and anything the file doesn't carry goes back to its default — which is why it asks first. The toast that follows offers one undo, for the few seconds it is up; after that the only way back is another backup." },
         { p: "Signed in, the server keeps backups of its own as well: a copy of the household every night it has changed, the last 30 of them, under Server backups on the same page. Restore on any of them works the same way as a file — it asks first, and offers the one undo. Back up now takes a copy straight away, before something you are unsure about. Receipt photos are kept separately and are not part of these copies." }
       ]
@@ -20991,9 +21288,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ["Entries", "The master list of entry definitions. Filter by type, category, schedule, status or date range, sort any column, and search descriptions, notes, categories and amounts. Tick rows to move several to another category at once, or delete them together — both offer a single undo for the whole selection."]
         ] },
         { sub: "Accounts" },
-        { p: "A household’s money lives in more than one place, so every entry belongs to an account — chequing, savings, a credit card, cash. Add and name them under You → Accounts. A credit card is an ordinary account here whose balance simply runs below zero; there is no separate arithmetic for it." },
+        { p: "A household’s money lives in more than one place, so every entry belongs to an account — chequing, savings, a credit card, cash. Add and name them under Settings → Accounts. A credit card is an ordinary account here whose balance simply runs below zero; there is no separate arithmetic for it." },
         { p: "Every view adds all of them together unless you narrow it with the Account picker above the budget, which appears once you have more than one. Narrowing recomputes the running balance from that account’s own share of the year’s opening balance, over only its own events." },
-        { p: "There is one opening balance, set per budget year under You → Budget Years. Each account after the first says how much of it is sitting there, and the first account takes the remainder — so the shares always add up to the one figure you set, and saying “my savings opened with $10,000” moves $10,000 of the household’s opening balance into savings rather than conjuring it." },
+        { p: "There is one opening balance, set per budget year under Settings → Budget years. Each account after the first says how much of it is sitting there, and the first account takes the remainder — so the shares always add up to the one figure you set, and saying “my savings opened with $10,000” moves $10,000 of the household’s opening balance into savings rather than conjuring it." },
         { p: "A transfer can now name a second account, which makes it one entry and two movements: out of the first, into the second. Each account’s balance changes and the household’s total does not, which is what a transfer between your own accounts actually does. A transfer with no destination keeps its old meaning — money leaving or arriving from outside the accounts you track." },
         { p: "Removing an account never removes money: the entries filed under it move back to your first account, unchanged." },
         { sub: "Searching" },
@@ -21097,7 +21394,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     },
     {
       id: "help-settings",
-      title: "You — settings reference",
+      title: "Settings reference",
       blocks: [
         { sub: "General" },
         { defs: [
@@ -21133,7 +21430,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       blocks: [
         { p: "Shortcuts work whenever you are not typing in a field — except ⌘K, which works anywhere." },
         { keys: [
-          ["⌘K / Ctrl+K", "Command palette: go to any page or Settings page, add an entry, switch year, export a backup, or find an entry by name"],
+          ["⌘K / Ctrl+K", "Command palette: go to any page or Settings page, add an entry, switch year, export the year's ledger as a spreadsheet (CSV) or a backup, or find an entry by name"],
           ["1–5", "Switch tabs, in order (5 is Reports)"],
           ["D / B / E / P / A / S", "Today · Flow · Envelopes · Plan · Insights · You"],
           ["F / R", "Flow → Curve · Entries"],
@@ -21210,8 +21507,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const [shared, setShared] = useState(null);
     useEffect(() => {
       let live = true;
-      aiProbeProxy().then((ok) => {
-        if (live) setShared(ok);
+      aiProbeProxy().then((ok2) => {
+        if (live) setShared(ok2);
       });
       return () => {
         live = false;
@@ -21239,6 +21536,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       ), ". It is used instead of shared AI, and billed to your account."), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-10 cf-wrap" }, /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: 512,
           type: showAiKey ? "text" : "password",
           "aria-label": "Anthropic API Key",
           value: aiApiKey,
@@ -22058,9 +22356,10 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           inputMode: "decimal",
           step: "100",
           min: "0",
+          max: MONEY_INPUT_MAX,
           className: "settings-input w-120",
           value: centsToDollars(alertThreshold),
-          onChange: (e) => setAlertThreshold(Math.max(0, dollarsToCents(e.target.value)))
+          onChange: (e) => setAlertThreshold(clampCents(dollarsToCents(e.target.value), false))
         }
       )))
     );
@@ -22291,6 +22590,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     )), /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement(FieldLabel, { htmlFor: "holiday-name" }, "Name"), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: NAME_MAX,
         id: "holiday-name",
         className: "field-input",
         placeholder: "e.g. Family Day",
@@ -22422,10 +22722,12 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
               type: "number",
               inputMode: "decimal",
               step: "0.01",
+              min: MONEY_INPUT_MIN,
+              max: MONEY_INPUT_MAX,
               className: "cf-text-mono-13 openbal-input",
               "aria-label": `Opening balance for ${yc.year}`,
               value: centsToDollars(yc.openingBalance),
-              onChange: (e) => updateOpenBal(yc.year, dollarsToCents(e.target.value))
+              onChange: (e) => updateOpenBal(yc.year, clampCents(dollarsToCents(e.target.value)))
             }
           )),
           sortedYears[0].year !== yc.year && /* @__PURE__ */ React.createElement("span", { className: "txl flex-1" }, "Carries forward from ", sortedYears[sortedYears.indexOf(yc) - 1]?.year),
@@ -22526,9 +22828,10 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         },
         "Accounts"
       ),
-      /* @__PURE__ */ React.createElement("div", { className: "mb-14" }, accounts.map((a, i) => /* @__PURE__ */ React.createElement("div", { key: a.id, className: "account-row" }, /* @__PURE__ */ React.createElement(
+      /* @__PURE__ */ React.createElement("div", { className: "mb-14" }, accounts.map((a, i) => /* @__PURE__ */ React.createElement("div", { key: a.id, className: "account-row" }, /* @__PURE__ */ React.createElement("label", { className: "account-field account-field--name" }, /* @__PURE__ */ React.createElement("span", { className: "account-field-label" }, "Name"), /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: NAME_MAX,
           "aria-label": `Name of account ${i + 1}`,
           className: "field-input account-name",
           value: a.name,
@@ -22542,7 +22845,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
             if (was !== void 0 && was !== e.target.value) logActivity("account", `Renamed the account ${was} to ${e.target.value}`);
           }
         }
-      ), /* @__PURE__ */ React.createElement(
+      )), /* @__PURE__ */ React.createElement("label", { className: "account-field account-field--kind" }, /* @__PURE__ */ React.createElement("span", { className: "account-field-label" }, "Type"), /* @__PURE__ */ React.createElement(
         "select",
         {
           "aria-label": `Kind of ${a.name}`,
@@ -22551,24 +22854,26 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           onChange: (e) => setAccounts((prev) => prev.map((x) => x.id === a.id ? { ...x, kind: e.target.value } : x))
         },
         ACCOUNT_KINDS.map((k) => /* @__PURE__ */ React.createElement("option", { key: k.id, value: k.id }, k.label))
-      ), i === 0 ? /* @__PURE__ */ React.createElement("span", { className: "txl account-opening-note" }, "Opens with the rest — ", /* @__PURE__ */ React.createElement("strong", { className: "cf-text-mono-13" }, fmt(openingShares[a.id] || 0))) : /* @__PURE__ */ React.createElement(
-        "span",
+      )), i === 0 ? /* @__PURE__ */ React.createElement("span", { className: "account-field account-field--opening" }, /* @__PURE__ */ React.createElement("span", { className: "account-field-label" }, "Opening balance"), /* @__PURE__ */ React.createElement("span", { className: "txl account-opening-note" }, "The rest — ", /* @__PURE__ */ React.createElement("strong", { className: "cf-text-mono-13" }, fmt(openingShares[a.id] || 0)))) : /* @__PURE__ */ React.createElement(
+        "label",
         {
-          className: "cf-row cf-gap-6"
+          className: "account-field account-field--opening"
         },
-        /* @__PURE__ */ React.createElement("span", { className: "dollar-sm" }, moneySymbol()),
-        /* @__PURE__ */ React.createElement(
+        /* @__PURE__ */ React.createElement("span", { className: "account-field-label" }, "Opening balance"),
+        /* @__PURE__ */ React.createElement("span", { className: "cf-row cf-gap-6" }, /* @__PURE__ */ React.createElement("span", { className: "dollar-sm" }, moneySymbol()), /* @__PURE__ */ React.createElement(
           "input",
           {
             type: "number",
             inputMode: "decimal",
             step: "0.01",
+            min: MONEY_INPUT_MIN,
+            max: MONEY_INPUT_MAX,
             "aria-label": `Opening balance of ${a.name}`,
             className: "field-input field-input--mono account-opening",
             value: centsToDollars(Number.isFinite(a.opening) ? a.opening : 0),
-            onChange: (e) => setAccounts((prev) => prev.map((x) => x.id === a.id ? { ...x, opening: dollarsToCents(e.target.value) } : x))
+            onChange: (e) => setAccounts((prev) => prev.map((x) => x.id === a.id ? { ...x, opening: clampCents(dollarsToCents(e.target.value)) } : x))
           }
-        )
+        ))
       ), accounts.length > 1 && i > 0 && /* @__PURE__ */ React.createElement(
         "button",
         {
@@ -22672,6 +22977,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           /* @__PURE__ */ React.createElement(
             "input",
             {
+              maxLength: NAME_MAX,
               className: "settings-input flex-1",
               value: editVal,
               onChange: (e) => setEditVal(e.target.value),
@@ -22783,6 +23089,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       ), /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: NAME_MAX,
           className: "settings-input flex-1",
           value: newCat,
           "aria-label": "New category name",
@@ -23179,6 +23486,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         return /* @__PURE__ */ React.createElement("div", { key: m2.user_id, className: "member-row" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1-minw160" }, isEditing ? /* @__PURE__ */ React.createElement(
           "input",
           {
+            maxLength: NAME_MAX,
             autoFocus: true,
             "aria-label": "Member name",
             className: "field-input member-edit-input",
@@ -23817,6 +24125,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       /* @__PURE__ */ React.createElement("div", { className: "mb-16" }, /* @__PURE__ */ React.createElement("label", { className: "auth-field-label" }, "Email address"), /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: 254,
           type: "email",
           autoComplete: "email",
           autoFocus: mode === "forgot",
@@ -23839,6 +24148,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       mode !== "forgot" && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "auth-field-label" }, "Password"), /* @__PURE__ */ React.createElement("div", { className: "relative" }, /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: 256,
           id: "pw-input",
           type: showPw ? "text" : "password",
           autoComplete: mode === "signin" ? "current-password" : "new-password",
@@ -23959,6 +24269,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     )) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "auth-field-label" }, "Password"), /* @__PURE__ */ React.createElement("div", { className: "relative mb-14" }, /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: 256,
         type: showPw ? "text" : "password",
         autoFocus: true,
         autoComplete: "current-password",
@@ -24045,6 +24356,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     ), /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "hh-name" }, "Your name"), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: NAME_MAX,
         id: "hh-name",
         type: "text",
         className: "field-input field-input--lg",
@@ -24058,6 +24370,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     )), mode === "join" && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "hh-code" }, "Invite code"), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: 64,
         id: "hh-code",
         type: "text",
         className: "field-input field-input--lg field-input--mono field-input--spaced",
@@ -25811,7 +26124,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           ]
         });
       }
-      if (showBackupNudge) {
+      if (showBackupNudge && (tab === "today" || tab === "you")) {
         out.push({
           id: "backup",
           tone: "warn",
@@ -26109,6 +26422,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-help-born" }, "Never contributed? Year of birth"), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8" }, /* @__PURE__ */ React.createElement(
           "input",
           {
+            maxLength: 4,
             id: "tax-help-born",
             className: "field-input tax-help-input",
             inputMode: "numeric",
@@ -26183,6 +26497,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     } }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setForm(null) }), /* @__PURE__ */ React.createElement(SectionTitle, null, form.id ? "Edit room" : "Add room"), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-owner" }, "Whose"), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: NAME_MAX,
         id: "tax-owner",
         className: "field-input",
         list: "tax-owner-names",
@@ -26194,6 +26509,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     ), /* @__PURE__ */ React.createElement("datalist", { id: "tax-owner-names" }, memberNames.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n })))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-kind" }, "Account"), /* @__PURE__ */ React.createElement("select", { id: "tax-kind", className: "field-input", value: form.kind, onChange: (e) => setForm((f) => ({ ...f, kind: e.target.value })) }, TAX_ACCOUNT_KINDS.map((k) => /* @__PURE__ */ React.createElement("option", { key: k.id, value: k.id, title: k.long }, k.label))))), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12 mt-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-year" }, "Year"), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: 4,
         id: "tax-year",
         className: "field-input",
         inputMode: "numeric",
@@ -26203,6 +26519,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-room" }, "Room for the year"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "tax-room", className: "field-input", placeholder: "0", value: form.room, onChange: (v) => setForm((f) => ({ ...f, room: v })) }))), /* @__PURE__ */ React.createElement("div", { className: "tax-helper mt-12" }, helperLine), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12 mt-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-contributed" }, "Put in outside the budget"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "tax-contributed", className: "field-input", placeholder: "0", value: form.contributed, onChange: (v) => setForm((f) => ({ ...f, contributed: v })) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-category" }, "Budget category for contributions"), /* @__PURE__ */ React.createElement("select", { id: "tax-category", className: "field-input", value: form.category, onChange: (e) => setForm((f) => ({ ...f, category: e.target.value })) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "None"), categories.map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, c))))), /* @__PURE__ */ React.createElement("div", { className: "mt-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "tax-note" }, "Note"), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: NOTES_MAX,
         id: "tax-note",
         className: "field-input",
         placeholder: `optional — e.g. from the ${parseInt(form.year, 10) - 1 || ""} Notice of Assessment`,
@@ -26460,8 +26777,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const inputRef = useRef(null);
     useEffect(() => {
       let alive = true;
-      aiProbeProxy().then((ok) => {
-        if (alive) setProxyReady(ok);
+      aiProbeProxy().then((ok2) => {
+        if (alive) setProxyReady(ok2);
       });
       const focus = () => inputRef.current && inputRef.current.focus();
       window.addEventListener("cf:ask-focus", focus);
@@ -26516,7 +26833,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         ref: inputRef,
         className: "field-input ask-input",
         "aria-label": "Ask a question about your budget",
-        placeholder: turns.length ? "Ask a follow-up…" : "e.g. Can we afford $2,000 in March?",
+        placeholder: turns.length ? "Ask a follow-up…" : "Ask about your budget…",
         value: q,
         maxLength: 400,
         disabled: busy,
@@ -26816,6 +27133,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       return /* @__PURE__ */ React.createElement("div", { className: "rin-item", key: item.id, "data-testid": "receipt-item" }, /* @__PURE__ */ React.createElement("img", { className: "rin-thumb", src: item.dataUrl, alt: "Receipt photo" }), /* @__PURE__ */ React.createElement("div", { className: "rin-body" }, /* @__PURE__ */ React.createElement("div", { className: "rin-fields" }, /* @__PURE__ */ React.createElement("div", { className: "rin-field rin-field--wide" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: `rin-d-${item.id}` }, "What"), /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: NAME_MAX,
           id: `rin-d-${item.id}`,
           className: "field-input",
           placeholder: "Store or payee",
@@ -26870,6 +27188,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     if (!item) return "Nothing to save.";
     const amount = Math.round(Number(item.amount) || 0);
     if (!(amount > 0)) return "Enter an amount.";
+    if (amount > MONEY_MAX_CENTS) return "That amount is too large.";
     if (!norm2(item.paidBy)) return item.kind === "settle" ? "Say who paid." : "Say who paid for it.";
     const shares = Array.isArray(item.shares) ? item.shares.filter((s) => s && norm2(s.person)) : [];
     if (!shares.length) return item.kind === "settle" ? "Say who it was paid to." : "Split it between at least one person.";
@@ -26881,7 +27200,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     if (shares.some((s) => !(Number(s.amount) >= 0))) return "A share can't be negative.";
     const sum = shares.reduce((s, x) => s + Math.round(Number(x.amount) || 0), 0);
     if (sum !== amount) return `The shares add up to ${(sum / 100).toFixed(2)}, not ${(amount / 100).toFixed(2)}.`;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.date || ""))) return "Enter a date.";
+    if (!checkDate(item.date, { required: true }).ok) return "Enter a real date.";
     return "";
   }
   function balances(items) {
@@ -27116,6 +27435,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     } }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setForm(null) }), /* @__PURE__ */ React.createElement(SectionTitle, null, form.id ? "Edit shared cost" : "Add shared cost"), !form.id && recent.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "mb-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-from" }, "Start from a budget payment"), /* @__PURE__ */ React.createElement("select", { id: "sh-from", className: "field-input", value: form.occurrenceId, onChange: (e) => fillFrom(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "—"), recent.map((ev) => /* @__PURE__ */ React.createElement("option", { key: ev.id, value: ev.id }, `${ev.desc} · ${humanShortDate(`${ev.date.getFullYear()}-${String(ev.date.getMonth() + 1).padStart(2, "0")}-${String(ev.date.getDate()).padStart(2, "0")}`)} · ${fmt(ev.amount)}`)))), /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-desc" }, "What for"), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: NAME_MAX,
         id: "sh-desc",
         className: "field-input",
         placeholder: "e.g. Groceries",
@@ -27126,6 +27446,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     ), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12 mt-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-amount" }, "Amount"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "sh-amount", className: "field-input", placeholder: "0", value: form.amount, onChange: (v) => setForm((f) => ({ ...f, amount: v })) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-date" }, "Date"), /* @__PURE__ */ React.createElement(DateField, { id: "sh-date", className: "field-input", value: form.date, onChange: (e) => setForm((f) => ({ ...f, date: e.target.value })) }))), /* @__PURE__ */ React.createElement("div", { className: "mt-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-paid" }, "Paid by"), /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: NAME_MAX,
         id: "sh-paid",
         className: "field-input",
         list: "sh-people",
@@ -27158,6 +27479,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       ), form.mode === "percent" && form.with[p] && /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: 8,
           className: "field-input shared-split-input",
           inputMode: "decimal",
           "aria-label": `Percent for ${p}`,
@@ -27169,6 +27491,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     }), /* @__PURE__ */ React.createElement("div", { className: "shared-split-add" }, /* @__PURE__ */ React.createElement(
       "input",
       {
+        maxLength: NAME_MAX,
         className: "field-input",
         placeholder: "Add someone",
         "aria-label": "Add someone to the split",
@@ -27181,7 +27504,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           }
         }
       }
-    ), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact", onClick: addPerson, disabled: !newPerson.trim() }, "Add")), formAmount > 0 && form.mode !== "equal" && previewSum !== formAmount && /* @__PURE__ */ React.createElement("div", { className: "hint", "data-tone": "warn" }, `${fmt(previewSum)} of ${fmt(formAmount)} assigned${previewSum < formAmount ? ` — ${fmt(formAmount - previewSum)} to go` : ""}.`))), /* @__PURE__ */ React.createElement("div", { className: "mt-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-note" }, "Note"), /* @__PURE__ */ React.createElement("input", { id: "sh-note", className: "field-input", placeholder: "optional", value: form.note, onChange: (e) => setForm((f) => ({ ...f, note: e.target.value })) })), err && /* @__PURE__ */ React.createElement("div", { className: "form-err-text mt-8", role: "alert" }, err), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 mt-16 justify-end" }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: () => setForm(null) }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary", onClick: saveForm }, "Save"))));
+    ), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary cf-btn--compact", onClick: addPerson, disabled: !newPerson.trim() }, "Add")), formAmount > 0 && form.mode !== "equal" && previewSum !== formAmount && /* @__PURE__ */ React.createElement("div", { className: "hint", "data-tone": "warn" }, `${fmt(previewSum)} of ${fmt(formAmount)} assigned${previewSum < formAmount ? ` — ${fmt(formAmount - previewSum)} to go` : ""}.`))), /* @__PURE__ */ React.createElement("div", { className: "mt-12" }, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "sh-note" }, "Note"), /* @__PURE__ */ React.createElement("input", { maxLength: NOTES_MAX, id: "sh-note", className: "field-input", placeholder: "optional", value: form.note, onChange: (e) => setForm((f) => ({ ...f, note: e.target.value })) })), err && /* @__PURE__ */ React.createElement("div", { className: "form-err-text mt-8", role: "alert" }, err), /* @__PURE__ */ React.createElement("div", { className: "cf-row cf-gap-8 mt-16 justify-end" }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: () => setForm(null) }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary", onClick: saveForm }, "Save"))));
     const settleModal = settle && /* @__PURE__ */ React.createElement("div", { className: "modal-overlay", role: "dialog", "aria-modal": "true", "aria-label": "Settle up" }, /* @__PURE__ */ React.createElement("div", { className: "modal-card modal-card-360", onClick: (e) => e.stopPropagation(), onKeyDown: (e) => {
       if (e.key === "Escape") setSettle(null);
     } }, /* @__PURE__ */ React.createElement(SheetHandle, { onDismiss: () => setSettle(null) }), /* @__PURE__ */ React.createElement("div", { className: "fundform-title" }, "Settle up"), /* @__PURE__ */ React.createElement("div", { className: "fundform-subtitle" }, `${settle.from} pays ${settle.to}`), /* @__PURE__ */ React.createElement("div", { className: "grid-2-12" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "st-amount" }, "Amount"), /* @__PURE__ */ React.createElement(MoneyInput, { id: "st-amount", className: "field-input", value: settle.amount, onChange: (v) => setSettle((s) => ({ ...s, amount: v })) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "field-label", htmlFor: "st-date" }, "Date"), /* @__PURE__ */ React.createElement(DateField, { id: "st-date", className: "field-input", value: settle.date, onChange: (e) => setSettle((s) => ({ ...s, date: e.target.value })) }))), err && /* @__PURE__ */ React.createElement("div", { className: "form-err-text mt-8", role: "alert" }, err), /* @__PURE__ */ React.createElement("div", { className: "modal-btn-row-18" }, /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--secondary", onClick: () => setSettle(null) }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "cf-btn cf-btn--primary fw-700 btn-pad-24", onClick: saveSettle }, "Record payment"))));
@@ -27265,6 +27588,25 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     );
   }
 
+  // src/lib/ledger-export.ts
+  var LEDGER_HEADERS = ["Date", "Description", "Category", "Account", "Income", "Expense", "Balance"];
+  var iso4 = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  function ledgerRows(flow, accounts = []) {
+    const names = new Map(accounts.map((a) => [a.id, a.name]));
+    return flow.filter((ev) => ev.date && !ev.projected).map((ev) => {
+      const inflow = isInflowEvent(ev);
+      return [
+        iso4(ev.date),
+        ev.desc || "",
+        ev.category || "",
+        names.get(ev.accountId) || "",
+        inflow ? centsToDollars(ev.amount) : "",
+        inflow ? "" : centsToDollars(ev.amount),
+        centsToDollars(ev.balance)
+      ];
+    });
+  }
+
   // src/app/use-push-paid.ts
   function usePushPaid({ flows, completed, markOccurrencesPaid }) {
     const [pending, setPending] = useState(() => {
@@ -27327,9 +27669,9 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       const ics = feedIcs(calendarFlows(366), { completed, includeIncome: state.includeIncome, format: (c) => fmt(c) });
       const sig = state.token.slice(0, 8) + ":" + feedSignature(ics);
       if (!force && safeStorage.get("cf_ics_feed_sig") === sig) return true;
-      const ok = await publishFeed(ics);
-      if (ok) safeStorage.set("cf_ics_feed_sig", sig);
-      return ok;
+      const ok2 = await publishFeed(ics);
+      if (ok2) safeStorage.set("cf_ics_feed_sig", sig);
+      return ok2;
     }, [canWrite, calendarFlows, completed]);
     useEffect(() => {
       if (!feed || !canWrite) return;
@@ -27492,23 +27834,23 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       const label = c.label.toLowerCase();
       const tokens = label.split(/[^a-z0-9]+/).filter(Boolean);
       let score = 0;
-      let ok = true;
+      let ok2 = true;
       for (const w of words) {
         if (tokens.some((t) => t.startsWith(w))) score += 2;
         else if (label.includes(w)) score += 1;
         else {
-          ok = false;
+          ok2 = false;
           break;
         }
       }
-      if (!ok) continue;
+      if (!ok2) continue;
       if (label.startsWith(q)) score += 3;
       scored.push([score, c]);
     }
     const rank = (g) => g === "Go to" ? 0 : g === "Do" ? 1 : 2;
     return scored.sort((a, b) => rank(a[1].group) - rank(b[1].group) || b[0] - a[0]).map((x) => x[1]);
   }
-  function CommandPalette({ years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, toggleDark, findEntry }) {
+  function CommandPalette({ years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, exportLedger, toggleDark, findEntry }) {
     const [open2, setOpen] = useState(false);
     const [q, setQ] = useState("");
     const [sel, setSel] = useState(0);
@@ -27571,6 +27913,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       out.push({ id: "do:receipts", label: "Receipt inbox…", group: "Do", run: () => window.dispatchEvent(new CustomEvent("cf:receipt-inbox")) });
       years.filter((y) => y !== activeYear).forEach((y) => out.push({ id: "do:year:" + y, label: `Switch to ${y}`, group: "Do", run: () => setActiveYear(y) }));
       if (addNextYear && years.length) out.push({ id: "do:nextyear", label: `Add ${Math.max(...years) + 1}`, group: "Do", run: addNextYear });
+      if (exportLedger) out.push({ id: "do:ledger-csv", label: `Export ${activeYear} ledger (CSV)`, group: "Do", run: exportLedger });
       if (exportBackup) out.push({ id: "do:backup", label: "Export backup", group: "Do", run: exportBackup });
       if (toggleDark) out.push({ id: "do:dark", label: "Toggle dark mode", group: "Do", run: toggleDark });
       const seen = /* @__PURE__ */ new Set();
@@ -27581,7 +27924,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
         out.push({ id: "entry:" + e.id, label: d, group: "Entries", hint: fmt(signedAmount(e), true), run: () => findEntry(d, e.id) });
       });
       return out;
-    }, [years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, toggleDark, findEntry]);
+    }, [years, activeYear, entries, youTitles, go, setActiveYear, addNextYear, exportBackup, exportLedger, toggleDark, findEntry]);
     const [recent, setRecent] = useState(() => readRecent());
     const results = useMemo(() => rankCommands(commands, q, recent).slice(0, 12), [commands, q, recent]);
     useEffect(() => setSel(0), [q]);
@@ -27622,6 +27965,7 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       /* @__PURE__ */ React.createElement("div", { className: "palette-input-row" }, /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 16 }), /* @__PURE__ */ React.createElement(
         "input",
         {
+          maxLength: 200,
           ref: inputRef,
           className: "palette-input",
           placeholder: "Go to a page, run a command, or find an entry…",
@@ -27668,7 +28012,11 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
       "Table headings stay in view while you scroll a long list. On a wide screen they stop just under the top bar.",
       "Forms in Settings have room around them again instead of touching the edge of their card.",
       "Settings → AI key now says whether shared AI is on. Using your own key has moved under Advanced.",
-      "CashFlow won’t run inside another website’s page. If someone tries, it shows a link to open it in its own tab instead."
+      "CashFlow won’t run inside another website’s page. If someone tries, it shows a link to open it in its own tab instead.",
+      "The command palette (⌘K) can export the whole year’s ledger as a spreadsheet: every entry with its date, account and running balance.",
+      "Every form now checks amounts, dates and numbers the same way: two decimals at most, real calendar dates, rates from 0 to 100%. A date typed wrong says so under the field.",
+      "On the Entries list, tap or click an entry’s name to open it. On a phone the whole card opens it.",
+      "Accounts in Settings have labels on each field, and the backup reminder only shows on Today and Settings."
     ] },
     { version: "v208", items: [
       "Live calendar link on Android: Subscribe now opens Google Calendar (or Outlook.com) in the browser to add it — Android has nothing that opens the old webcal link, so the button did nothing.",
@@ -27898,8 +28246,8 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
     const [, setAiProxyReady] = useState(false);
     useEffect(() => {
       let live = true;
-      aiProbeProxy().then((ok) => {
-        if (live) setAiProxyReady(ok);
+      aiProbeProxy().then((ok2) => {
+        if (live) setAiProxyReady(ok2);
       });
       return () => {
         live = false;
@@ -28492,6 +28840,11 @@ Say what actually changed and whether it matters. Skip anything that moved trivi
           setActiveYear,
           addNextYear: canWrite ? () => addNextYearInline({ stay: true }) : void 0,
           exportBackup: () => exportHouseholdBackup(houseValues),
+          exportLedger: () => {
+            const acct = activeAccount ? accounts.find((a) => a.id === activeAccount) : null;
+            const suffix = acct && acct.name ? "_" + String(acct.name).replace(/[^A-Za-z0-9]+/g, "-") : "";
+            downloadCSV(`CashFlow_Ledger_${activeYear}${suffix}.csv`, ledgerRows(activeFlow, accounts), LEDGER_HEADERS);
+          },
           toggleDark: () => setDarkMode((v) => !v),
           findEntry: paletteFindEntry
         }

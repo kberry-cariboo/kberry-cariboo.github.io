@@ -235,9 +235,9 @@ await test('a11y: every chart is either described or hidden, never bare', async 
 // The nudge is right — a static site with a 30-day export reminder is exactly
 // right — but as a fixed bottom-right card it sat on top of the numbers it
 // exists to protect.
-await test('backup nudge: it sits in the page, not on top of the data', async () => {
+await test('backup nudge: it sits in the page, not on top of the data, and only on Today and Settings', async () => {
   const { ctx, page } = await ctxPage();
-  await page.goto(BASE + '#/envelopes', { waitUntil: 'load' });
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
   // The nudge fires five seconds after load.
   await page.waitForTimeout(6500);
   const nudge = page.locator('.notice', { hasText: 'Time for a backup' });
@@ -260,6 +260,14 @@ await test('backup nudge: it sits in the page, not on top of the data', async ()
     return [...hits];
   });
   if (covered.length) throw new Error('the nudge covers: ' + covered.join(', '));
+  // Elsewhere it stays out of the way: a reminder, not a warning about the page.
+  for (const r of ['envelopes', 'flow/list', 'plan/goals']) {
+    await page.goto(BASE + '#/' + r, { waitUntil: 'load' });
+    await page.waitForTimeout(6000);
+    if (await page.locator('.notice', { hasText: 'Time for a backup' }).count()) throw new Error('the backup nudge shows on ' + r);
+  }
+  await page.goto(BASE + '#/you', { waitUntil: 'load' });
+  await page.locator('.notice', { hasText: 'Time for a backup' }).waitFor({ timeout: 8000 }).catch(() => { throw new Error('no backup nudge in Settings'); });
   await ctx.close();
 });
 

@@ -99,6 +99,27 @@ check('csvCell: plain text, commas and quotes', csvCell('Rent') === 'Rent' && cs
 check('csvCell: null and undefined are empty', csvCell(null) === '' && csvCell(undefined) === '');
 check('csvText: starts with a BOM so Excel reads UTF-8, rows end CRLF', csvText([['Café', 3]], ['Desc', 'Amt']) === '\uFEFFDesc,Amt\r\nCafé,3', J(csvText([['Café', 3]], ['Desc', 'Amt'])));
 
+// The whole-year ledger export (src/lib/ledger-export.ts), behind the
+// palette's "Export this year's ledger (CSV)".
+{
+  const { ledgerRows, LEDGER_HEADERS } = loadSrc(['src/lib/ledger-export.ts'], {});
+  const ev = (m, d, type, amount, balance, extra = {}) => ({ date: new Date(2026, m, d), desc: 'x', category: 'C', accountId: 'a1', type, transferDirection: extra.dir || null, amount, balance, ...extra });
+  const rows = ledgerRows([
+    ev(0, 5, 'income', 250000, 350000, { desc: 'Pay' }),
+    ev(0, 9, 'expense', 12345, 337655, { desc: '=SUM(A1)', accountId: 'a2' }),
+    ev(1, 1, 'transfer', 5000, 342655, { dir: 'in' }),
+    ev(11, 31, 'expense', 100, 1, { projected: true }),
+    { ...ev(0, 1, 'expense', 1, 1), date: null },
+  ], [{ id: 'a1', name: 'Chequing' }, { id: 'a2', name: 'Visa' }]);
+  check('ledger: one row per dated, real event; projections and undated rows left out', rows.length === 3, J(rows));
+  check('ledger: ISO dates, so spreadsheets read them as dates', rows[0][0] === '2026-01-05' && rows[2][0] === '2026-02-01', J(rows.map((r) => r[0])));
+  check('ledger: income and expense in their own columns, in dollars', rows[0][4] === 2500 && rows[0][5] === '' && rows[1][4] === '' && rows[1][5] === 123.45, J(rows));
+  check('ledger: a transfer in counts as money in', rows[2][4] === 50 && rows[2][5] === '');
+  check('ledger: the running balance and the account name are carried', rows[1][6] === 3376.55 && rows[1][3] === 'Visa' && rows[0][3] === 'Chequing', J(rows[1]));
+  check('ledger: headers match the columns', LEDGER_HEADERS.length === rows[0].length);
+  check('ledger: a formula-like description is neutralised in the file', !/\r\n=SUM/.test(csvText(rows, LEDGER_HEADERS)), csvText(rows, LEDGER_HEADERS));
+}
+
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

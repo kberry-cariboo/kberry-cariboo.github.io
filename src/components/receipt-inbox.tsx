@@ -3,6 +3,7 @@
 // otherwise), then either attached to the unpaid bill it pays — which marks
 // that bill paid at the receipt's amount — or added as a new one-time expense.
 // The matching and storage are src/lib/receipt-inbox.ts.
+import { NAME_MAX } from "../lib/validate.js";
 import { genId, useContext, useEffect, useMemo, useRef, useState } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { humanShortDate, todayStr } from "../lib/dates.js";
@@ -212,7 +213,7 @@ export function ReceiptInbox({ showCard = false, yearFlows = {}, completed = {},
               <div className="rin-fields">
                 <div className="rin-field rin-field--wide">
                   <label className="field-label" htmlFor={`rin-d-${item.id}`}>What</label>
-                  <input id={`rin-d-${item.id}`} className="field-input" placeholder="Store or payee" value={item.desc || ""}
+                  <input maxLength={NAME_MAX} id={`rin-d-${item.id}`} className="field-input" placeholder="Store or payee" value={item.desc || ""}
                     onChange={(e) => update(item.id, { desc: e.target.value })} />
                 </div>
                 <div className="rin-field">

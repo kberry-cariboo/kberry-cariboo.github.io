@@ -945,7 +945,7 @@ if (sharedUnit()) { // these tests share one page: a shard runs them all or none
     await rentRow.click();
     await page.locator('.modal-card').waitFor(V);
     const scheduledAmount = await page.locator('#oem-amount').inputValue();
-    if (scheduledAmount !== '1650') throw new Error('scheduled Amount field was overwritten by the actual: ' + scheduledAmount);
+    if (scheduledAmount !== '1650.00') throw new Error('scheduled Amount field was overwritten by the actual: ' + scheduledAmount);
     await page.getByRole('button', { name: 'Cancel' }).click();
 
     await page.goto(BASE + '#/envelopes', { waitUntil: 'load' });

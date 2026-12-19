@@ -126,7 +126,7 @@ export function AskPanel({ flowsAhead, entries, yearConfigs, overridesByYr, thre
         ref={inputRef}
         className="field-input ask-input"
         aria-label="Ask a question about your budget"
-        placeholder={turns.length ? "Ask a follow-up…" : "e.g. Can we afford $2,000 in March?"}
+        placeholder={turns.length ? "Ask a follow-up…" : "Ask about your budget…"}
         value={q}
         maxLength={400}
         disabled={busy}

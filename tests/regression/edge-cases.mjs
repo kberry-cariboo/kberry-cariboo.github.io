@@ -2347,3 +2347,63 @@ await test('framing: another site that frames the app gets a notice, not the app
     framer.close();
   }
 });
+
+// ── Validation standards (src/lib/validate.ts) ──────────────────────────────
+
+await test('entry form: an impossible typed date says so, and does not save', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+  await settled(page);
+  const before = await countEntries(page);
+  await openAddEntry(page);
+  await page.locator('#ef-desc').fill('Bad date');
+  await page.locator('#ef-amount').fill('12');
+  await pickCategory(page, 'Housing');
+  const date = page.locator('#ef-date');
+  await date.fill('2026-02-30');
+  await date.blur();
+  await page.waitForTimeout(300);
+  const msg = page.locator('.date-field-err');
+  if (await msg.count() === 0) throw new Error('February 30 was taken without a word');
+  if (await date.getAttribute('aria-describedby') !== await msg.getAttribute('id')) throw new Error('the date error is not tied to the field');
+  await page.getByRole('button', { name: 'Save Entry' }).click();
+  await page.waitForTimeout(700);
+  if (await countEntries(page) !== before) throw new Error('an entry with an impossible date was saved');
+  await ctx.close();
+});
+
+await test('entry form: amounts past two decimals or past the money ceiling are refused', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+  await settled(page);
+  const before = await countEntries(page);
+  for (const amount of ['12.345', '9999999999999']) {
+    await openAddEntry(page);
+    await page.locator('#ef-desc').fill('Bad amount ' + amount);
+    await page.locator('#ef-amount').fill(amount);
+    await pickCategory(page, 'Housing');
+    await page.getByRole('button', { name: 'Save Entry' }).click();
+    await page.waitForTimeout(700);
+    if (await countEntries(page) !== before) throw new Error('an amount of ' + amount + ' was accepted');
+    if (await page.locator('.field-error-text').count() === 0) throw new Error('nothing explains why ' + amount + ' was refused');
+    await page.getByRole('button', { name: /Cancel/ }).click();
+    await page.waitForTimeout(300);
+  }
+  await ctx.close();
+});
+
+await test('debts: a 500% interest rate is refused with a reason', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/plan/debt', { waitUntil: 'load' });
+  await settled(page);
+  await page.getByRole('button', { name: /^\+ Add$/ }).first().click();
+  await page.locator('#debt-desc').fill('Payday loan');
+  await page.locator('#debt-rate').fill('500');
+  await page.locator('.modal-card').getByRole('button', { name: 'Add Debt', exact: true }).click();
+  await page.waitForTimeout(400);
+  const err = page.locator('.modal-card [role="alert"]');
+  if (await err.count() === 0) throw new Error('a 500% rate was taken without a word');
+  if (!/100/.test(await err.first().textContent())) throw new Error('the message does not give the limit: ' + await err.first().textContent());
+  if (await page.locator('#debt-desc').count() === 0) throw new Error('the form closed on a refused save');
+  await ctx.close();
+});

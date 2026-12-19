@@ -1,4 +1,5 @@
 // Statutory holidays: region, the year's list and custom days.
+import { NAME_MAX } from "../lib/validate.js";
 import { useState } from "../lib/runtime.js";
 import { DEFAULT_HOLIDAY_REGION, HOLIDAY_REGIONS, fetchHolidayYear, holidayRegion, holidayRowsForYear, holidayYearForEditing, isYearStored, mergeFetchedHolidays } from "../lib/holidays.js";
 import { parseDate } from "../lib/dates.js";
@@ -193,7 +194,7 @@ import { DateField } from "./date-field.js";
           </div>
           <div className="flex-1 min-w-0">
             <FieldLabel htmlFor="holiday-name">Name</FieldLabel>
-            <input
+            <input maxLength={NAME_MAX}
               id="holiday-name"
               className="field-input"
               placeholder="e.g. Family Day"

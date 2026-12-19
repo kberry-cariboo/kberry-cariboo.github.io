@@ -1,5 +1,6 @@
 // Settings pages under "Alerts & display": appearance, threshold, notifications.
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
+import { MONEY_INPUT_MAX, clampCents } from "../lib/validate.js";
 import { downloadBlob, fmt, moneySymbol } from "../lib/format.js";
 import { billEventsFromFlows, buildIcs } from "../lib/ics.js";
 import { feedUrl, googleCalendarUrl, outlookCalendarUrl, webcalUrl, webcalWorksHere } from "../lib/calendar-feed.js";
@@ -38,9 +39,10 @@ import type { SettingsModel } from "./settings-model.js";
               inputMode="decimal"
               step="100"
               min="0"
+              max={MONEY_INPUT_MAX}
               className="settings-input w-120"
               value={centsToDollars(alertThreshold)}
-              onChange={(e) => setAlertThreshold(Math.max(0, dollarsToCents(e.target.value)))}
+              onChange={(e) => setAlertThreshold(clampCents(dollarsToCents(e.target.value), false))}
             />
           </div>
         </div>

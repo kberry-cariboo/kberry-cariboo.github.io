@@ -1,5 +1,6 @@
 // Budget → Envelopes: the envelope lens, the envelope editor and Move money.
-import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
+import { centsToDollars } from "../lib/migrate.js";
+import { MONEY_INPUT_MAX, checkMoney } from "../lib/validate.js";
 import { startOfToday } from "../lib/dates.js";
 import { moveTarget } from "../lib/envelopes.js";
 import { fmt, roundMoney } from "../lib/format.js";
@@ -21,7 +22,9 @@ import type { BudgetModel } from "./budget-model.js";
           return ha - hb || a.localeCompare(b);
         });
         const doMove = () => {
-          const cents = dollarsToCents(moveMoney.amount);
+          const amt = checkMoney(moveMoney.amount, { label: "Amount" });
+          if (!amt.ok) { setMoveMoney((m) => ({ ...m, err: amt.error })); return; }
+          const cents = amt.value as number;
           const r = moveTarget(budgetTargets, bKey, moveMoney.from, moveMoney.to, cents);
           if (!r.ok) { setMoveMoney((m) => ({ ...m, err: r.reason })); return; }
           const before = budgetTargets;
@@ -47,7 +50,7 @@ import type { BudgetModel } from "./budget-model.js";
               </div>
               <div>
                 <label className="field-label" htmlFor="mm-amt">Amount $<span className="required-mark">*</span></label>
-                <input id="mm-amt" type="number" inputMode="decimal" min="0" step="0.01" className="field-input field-input--mono"
+                <input id="mm-amt" type="number" inputMode="decimal" min="0" max={MONEY_INPUT_MAX} step="0.01" className="field-input field-input--mono" aria-invalid={!!moveMoney.err || undefined}
                   placeholder={centsToDollars(have).toFixed(2)} value={moveMoney.amount}
                   onChange={(e) => setMoveMoney((m) => ({ ...m, amount: e.target.value, err: "" }))}
                   onKeyDown={(e) => { if (e.key === "Enter") doMove(); }} />
@@ -68,8 +71,12 @@ import type { BudgetModel } from "./budget-model.js";
         const bKey = `${activeYear || (new Date()).getFullYear()}:${monthIdx}`;
         const availCats = !bvaModalData.editCat ? [...categories].sort((a, b) => a.localeCompare(b)).filter((c) => !(c in (budgetTargets[bKey] || {}))) : null;
         const saveBva = () => {
-          const t = dollarsToCents(bvaModalData.target);
-          if (!bvaModalData.cat || t < 0) return;
+          // $0 is a real target ("nothing for this"); "abc" used to become
+          // one too, and a missing category just did nothing.
+          if (!bvaModalData.cat) { setBvaModalData((p) => ({ ...p, err: "Choose a category." })); return; }
+          const chk = checkMoney(bvaModalData.target, { label: "Target", allowZero: true });
+          if (!chk.ok) { setBvaModalData((p) => ({ ...p, err: chk.error })); return; }
+          const t = chk.value as number;
           setBudgetTargets((prev) => {
             const next = { ...prev, [bKey]: { ...prev[bKey] || {}, [bvaModalData.cat]: t } };
             const ro = { ...prev._rollover || {} };
@@ -88,11 +95,12 @@ import type { BudgetModel } from "./budget-model.js";
             </div>
             <div className="cf-col cf-gap-14">
               {!bvaModalData.editCat ? <div>
-                <label className="field-label">Category<span className="required-mark">*</span></label>
+                <label className="field-label" htmlFor="bva-cat">Category<span className="required-mark">*</span></label>
                 <select
+                  id="bva-cat"
                   autoFocus={autoFocusOnDesktop()}
                   value={bvaModalData.cat}
-                  onChange={(e) => setBvaModalData((p) => ({ ...p, cat: e.target.value }))}
+                  onChange={(e) => setBvaModalData((p) => ({ ...p, cat: e.target.value, err: "" }))}
                   className="field-input"
                 >
                   <option value="">— Select category —</option>
@@ -103,23 +111,28 @@ import type { BudgetModel } from "./budget-model.js";
             <strong className="c-text">{bvaModalData.editCat}</strong>
           </div>}
               <div>
-                <label className="field-label">
+                <label className="field-label" htmlFor="bva-target">
                   Monthly Budget Target $
                   <span className="required-mark">*</span>
                 </label>
                 <input
+                  id="bva-target"
                   autoFocus={!!bvaModalData.editCat}
                   type="number"
                   inputMode="decimal"
                   min="0"
+                  max={MONEY_INPUT_MAX}
+                  step="0.01"
                   placeholder="e.g. 1500"
                   className="field-input field-input--mono"
+                  aria-invalid={!!bvaModalData.err || undefined}
                   value={bvaModalData.target}
-                  onChange={(e) => setBvaModalData((p) => ({ ...p, target: e.target.value }))}
+                  onChange={(e) => setBvaModalData((p) => ({ ...p, target: e.target.value, err: "" }))}
                   onKeyDown={(e) => {
                 if (e.key === "Enter") saveBva();
               }}
                 />
+                {bvaModalData.err && <div role="alert" className="error-text-mt6">{bvaModalData.err}</div>}
               </div>
               <div className="checkbox-help-row">
                 <label className="rollover-label">

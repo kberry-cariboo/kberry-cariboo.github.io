@@ -10,6 +10,10 @@ export const WHATS_NEW: { version: string; items: string[] }[] = [
     "Forms in Settings have room around them again instead of touching the edge of their card.",
     "Settings \u2192 AI key now says whether shared AI is on. Using your own key has moved under Advanced.",
     "CashFlow won\u2019t run inside another website\u2019s page. If someone tries, it shows a link to open it in its own tab instead.",
+    "The command palette (\u2318K) can export the whole year\u2019s ledger as a spreadsheet: every entry with its date, account and running balance.",
+    "Every form now checks amounts, dates and numbers the same way: two decimals at most, real calendar dates, rates from 0 to 100%. A date typed wrong says so under the field.",
+    "On the Entries list, tap or click an entry\u2019s name to open it. On a phone the whole card opens it.",
+    "Accounts in Settings have labels on each field, and the backup reminder only shows on Today and Settings.",
   ] },
   { version: "v208", items: [
     "Live calendar link on Android: Subscribe now opens Google Calendar (or Outlook.com) in the browser to add it \u2014 Android has nothing that opens the old webcal link, so the button did nothing.",

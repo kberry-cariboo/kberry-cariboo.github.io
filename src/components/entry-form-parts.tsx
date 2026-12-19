@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "../lib/runtime.js";
+import { NAME_MAX } from "../lib/validate.js";
 import { CategoriesContext } from "../lib/app-data.js";
 import { expandEntries, localDateStr } from "../lib/dates.js";
 import { getCatColor } from "./primitives.js";
@@ -158,7 +159,7 @@ export function CategoryCombobox({ id, value, categories, onChange, invalid = fa
       aria-hidden="true"
       style={{ background: value ? colorOf(value) : "transparent", borderColor: value ? "transparent" : "var(--border)" }}
     />
-    <input
+    <input maxLength={NAME_MAX}
       id={id}
       role="combobox"
       aria-expanded={open}

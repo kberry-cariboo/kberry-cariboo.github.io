@@ -1,4 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "../lib/runtime.js";
+import { NAME_MAX } from "../lib/validate.js";
 import { depositShiftNote, isInflowEvent, signedAmount } from "../lib/dates.js";
 import { MINUS, fmt, fmtDate } from "../lib/format.js";
 import { CAT_PALETTE, CategoriesContext, DEFAULT_ALERT_THRESHOLD, MONTHS, chipDot, haptic, prefersReducedMotion, railTone, useIsCoarsePointer, useRovingTabs, varianceTitle } from "../lib/app-data.js";
@@ -158,7 +159,7 @@ import { DateField } from "./date-field.js";
         title={paid ? "Paid — tap to mark unpaid" : onToggleSelect ? "Select to mark paid" : "Mark paid"}
         className="cf-checkbtn budget-card-checkbtn"
         style={{
-          border: paid || selected ? "none" : "1.5px solid var(--border)",
+          border: paid || selected ? "none" : "1.5px solid var(--controlBorder)",
           background: paid ? "var(--greenDk)" : selected ? "var(--primary)" : "transparent"
         }}
       >
@@ -930,7 +931,7 @@ import { DateField } from "./date-field.js";
           {opt("all", "Delete everywhere, including past years", "Removes it from every budget year. Past months will change.")}
           {choice === "all" && <label className="rdel-sub-field">
             <span className="txl">Type <strong>delete</strong> to confirm</span>
-            <input className="field-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+            <input maxLength={NAME_MAX} className="field-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
           </label>}
         </div>
         <div className="cf-row cf-gap-10 justify-end mt-16">

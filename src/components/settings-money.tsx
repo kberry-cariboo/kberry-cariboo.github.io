@@ -2,6 +2,7 @@
 // holidays and envelope targets.
 import { genId } from "../lib/runtime.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
+import { MONEY_INPUT_MAX, MONEY_INPUT_MIN, NAME_MAX, clampCents } from "../lib/validate.js";
 import { accountIdOf } from "../lib/dates.js";
 import { applyYearRollforward, planYearRollforward, yearRollforwardParts } from "../lib/year-copy.js";
 import { CURRENCIES, NUMBER_LOCALES, fmt, moneySymbol, roundMoney } from "../lib/format.js";
@@ -33,12 +34,14 @@ import type { SettingsModel } from "./settings-model.js";
             type="number"
             inputMode="decimal"
             step="0.01"
+            min={MONEY_INPUT_MIN}
+            max={MONEY_INPUT_MAX}
             className="cf-text-mono-13 openbal-input"
             // "Opening balance" next to it is a span, not a label — name the
             // field per-year so it's unambiguous when several years are listed.
             aria-label={`Opening balance for ${yc.year}`}
             value={centsToDollars(yc.openingBalance)}
-            onChange={(e) => updateOpenBal(yc.year, dollarsToCents(e.target.value))}
+            onChange={(e) => updateOpenBal(yc.year, clampCents(dollarsToCents(e.target.value)))}
           />
         </div>}
         {sortedYears[0].year !== yc.year && <span className="txl flex-1">
@@ -137,7 +140,12 @@ import type { SettingsModel } from "./settings-model.js";
         </SectionTitle>
         <div className="mb-14">
           {accounts.map((a, i) => <div key={a.id} className="account-row">
-            <input
+            {// Each field carries a visible label: on a phone the name and type
+            // stack, and two bare boxes said nothing about which was which.
+            }
+            <label className="account-field account-field--name">
+            <span className="account-field-label">Name</span>
+            <input maxLength={NAME_MAX}
               aria-label={`Name of account ${i + 1}`}
               className="field-input account-name"
               value={a.name}
@@ -153,6 +161,9 @@ import type { SettingsModel } from "./settings-model.js";
         if (was !== void 0 && was !== e.target.value) logActivity("account", `Renamed the account ${was} to ${e.target.value}`);
       }}
             />
+            </label>
+            <label className="account-field account-field--kind">
+            <span className="account-field-label">Type</span>
             <select
               aria-label={`Kind of ${a.name}`}
               className="field-input account-kind"
@@ -161,23 +172,32 @@ import type { SettingsModel } from "./settings-model.js";
             >
               {ACCOUNT_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
             </select>
-            {i === 0 ? <span className="txl account-opening-note">
-              {"Opens with the rest \u2014 "}
+            </label>
+            {i === 0 ? <span className="account-field account-field--opening">
+              <span className="account-field-label">Opening balance</span>
+              <span className="txl account-opening-note">
+              {"The rest \u2014 "}
               <strong className="cf-text-mono-13">{fmt(openingShares[a.id] || 0)}</strong>
-            </span> : <span
-              className="cf-row cf-gap-6"
+              </span>
+            </span> : <label
+              className="account-field account-field--opening"
             >
+              <span className="account-field-label">Opening balance</span>
+              <span className="cf-row cf-gap-6">
               <span className="dollar-sm">{moneySymbol()}</span>
               <input
                 type="number"
                 inputMode="decimal"
                 step="0.01"
+                min={MONEY_INPUT_MIN}
+                max={MONEY_INPUT_MAX}
                 aria-label={`Opening balance of ${a.name}`}
                 className="field-input field-input--mono account-opening"
                 value={centsToDollars(Number.isFinite(a.opening) ? a.opening : 0)}
-                onChange={(e) => setAccounts((prev) => prev.map((x) => x.id === a.id ? { ...x, opening: dollarsToCents(e.target.value) } : x))}
+                onChange={(e) => setAccounts((prev) => prev.map((x) => x.id === a.id ? { ...x, opening: clampCents(dollarsToCents(e.target.value)) } : x))}
               />
-            </span>}
+              </span>
+            </label>}
             {accounts.length > 1 && i > 0 && <button
               className="cf-btn cf-btn--secondary cf-btn--micro"
               onClick={() => setRemovingAccount(a)}
@@ -269,7 +289,7 @@ import type { SettingsModel } from "./settings-model.js";
                   className="color-swatch-input"
                 />
               </label>
-              <input
+              <input maxLength={NAME_MAX}
                 className="settings-input flex-1"
                 value={editVal}
                 onChange={(e) => setEditVal(e.target.value)}
@@ -371,7 +391,7 @@ import type { SettingsModel } from "./settings-model.js";
               className="color-swatch-input"
             />
           </label>
-          <input
+          <input maxLength={NAME_MAX}
             className="settings-input flex-1"
             value={newCat}
             aria-label="New category name"

@@ -1,5 +1,6 @@
 // The money field: one input that takes amounts the household's way.
 import { useState } from "../lib/runtime.js";
+import { MONEY_MAX_CENTS } from "../lib/validate.js";
   export interface MoneyInputProps {
     value: any;
     onChange: (...args: any[]) => any;
@@ -31,7 +32,8 @@ import { useState } from "../lib/runtime.js";
         }}
       onChange={(e) => {
           const raw = e.target.value.replace(/,/g, "");
-          if (raw === "" || /^\d*\.?\d{0,2}$/.test(raw)) onChange(raw);
+          // Digits, at most two decimals, and nothing past the app-wide money ceiling.
+          if (raw === "" || /^\d*\.?\d{0,2}$/.test(raw) && !(parseFloat(raw) * 100 > MONEY_MAX_CENTS)) onChange(raw);
         }}
       style={style}
     />;

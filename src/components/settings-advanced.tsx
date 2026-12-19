@@ -56,7 +56,7 @@ import type { SettingsModel } from "./settings-model.js";
             . It is used instead of shared AI, and billed to your account.
           </div>
           <div className="cf-row cf-gap-10 cf-wrap">
-            <input
+            <input maxLength={512}
               type={showAiKey ? "text" : "password"}
               aria-label="Anthropic API Key"
               value={aiApiKey}

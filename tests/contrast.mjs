@@ -123,6 +123,14 @@ check(`every resolvable text/background pair clears ${FLOOR}:1 in both themes`,
   failures.length === 0,
   failures.join('\n     ') + `\n     (${checked} pairs resolved and measured)`);
 
+// Non-text contrast (WCAG 1.4.11): an empty control's outline is what says
+// "there is a box here to tick". 3:1 against every surface a row can have.
+for (const [name, pal] of [['light', LIGHT], ['dark', DARK]]) {
+  const edge = resolve('var(--controlBorder)', pal);
+  const low = ['--bgCard', '--stripe', '--pastBg', '--bg'].map((t) => [t, ratio(edge, resolve(`var(${t})`, pal))]).filter(([, r]) => r < 3);
+  check(`${name}: the control outline clears 3:1 on cards, stripes and past rows`, edge && !low.length, JSON.stringify({ edge, low }));
+}
+
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} passed, ${failed} failed`
   + `  — ${checked} colour pairs measured across both themes`);

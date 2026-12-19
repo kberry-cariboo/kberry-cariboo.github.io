@@ -327,8 +327,10 @@ import { DateField, friendlyDate } from "./date-field.js";
       const arcMeta = { color: archived ? "var(--textLt)" : "var(--textMid)", textDecoration: archived ? "line-through" : "none" };
       switch (col) {
         case "desc":
+          // The name opens the entry, as a row does on the Flow list. It used
+          // to be plain text, so the only way in was the ⋮ menu.
           return <td key={col} className="entries-desc-cell" style={arcText} title={e.desc}>
-            {e.desc}
+            <button type="button" className="entry-open-btn" onClick={() => openEdit(e)}>{e.desc}</button>
             {archived && <span className="historical-tag">{" \xB7 historical"}</span>}
           </td>;
         case "type":
@@ -486,7 +488,7 @@ import { DateField, friendlyDate } from "./date-field.js";
         </label>}
         <div className="entries-search-wrap">
           <Icon name="search" size={13} className="entries-search-icon" />
-          <input
+          <input maxLength={200}
             // Names its scope, so it is clear what will and won't be searched.
             placeholder={`Search ${activeYear} entries\u2026`}
             value={globalSearch}
@@ -760,11 +762,13 @@ import { DateField, friendlyDate } from "./date-field.js";
         textDecoration: archived ? "line-through" : "none"
       };
       const isInc = signedAmount(e) >= 0;
-      return <div key={e.id} onContextMenu={(ev) => openCtx(ev, e)} className="entries-mobile-card">
+      // A tap anywhere on the card opens the entry (the ⋮ keeps the other
+      // actions). The name is the card's button, for keyboards and readers.
+      return <div key={e.id} onContextMenu={(ev) => openCtx(ev, e)} onClick={() => openEdit(e)} className="entries-mobile-card">
         <div className="entries-mobile-card-toprow">
           <div className="flex-1 min-w-0">
             <div className="entries-mobile-desc" style={arcStyle}>
-              {e.desc}
+              <button type="button" className="entry-open-btn" onClick={(ev) => { ev.stopPropagation(); openEdit(e); }}>{e.desc}</button>
               {archived && <span className="historical-tag">{" \xB7 historical"}</span>}
             </div>
           </div>

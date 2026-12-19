@@ -1,4 +1,5 @@
 // Plan → Goals: savings goals, their projections and milestones.
+import { NAME_MAX } from "../lib/validate.js";
 import { centsToDollars, dollarsToCents } from "../lib/migrate.js";
 import { isOutflowEvent } from "../lib/dates.js";
 import { downloadCSV, fmt, printView } from "../lib/format.js";
@@ -210,7 +211,7 @@ import type { PlanModel } from "./plan-model.js";
                   Goal name
                   <span className="required-mark">*</span>
                 </label>
-                <input
+                <input maxLength={NAME_MAX}
                   id="goal-name"
                   autoFocus={autoFocusOnDesktop()}
                   className={inpCls(goalErrors.name)}

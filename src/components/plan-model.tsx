@@ -5,6 +5,7 @@ import { todayStr } from "../lib/dates.js";
 import { fmt, roundMoney } from "../lib/format.js";
 import { DEFAULT_ALERT_THRESHOLD, HouseholdContext, MONTHS, haptic, useLS } from "../lib/app-data.js";
 import { toast } from "../lib/toast.js";
+import { MONEY_MAX_CENTS, NAME_MAX, checkDate } from "../lib/validate.js";
 import { lastMonth, milestoneCrossed, milestoneMessage, monthSurplus, planSurplusSweep } from "../lib/goals.js";
 import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
   export interface PlanViewProps {
@@ -61,9 +62,10 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
 
     const [debtCtx, setDebtCtx] = useState(null);
     const [showDebtForm, setShowDebtForm] = useState(false);
-    const [debtFormData, setDebtFormData] = useState({ label: "", balance: "", rate: "", payment: "", editKey: null });
+    const [debtFormData, setDebtFormData] = useState<{ label: string; balance: string; rate: string; payment: string; editKey: string | null; err?: string }>({ label: "", balance: "", rate: "", payment: "", editKey: null });
     const [showAssetForm, setShowAssetForm] = useState(false);
-    const [assetForm, setAssetForm] = useState(null);
+    // An asset being added or edited: the stored row plus the value as typed.
+    const [assetForm, setAssetForm] = useState<{ id?: string; name: string; kind: string; value: string; asOf: string; note: string; err?: string; [k: string]: unknown } | null>(null);
     const [showGoalForm, setShowGoalForm] = useState(false);
     const [goalForm, setGoalForm] = useState(null);
     const [goalErrors, setGoalErrors] = useState<Record<string, string>>({});
@@ -152,10 +154,15 @@ import type { Cents, Entry, FlowRow, Goal, YearConfig } from "../types.js";
       const saved = dollarsToCents(goalForm.saved);
       const monthly = dollarsToCents(goalForm.monthly);
       if (!name) errs.name = "Name is required.";
+      else if (name.length > NAME_MAX) errs.name = `Keep the name under ${NAME_MAX} characters.`;
       if (isNaN(target) || target <= 0) errs.target = "Enter a target above $0.";
+      else if (target > MONEY_MAX_CENTS) errs.target = "That target is too large.";
       if (saved < 0) errs.saved = "Cannot be negative.";
       if (monthly < 0) errs.monthly = "Cannot be negative.";
-      if (goalForm.targetDate && isNaN((new Date(goalForm.targetDate + "T00:00:00")).getTime())) errs.targetDate = "Invalid date.";
+      if (goalForm.targetDate) {
+        const d = checkDate(goalForm.targetDate, { label: "The target date" });
+        if (!d.ok) errs.targetDate = d.error;
+      }
       if (goalForm.payoutEntry && !goalForm.targetDate) errs.targetDate = "Target date is required for a payout expense.";
       setGoalErrors(errs);
       if (Object.keys(errs).length) return;

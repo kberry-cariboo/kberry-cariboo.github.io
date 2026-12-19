@@ -401,3 +401,55 @@ await test('settings: a category cannot be renamed onto a name already in the li
 });
 
 export { openAddEntry, settled };
+
+// Review §B.5.3: "Export CSV" from the palette. The year's whole ledger, as the
+// Flow list shows it, in a file a spreadsheet opens with dates as dates.
+await test('palette: Export the year ledger downloads every event with a running balance', async () => {
+  const { ctx, page } = await ctxPage();
+  await page.goto(BASE + '#/today', { waitUntil: 'load' });
+  await settled(page);
+  await page.keyboard.press('Control+k');
+  const pal = page.getByRole('dialog', { name: 'Command palette' });
+  await pal.waitFor(V);
+  await page.keyboard.type('ledger');
+  const opt = pal.getByRole('option', { name: /Export \d{4} ledger \(CSV\)/ }).first();
+  await opt.waitFor(V).catch(() => { throw new Error('no ledger export in the palette'); });
+  const [dl] = await Promise.all([page.waitForEvent('download'), opt.click()]);
+  if (!/^CashFlow_Ledger_\d{4}\.csv$/.test(dl.suggestedFilename())) throw new Error('file named ' + dl.suggestedFilename());
+  const { readFileSync } = await import('fs');
+  const lines = readFileSync(await dl.path(), 'utf8').replace(/^\uFEFF/, '').split('\r\n');
+  if (lines[0] !== 'Date,Description,Category,Account,Income,Expense,Balance') throw new Error('headers: ' + lines[0]);
+  if (lines.length < 50) throw new Error('only ' + (lines.length - 1) + ' rows for a year');
+  if (!lines.slice(1).every((l) => /^\d{4}-\d\d-\d\d,/.test(l))) throw new Error('a row without an ISO date: ' + lines.find((l, i) => i && !/^\d{4}-\d\d-\d\d,/.test(l)));
+  const dates = lines.slice(1).map((l) => l.slice(0, 10));
+  if (dates.join() !== [...dates].sort().join()) throw new Error('rows are not in date order');
+  if (!lines.some((l) => /,Rent,/.test(l))) throw new Error('rent is missing');
+  await ctx.close();
+});
+
+// An entry opens from the entry itself, not only from its ⋮ menu: tapping
+// the card on a phone, clicking the name on desktop. Before, both were plain
+// text and did nothing.
+await test('entries: tapping an entry opens it, on a phone and on desktop', async () => {
+  for (const touch of [true, false]) {
+    const { ctx, page } = await ctxPage({ touch });
+    await page.goto(BASE + '#/flow/entries', { waitUntil: 'load' });
+    await settled(page);
+    const where = touch ? 'phone' : 'desktop';
+    if (touch) {
+      // Anywhere on the card, not just the name: here, the category line.
+      await page.locator('.entries-mobile-card', { hasText: 'Internet' }).first().locator('.entries-mobile-date').click();
+    } else {
+      await page.locator('tr.entries-tr', { hasText: 'Internet' }).first().getByRole('button', { name: 'Internet', exact: true }).click();
+    }
+    await page.locator('#ef-desc').waitFor(V).catch(() => { throw new Error(where + ': no editor opened'); });
+    if (await page.locator('#ef-desc').inputValue() !== 'Internet') throw new Error(where + ': the editor opened on ' + await page.locator('#ef-desc').inputValue());
+    await page.getByRole('button', { name: 'Cancel' }).first().click();
+    // The ⋮ still opens the menu rather than the editor.
+    const menuBtn = page.getByRole('button', { name: 'Internet actions' }).locator('visible=true').first();
+    await menuBtn.click();
+    await page.waitForTimeout(300);
+    if (await page.locator('#ef-desc').count()) throw new Error(where + ': the ⋮ opened the editor instead of the menu');
+    await ctx.close();
+  }
+});

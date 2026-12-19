@@ -338,5 +338,38 @@ All ten are done (see Part D). The rest of Part B is done too, including the lar
 
 **Decided against:** moving hosting off GitHub Pages; it stays where it is, because it's free. Framing is guarded from inside the page instead.
 
-**Still open:** continuing the strict-mode ratchet (2,182 left).
+**Still open:** continuing the strict-mode ratchet (see Part H for the current count).
+
+## Part H — Desktop and phone pass, and validation standards
+
+A fresh pass over every route at 1440px (desktop) and 393px (phone), with fixes:
+
+| Item | What changed |
+|---|---|
+| Ledger export | The command palette (⌘K) has **Export {year} ledger (CSV)**: every dated event with its account, income or expense, and running balance. Projected rows are left out |
+| Entries could not be opened by tap | On the Entries list, the name is a real button (with a 44px touch halo on phones) and the whole phone card opens the entry |
+| Backup reminder everywhere | The "back up" nudge shows on Today and Settings only, not on top of every grid |
+| Squeezed icons | Icons no longer shrink in a tight row (the Debts notice icon was 6px wide) |
+| Ask placeholder | Shortened to "Ask about your budget…" so it isn't cut off on a phone |
+| AI Advanced row | Has a chevron that turns when it opens, so it reads as something to expand |
+| Accounts in Settings | Each field has a visible label (Name, Type, Opening balance); the first account reads "The rest — $X" |
+| Help said "You →" | Every path now uses the current names ("Settings → Backup & restore", and so on) |
+| Mark-paid checkbox | Its border has its own token (`--controlBorder`) at 3:1 or better against every row background, in both themes; `tests/contrast.mjs` checks it |
+| Occurrence editor | "Description" became "Name", like the entry form; amounts open as 1650.00, not 1650 |
+
+**Validation standards.** One module, `src/lib/validate.ts`, now sets the rules every form uses, with 44 unit checks (`tests/validate.mjs`):
+
+- **Money**: at most two decimals, no exponents, `$`, spaces and grouping commas allowed, nothing above $999,999,999.99. Negatives only where they make sense (opening balances, reconcile).
+- **Dates**: a real calendar date (no 30 February), between 1900 and 2200, plus each field's own range (an asset's value date can't be in the future; an end date must follow the start). A date typed wrong now shows its message under the field and lets go of the old date, so the form can't save something other than what's on screen.
+- **Numbers**: percentages 0–100 with up to three decimals; "every N" 1–99.
+- **Text**: names up to 120 characters, notes up to 2,000, and control characters folded to spaces.
+
+Applied in the entry form, occurrence editor, Move money, envelope targets, first-run and onboarding balances, debts, assets, goals, shared costs, reconcile, the alert threshold and the opening balances. The money field (`MoneyInput`) refuses anything past the ceiling as you type. A new static test, `tests/field-limits.mjs`, fails if any number field lacks `min` and `max`, or any text field lacks `maxLength` (56 fields today). New regression tests cover an impossible typed date, three decimals and an amount above the ceiling, and a 500% debt rate.
+
+**Strict typing:** 2,182 → 2,159.
+
+**Noticed but left as they are:**
+- The opening balance in Budget years shows `12500` rather than `12,500.00`. It has to accept negatives, which the formatted money field doesn't.
+- The money field groups digits the en-CA way whatever the household's number format. Switching it means parsing `1.234,56` as you type, which needs its own change and tests.
+- On the phone Today screen, the cards don't all share one style. That's a design choice, not a defect.
 
